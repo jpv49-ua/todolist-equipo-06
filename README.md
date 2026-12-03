@@ -2,7 +2,7 @@
 
 Aplicación ToDoList de la asignatura [MADS](https://cvnet.cpd.ua.es/Guia-Docente/GuiaDocente/Index?wlengua=es&wcodasi=34037&scaca=2026-27) desarrollada con Spring Boot y plantillas Thymeleaf.
 
-Versión actual: **1.3.0**. En desarrollo: **1.4.0**, que añade las categorías de tareas.
+Versión actual: **1.4.0-SNAPSHOT**
 
 ## Funcionalidades
 
@@ -47,7 +47,7 @@ $ ./mvnw spring-boot:run
 
 ```
 $ ./mvnw clean package
-$ java -jar target/todolist-equipo-06-1.3.0.jar
+$ java -jar target/todolist-equipo-06-1.4.0-SNAPSHOT.jar
 ```
 
 ### Con Docker
