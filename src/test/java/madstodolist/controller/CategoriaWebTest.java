@@ -1,0 +1,300 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.UsuarioData;
+import madstodolist.service.CategoriaService;
+import madstodolist.service.EquipoService;
+import madstodolist.service.TareaService;
+import madstodolist.service.UsuarioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+// Tests web de las categorías de tareas: gestión de categorías,
+// columna "Categoría" del listado y filtro por categoría
+@SpringBootTest
+@AutoConfigureMockMvc
+@Sql(scripts = "/clean-db.sql")
+public class CategoriaWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @Autowired
+    private TareaService tareaService;
+
+    @Autowired
+    private EquipoService equipoService;
+
+    @Autowired
+    private CategoriaService categoriaService;
+
+    @MockBean
+    private ManagerUserSession managerUserSession;
+
+    Long addUsuarioBD(String email) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("12345678");
+        return usuarioService.registrar(usuario).getId();
+    }
+
+    //
+    // Página "Mis categorías"
+    //
+
+    @Test
+    public void listaCategoriasMuestraLasCategoriasDelUsuario() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Mis categorías"),
+                        containsString("Trámites"))));
+    }
+
+    @Test
+    public void listaCategoriasSinLoginDevuelve401() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/categorias").param("nombre", "Casa"))
+                .andExpect(status().isUnauthorized());
+        assertThat(categoriaService.allCategoriasUsuario(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void crearCategoriaRedirigeALaListaYLaGuarda() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/categorias").param("nombre", "Casa"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/categorias"));
+
+        assertThat(categoriaService.allCategoriasUsuario(usuarioId)).hasSize(1);
+    }
+
+    @Test
+    public void crearCategoriaRepetidaMuestraError() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/categorias").param("nombre", "casa"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("error"));
+
+        assertThat(categoriaService.allCategoriasUsuario(usuarioId)).hasSize(1);
+    }
+
+    @Test
+    public void borrarCategoriaPropiaRedirigeYLaBorra() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/categorias/" + categoriaId + "/borrar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/categorias"));
+
+        assertThat(categoriaService.findById(categoriaId)).isNull();
+    }
+
+    @Test
+    public void borrarCategoriaDeOtroUsuarioDevuelve401() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long otroId = addUsuarioBD("otro@ua");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+
+        this.mockMvc.perform(post("/categorias/" + categoriaId + "/borrar"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(post("/categorias/999999/borrar"))
+                .andExpect(status().isNotFound());
+
+        assertThat(categoriaService.findById(categoriaId)).isNotNull();
+    }
+
+    //
+    // Columna "Categoría" y filtro en el listado de tareas personales
+    //
+
+    @Test
+    public void listadoTareasMuestraLaColumnaCategoria() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites").getId();
+        tareaService.asignaCategoria(tareaId, categoriaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("<th>Categoría</th>"),
+                        containsString("Trámites"))));
+    }
+
+    @Test
+    public void listadoTareasFiltraPorCategoria() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long renovar = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
+        tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites").getId();
+        tareaService.asignaCategoria(renovar, categoriaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas").param("categoria", categoriaId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Renovar DNI"),
+                        not(containsString("Lavar coche")))));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Renovar DNI"),
+                        containsString("Lavar coche"))));
+    }
+
+    @Test
+    public void nuevaTareaConCategoriaLaAsigna() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El formulario ofrece las categorías del usuario
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(content().string(containsString("Casa")));
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Lavar coche")
+                        .param("categoriaId", categoriaId.toString()))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.allTareasUsuario(usuarioId, categoriaId)).hasSize(1);
+    }
+
+    @Test
+    public void editarTareaCambiaSuCategoria() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche").getId();
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andExpect(content().string(containsString("Casa")));
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("categoriaId", categoriaId.toString()))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(tareaId).getCategoriaId()).isEqualTo(categoriaId);
+
+        // Y se puede dejar sin categoría
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("categoriaId", ""))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(tareaId).getCategoriaId()).isNull();
+    }
+
+    //
+    // Categorías de equipo
+    //
+
+    @Test
+    public void categoriasDeEquipoSoloParaMiembros() throws Exception {
+        Long miembroId = addUsuarioBD("user@ua");
+        Long otroId = addUsuarioBD("otro@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
+        categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/categorias"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Categorías del equipo Piso compartido"),
+                        containsString("Cocina"))));
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/categorias").param("nombre", "Baño"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/categorias"));
+        assertThat(categoriaService.allCategoriasEquipo(equipoId)).hasSize(2);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/categorias"))
+                .andExpect(status().isUnauthorized());
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/categorias").param("nombre", "Salón"))
+                .andExpect(status().isUnauthorized());
+        assertThat(categoriaService.allCategoriasEquipo(equipoId)).hasSize(2);
+    }
+
+    @Test
+    public void detalleEquipoMuestraYFiltraPorCategoria() throws Exception {
+        Long miembroId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
+        Long platos = tareaService.nuevaTareaEquipo(equipoId, miembroId, "Limpiar los platos").getId();
+        tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz");
+        Long cocina = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
+        tareaService.asignaCategoria(platos, cocina);
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
+
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(content().string(allOf(
+                        containsString("Limpiar los platos"),
+                        containsString("Pagar la luz"),
+                        containsString("Cocina"))));
+
+        this.mockMvc.perform(get("/equipos/" + equipoId).param("categoria", cocina.toString()))
+                .andExpect(content().string(allOf(
+                        containsString("Limpiar los platos"),
+                        not(containsString("Pagar la luz")))));
+    }
+
+    @Test
+    public void nuevaYEditarTareaDeEquipoConCategoria() throws Exception {
+        Long miembroId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
+        Long cocina = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
+
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/nueva"))
+                .andExpect(content().string(containsString("Cocina")));
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Limpiar los platos")
+                        .param("categoriaId", cocina.toString()))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.allTareasEquipo(equipoId, cocina)).hasSize(1);
+
+        Long tareaId = tareaService.allTareasEquipo(equipoId).get(0).getId();
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(content().string(containsString("Cocina")));
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Limpiar los platos")
+                        .param("categoriaId", ""))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(tareaId).getCategoriaId()).isNull();
+    }
+}
