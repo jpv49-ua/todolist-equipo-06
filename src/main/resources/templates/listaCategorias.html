@@ -5,6 +5,18 @@
 
 <body>
 
+<style>
+    .selector-color { display: inline-flex; align-items: center; }
+    .muestra-color {
+        width: 1.5rem; height: 1.5rem; margin: 0 .2rem; border-radius: 50%;
+        cursor: pointer; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15);
+    }
+    .selector-color input:checked + .muestra-color,
+    .selector-color input:focus + .muestra-color {
+        box-shadow: 0 0 0 2px #fff, 0 0 0 4px #343a40;
+    }
+</style>
+
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
 
 <div class="container-fluid">
@@ -38,11 +50,15 @@
                 <label class="sr-only" for="nombre">Nombre de la categoría</label>
                 <input class="form-control mr-2" id="nombre" name="nombre" type="text" required
                        placeholder="Nueva categoría"/>
-                <label class="sr-only" for="color">Color</label>
-                <select class="custom-select mr-2" id="color" name="color">
-                    <option th:each="c : ${colores}" th:value="${c}" th:text="${c.descripcion}"
-                            th:style="'color: ' + ${c.hex}"></option>
-                </select>
+                <div class="selector-color mr-2" role="radiogroup" aria-label="Color">
+                    <th:block th:each="c : ${colores}">
+                        <input class="sr-only" type="radio" name="color" th:id="'color-' + ${c}"
+                               th:value="${c}" th:checked="${c.name() == 'GRIS'}"/>
+                        <label class="muestra-color" th:for="'color-' + ${c}"
+                               th:style="'background-color: ' + ${c.hex}" th:title="${c.descripcion}"><span
+                                class="sr-only" th:text="${c.descripcion}"></span></label>
+                    </th:block>
+                </div>
                 <button class="btn btn-outline-primary" type="submit">Crear categoría</button>
             </form>
 
