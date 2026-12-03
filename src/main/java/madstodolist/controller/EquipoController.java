@@ -259,9 +259,43 @@ public class EquipoController {
         return "redirect:/equipos";
     }
 
+    // Aviso antes de eliminar un equipo que tiene tareas: permite eliminarlo
+    // junto con sus tareas o cancelar
+    @GetMapping("/equipos/{id}/eliminar")
+    public String confirmarEliminarEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+        UsuarioData usuario = comprobarAdministrador();
+
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException e) {
+            throw new EquipoNotFoundException();
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("logeado", true);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tareas", tareaService.allTareasEquipo(idEquipo));
+        return "confirmarEliminarEquipo";
+    }
+
+    // Si el equipo tiene tareas y no se ha confirmado, no se elimina:
+    // se redirige al aviso. Con confirmar=true se elimina con sus tareas.
     @PostMapping("/equipos/{id}/eliminar")
-    public String eliminarEquipo(@PathVariable(value="id") Long idEquipo, RedirectAttributes flash) {
+    public String eliminarEquipo(@PathVariable(value="id") Long idEquipo,
+                                 @RequestParam(value="confirmar", defaultValue="false") boolean confirmar,
+                                 RedirectAttributes flash) {
         comprobarAdministrador();
+
+        try {
+            equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException e) {
+            throw new EquipoNotFoundException();
+        }
+
+        if (!confirmar && !tareaService.allTareasEquipo(idEquipo).isEmpty()) {
+            return "redirect:/equipos/" + idEquipo + "/eliminar";
+        }
 
         try {
             equipoService.eliminarEquipo(idEquipo);
