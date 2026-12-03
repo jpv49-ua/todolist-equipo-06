@@ -36,6 +36,11 @@ public class Tarea implements Serializable {
     @Enumerated(EnumType.STRING)
     private EstadoTareaEnum estado = EstadoTareaEnum.TODO;
 
+    // Categoría opcional de la tarea (del mismo usuario o equipo que la tarea)
+    @ManyToOne
+    @JoinColumn(name = "categoria_id")
+    private Categoria categoria;
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {}
@@ -89,6 +94,10 @@ public class Tarea implements Serializable {
     public EstadoTareaEnum getEstado() { return estado; }
 
     public void setEstado(EstadoTareaEnum estado) { this.estado = estado; }
+
+    public Categoria getCategoria() { return categoria; }
+
+    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
 
