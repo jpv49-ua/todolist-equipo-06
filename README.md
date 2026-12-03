@@ -17,7 +17,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Edición del perfil (`/cuenta/editar`): desde su página de cuenta, cada usuario puede modificar su email, su nombre y su fecha de nacimiento. No se puede dejar el email vacío ni usar uno que ya pertenezca a otro usuario; la contraseña y los atributos `admin` y `bloqueado` no se modifican.
 - Cambio de contraseña (`/cuenta/contrasena`): desde su página de cuenta, cada usuario puede cambiar su contraseña indicando la actual y escribiendo dos veces la nueva. La actual tiene que ser correcta, la nueva no puede estar vacía ni ser igual a la actual, y las dos nuevas tienen que coincidir. Los campos del formulario nunca vienen rellenos. El resto de datos del usuario no se modifica.
 - Comentario en las tareas: cada tarea puede tener un comentario, que se muestra junto a ella en el listado de tareas. En el listado, la columna *Tarea* tiene los botones para editar y borrar la tarea, y la columna *Comentario* los botones para añadir, editar y borrar el comentario. El comentario se escribe en la página `/tareas/{id}`.
-- Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo.
+- Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo. Si el equipo tiene tareas, antes de eliminarlo se muestra un aviso con sus tareas y se puede elegir entre eliminar el equipo junto con sus tareas o cancelar.
 - Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
 - Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
 - Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría* y un selector para ver solo las tareas de una categoría; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo filtro. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
@@ -179,7 +179,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 ### Equipos
 
-`Equipo` es el lado propietario de la relación muchos a muchos con `Usuario` (tabla `equipo_usuario`). JPA no actualiza los dos lados de la relación automáticamente, así que `Equipo.addUsuario` y `Equipo.removeUsuario` modifican ambas colecciones, y `EquipoService.eliminarEquipo` quita a todos los miembros y borra las categorías del equipo antes de borrar el equipo. Eliminar un equipo nunca elimina a sus usuarios.
+`Equipo` es el lado propietario de la relación muchos a muchos con `Usuario` (tabla `equipo_usuario`). JPA no actualiza los dos lados de la relación automáticamente, así que `Equipo.addUsuario` y `Equipo.removeUsuario` modifican ambas colecciones, y `EquipoService.eliminarEquipo` quita a todos los miembros y borra las tareas y las categorías del equipo antes de borrar el equipo. Eliminar un equipo nunca elimina a sus usuarios ni sus tareas personales.
 
 `EquipoService` lanza `EquipoServiceException` si el nombre del equipo es vacío, si el equipo o el usuario no existen, si se añade un usuario que ya pertenece al equipo o si se elimina uno que no pertenece.
 
@@ -230,7 +230,8 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /equipos/nuevo` | Crear equipo (el creador queda como miembro) |
 | `POST /equipos/{id}/unirse`, `POST /equipos/{id}/salir` | Unirse a un equipo o salir de él |
 | `GET/POST /equipos/{id}/editar` | Cambiar el nombre de un equipo (solo administrador) |
-| `POST /equipos/{id}/eliminar` | Eliminar un equipo (solo administrador) |
+| `GET /equipos/{id}/eliminar` | Aviso antes de eliminar un equipo que tiene tareas (solo administrador) |
+| `POST /equipos/{id}/eliminar` | Eliminar un equipo (solo administrador). Si tiene tareas, hace falta `confirmar=true`; sin él se redirige al aviso y no se borra nada |
 | `GET/POST /equipos/{id}/tareas/nueva` | Crear una tarea del equipo, con responsable y categoría opcionales (solo miembros) |
 | `GET/POST /equipos/{id}/tareas/{idTarea}/editar` | Editar el título, el responsable y la categoría de una tarea del equipo (solo miembros) |
 | `POST /equipos/{id}/tareas/{idTarea}/borrar` | Borrar una tarea del equipo (solo miembros) |
