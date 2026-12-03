@@ -1,0 +1,22 @@
+--
+-- Migración del esquema de la versión 1.3.0 a la 1.4.0
+--
+-- Cambios:
+--   1. Tabla de categorías. Cada categoría pertenece a un usuario o a un equipo
+--   2. Categoría (opcional) de cada tarea
+--
+
+-- 1. Categorías de tareas
+CREATE TABLE public.categorias (
+    id bigserial NOT NULL,
+    nombre character varying(255) NOT NULL,
+    usuario_id bigint,
+    equipo_id bigint,
+    CONSTRAINT categorias_pkey PRIMARY KEY (id),
+    CONSTRAINT fk_categorias_usuario FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id),
+    CONSTRAINT fk_categorias_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id)
+);
+
+-- 2. Categoría de la tarea. Las tareas existentes quedan sin categoría
+ALTER TABLE public.tareas ADD COLUMN categoria_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (categoria_id) REFERENCES public.categorias(id);

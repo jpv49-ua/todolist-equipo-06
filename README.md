@@ -18,7 +18,8 @@ Versión actual: **1.2.0**
 - Cambio de contraseña (`/cuenta/contrasena`): desde su página de cuenta, cada usuario puede cambiar su contraseña indicando la actual y escribiendo dos veces la nueva. La actual tiene que ser correcta, la nueva no puede estar vacía ni ser igual a la actual, y las dos nuevas tienen que coincidir. Los campos del formulario nunca vienen rellenos. El resto de datos del usuario no se modifica.
 - Comentario en las tareas: cada tarea puede tener un comentario, que se muestra junto a ella en el listado de tareas. En el listado, la columna *Tarea* tiene los botones para editar y borrar la tarea, y la columna *Comentario* los botones para añadir, editar y borrar el comentario. El comentario se escribe en la página `/tareas/{id}`.
 - Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo.
-- - Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
+- Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
+- Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría* y un selector para ver solo las tareas de una categoría; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo filtro. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
 
 ## Requisitos
 
@@ -63,7 +64,7 @@ En los tres casos la aplicación queda disponible en [http://localhost:8080/logi
 Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 - `postgres` (`application-postgres.properties`): usa `ddl-auto=update`, así que crea las tablas solo.
-- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después la migración `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`)
+- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que crea la tabla `categorias` y añade `categoria_id` a `tareas`.
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
@@ -80,6 +81,7 @@ $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres
 # O perfil postgres-prod (validate): antes hay que cargar el esquema o el backup
 $ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.2.0.sql
 $ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
+$ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres-prod
 ```
 
@@ -90,6 +92,7 @@ $ docker network create network-equipo
 $ docker run -d --name postgres-prod --network network-equipo -e POSTGRES_USER=mads -e POSTGRES_PASSWORD=mads -e POSTGRES_DB=mads postgres:13
 $ docker exec -i postgres-prod psql -U mads mads < sql/backup11112026.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
+$ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
 
 $ ./mvnw clean package
 $ docker build -t mads-todolist .
@@ -165,7 +168,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 | Paquete | Responsabilidad |
 |---|---|
-| `model` | Entidades JPA `Usuario`, `Tarea` y `Equipo`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` tiene además un `comentario` opcional y un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`); `Usuario` y `Equipo`, una relación muchos a muchos. `Usuario` incluye los atributos `admin` y `bloqueado`. |
+| `model` | Entidades JPA `Usuario`, `Tarea`, `Equipo` y `Categoria`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` tiene además un `comentario` opcional y un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`); `Usuario` y `Equipo`, una relación muchos a muchos. Una `Categoria` pertenece a un usuario o a un equipo, y cada `Tarea` puede tener una categoría. `Usuario` incluye los atributos `admin` y `bloqueado`. |
 | `repository` | Interfaces Spring Data (`UsuarioRepository`, `TareaRepository`, `EquipoRepository`). |
 | `service` | Lógica de negocio y transacciones (`UsuarioService`, `TareaService`, `EquipoService`). Devuelve DTOs, no entidades. `InitDbService` carga los datos iniciales en el perfil `dev`. |
 | `dto` | Objetos de transferencia (`UsuarioData`, `TareaData`, `EquipoData`) y de formularios (`LoginData`, `RegistroData`, `PerfilData`, `PasswordData`). La conversión entre entidades y DTOs se hace con ModelMapper (`config/ModelMapperConfig`). |
@@ -195,12 +198,15 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /login`, `GET /logout` | Login y logout |
 | `GET/POST /registro` | Registro de usuarios |
 | `GET /about` | Página "acerca de" (versión y fecha de release) |
-| `GET /usuarios/{id}/tareas` | Listado de tareas del usuario |
+| `GET /usuarios/{id}/tareas?categoria={idCategoria}` | Listado de tareas del usuario, opcionalmente filtrado por categoría |
 | `GET/POST /usuarios/{id}/tareas/nueva` | Crear tarea |
 | `GET/POST /tareas/{id}/editar`, `DELETE /tareas/{id}` | Editar y borrar tarea |
 | `GET /tareas/{id}` | Formulario para añadir o editar el comentario de la tarea |
 | `POST /tareas/{id}/comentario`, `DELETE /tareas/{id}/comentario` | Guardar (añadir o sustituir) y borrar el comentario de la tarea |
 | `POST /tareas/{id}/estado` | Cambiar el estado de la tarea |
+| `GET/POST /usuarios/{id}/categorias` | Listar y crear las categorías del usuario |
+| `GET/POST /equipos/{id}/categorias` | Listar y crear las categorías del equipo (solo miembros) |
+| `POST /categorias/{id}/borrar` | Borrar una categoría (sus tareas se quedan sin categoría) |
 | `GET /registrados` | Listado de usuarios (solo administrador) |
 | `GET /registrados/{id}` | Descripción de un usuario (solo administrador) |
 | `POST /registrados/{id}/bloquear`, `POST /registrados/{id}/habilitar` | Bloquear o habilitar a un usuario (solo administrador) |
@@ -208,7 +214,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /cuenta/editar` | Editar el perfil del usuario logeado |
 | `GET/POST /cuenta/contrasena` | Cambiar la contraseña del usuario logeado |
 | `GET /equipos` | Listado de equipos |
-| `GET /equipos/{id}` | Detalle de un equipo y sus miembros |
+| `GET /equipos/{id}?categoria={idCategoria}` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría |
 | `GET/POST /equipos/nuevo` | Crear equipo (el creador queda como miembro) |
 | `POST /equipos/{id}/unirse`, `POST /equipos/{id}/salir` | Unirse a un equipo o salir de él |
 | `GET/POST /equipos/{id}/editar` | Cambiar el nombre de un equipo (solo administrador) |
