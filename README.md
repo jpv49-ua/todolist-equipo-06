@@ -2,7 +2,7 @@
 
 Aplicación ToDoList de la asignatura [MADS](https://cvnet.cpd.ua.es/Guia-Docente/GuiaDocente/Index?wlengua=es&wcodasi=34037&scaca=2026-27) desarrollada con Spring Boot y plantillas Thymeleaf.
 
-Versión actual: **1.2.0**
+Versión actual: **1.3.0**. En desarrollo: **1.4.0**, que añade las categorías de tareas.
 
 ## Funcionalidades
 
@@ -18,6 +18,7 @@ Versión actual: **1.2.0**
 - Cambio de contraseña (`/cuenta/contrasena`): desde su página de cuenta, cada usuario puede cambiar su contraseña indicando la actual y escribiendo dos veces la nueva. La actual tiene que ser correcta, la nueva no puede estar vacía ni ser igual a la actual, y las dos nuevas tienen que coincidir. Los campos del formulario nunca vienen rellenos. El resto de datos del usuario no se modifica.
 - Comentario en las tareas: cada tarea puede tener un comentario, que se muestra junto a ella en el listado de tareas. En el listado, la columna *Tarea* tiene los botones para editar y borrar la tarea, y la columna *Comentario* los botones para añadir, editar y borrar el comentario. El comentario se escribe en la página `/tareas/{id}`.
 - Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo.
+- Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
 - Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
 - Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría* y un selector para ver solo las tareas de una categoría; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo filtro. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
 
@@ -46,7 +47,7 @@ $ ./mvnw spring-boot:run
 
 ```
 $ ./mvnw clean package
-$ java -jar target/todolist-equipo-06-1.3.0-SNAPSHOT.jar
+$ java -jar target/todolist-equipo-06-1.3.0.jar
 ```
 
 ### Con Docker
@@ -64,7 +65,7 @@ En los tres casos la aplicación queda disponible en [http://localhost:8080/logi
 Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 - `postgres` (`application-postgres.properties`): usa `ddl-auto=update`, así que crea las tablas solo.
-- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que crea la tabla `categorias` y añade `categoria_id` a `tareas`.
+- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias` y añade `categoria_id` a `tareas`).
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
@@ -106,7 +107,7 @@ El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son 
 #### Comprobación
 
 - Abre [http://localhost:8080/login](http://localhost:8080/login) y entra con un usuario del backup, o regístrate.
-- `docker exec -it postgres-prod psql -U mads mads -c '\dt'` debería listar las tablas `usuarios`, `tareas`, `equipos` y `equipo_usuario`.
+- `docker exec -it postgres-prod psql -U mads mads -c '\dt'` debería listar las tablas `usuarios`, `tareas`, `equipos`, `equipo_usuario` y `categorias`.
 - Si con `postgres-prod` aparece el error `Schema-validation: missing table`, es que no se ha cargado el esquema.
 - Para limpiar: `docker rm -f postgres-prod postgres-develop && docker network rm network-equipo`.
 
@@ -114,7 +115,7 @@ El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son 
 
 La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria, así que los datos se pierden al pararla.
 
-Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) crea un usuario de ejemplo con las tareas "Lavar coche" y "Renovar DNI":
+Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) crea un usuario de ejemplo con dos categorías, "Personal" y "Trámites", y dos tareas: "Lavar coche" (categoría Personal) y "Renovar DNI" (categoría Trámites).
 
 | Email | Contraseña | Nombre |
 |---|---|---|
@@ -162,25 +163,34 @@ La aplicación sigue una arquitectura en capas. Todo el código está en el paqu
 ```
 Navegador ──► Controller ──► Service ──► Repository ──► Base de datos (H2 / PostgreSQL)
                  │              │
-             plantillas     DTOs (UsuarioData, TareaData, EquipoData)
+             plantillas     DTOs (UsuarioData, TareaData, EquipoData, CategoriaData)
              Thymeleaf
 ```
 
 | Paquete | Responsabilidad |
 |---|---|
-| `model` | Entidades JPA `Usuario`, `Tarea`, `Equipo` y `Categoria`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` tiene además un `comentario` opcional y un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`); `Usuario` y `Equipo`, una relación muchos a muchos. Una `Categoria` pertenece a un usuario o a un equipo, y cada `Tarea` puede tener una categoría. `Usuario` incluye los atributos `admin` y `bloqueado`. |
-| `repository` | Interfaces Spring Data (`UsuarioRepository`, `TareaRepository`, `EquipoRepository`). |
-| `service` | Lógica de negocio y transacciones (`UsuarioService`, `TareaService`, `EquipoService`). Devuelve DTOs, no entidades. `InitDbService` carga los datos iniciales en el perfil `dev`. |
-| `dto` | Objetos de transferencia (`UsuarioData`, `TareaData`, `EquipoData`) y de formularios (`LoginData`, `RegistroData`, `PerfilData`, `PasswordData`). La conversión entre entidades y DTOs se hace con ModelMapper (`config/ModelMapperConfig`). |
+| `model` | Entidades JPA `Usuario`, `Tarea`, `Equipo` y `Categoria`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` pertenece a un usuario (tarea personal) o a un equipo (con un responsable opcional), y tiene además un `comentario` opcional y un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`); `Usuario` y `Equipo`, una relación muchos a muchos. Una `Categoria` pertenece a un usuario o a un equipo, y cada `Tarea` puede tener una categoría. `Usuario` incluye los atributos `admin` y `bloqueado`. |
+| `repository` | Interfaces Spring Data (`UsuarioRepository`, `TareaRepository`, `EquipoRepository`, `CategoriaRepository`). |
+| `service` | Lógica de negocio y transacciones (`UsuarioService`, `TareaService`, `EquipoService`, `CategoriaService`). Devuelve DTOs, no entidades. Los errores se señalan con una excepción por servicio (`UsuarioServiceException`, `TareaServiceException`, `EquipoServiceException`, `CategoriaServiceException`). `InitDbService` carga los datos iniciales en el perfil `dev`. |
+| `dto` | Objetos de transferencia (`UsuarioData`, `TareaData`, `EquipoData`, `CategoriaData`) y de formularios (`LoginData`, `RegistroData`, `PerfilData`, `PasswordData`). La conversión entre entidades y DTOs se hace con ModelMapper (`config/ModelMapperConfig`). |
 | `controller` | Controladores Spring MVC que atienden las peticiones y eligen la plantilla. |
-| `controller/exception` | Excepciones anotadas con `@ResponseStatus` que se traducen en códigos HTTP (401, 404). |
+| `controller/exception` | Excepciones anotadas con `@ResponseStatus` que se traducen en códigos HTTP: 401 (usuario no logeado, no administrador o no miembro del equipo) y 404 (usuario, tarea, equipo o categoría no encontrados). |
 | `authentication` | `ManagerUserSession`: guarda en la sesión HTTP el id del usuario logeado. |
 
 ### Equipos
 
-`Equipo` es el lado propietario de la relación muchos a muchos con `Usuario` (tabla `equipo_usuario`). JPA no actualiza los dos lados de la relación automáticamente, así que `Equipo.addUsuario` y `Equipo.removeUsuario` modifican ambas colecciones, y `EquipoService.eliminarEquipo` quita a todos los miembros antes de borrar el equipo. Eliminar un equipo nunca elimina a sus usuarios.
+`Equipo` es el lado propietario de la relación muchos a muchos con `Usuario` (tabla `equipo_usuario`). JPA no actualiza los dos lados de la relación automáticamente, así que `Equipo.addUsuario` y `Equipo.removeUsuario` modifican ambas colecciones, y `EquipoService.eliminarEquipo` quita a todos los miembros y borra las categorías del equipo antes de borrar el equipo. Eliminar un equipo nunca elimina a sus usuarios.
 
 `EquipoService` lanza `EquipoServiceException` si el nombre del equipo es vacío, si el equipo o el usuario no existen, si se añade un usuario que ya pertenece al equipo o si se elimina uno que no pertenece.
+
+### Categorías
+
+`Categoria` sigue el mismo patrón que `Tarea`: tiene un `usuario` o un `equipo` propietario (el otro queda a `null`). `Tarea` tiene una relación muchos a uno opcional con `Categoria` (columna `categoria_id`).
+
+- `CategoriaService` lanza `CategoriaServiceException` si el nombre está vacío, si el propietario no existe o si ya tiene una categoría con ese nombre (sin distinguir mayúsculas). Dos usuarios o equipos distintos sí pueden tener categorías con el mismo nombre.
+- `CategoriaService.borraCategoria` quita la categoría de sus tareas antes de borrarla, así que las tareas nunca se borran con ella.
+- `TareaService.asignaCategoria` solo acepta categorías del mismo propietario que la tarea: del usuario si es personal, del equipo si es de equipo. Con `null` quita la categoría.
+- `TareaService.allTareasUsuario(idUsuario, idCategoria)` y `allTareasEquipo(idEquipo, idCategoria)` filtran por categoría; con `idCategoria` a `null` devuelven todas.
 
 ### Autenticación y autorización
 
@@ -189,6 +199,8 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
   - En las páginas de tareas y de su comentario, el usuario logeado debe ser el dueño de las tareas. Si no lo es, se devuelve 401.
   - En `/registrados`, `/registrados/{id}` y las acciones de bloqueo, el usuario logeado debe ser el administrador. Si no hay nadie logeado, se devuelve 401. Si el usuario no es administrador, se devuelve 401 con el mensaje "No tienes permisos suficientes para acceder a esta página".
   - En `/equipos/nuevo`, `/equipos/{id}/unirse` y `/equipos/{id}/salir` basta con estar logeado; en las rutas de edición y eliminación de equipos el usuario logeado debe ser el administrador. En ambos casos, sin sesión se devuelve 401.
+  - Las tareas y las categorías de un equipo solo las ven y las gestionan sus miembros. Si el usuario logeado no es miembro, se devuelve 401; si el equipo, la tarea o la categoría no existen, 404.
+  - En `/usuarios/{id}/categorias` el usuario logeado debe ser el dueño de las categorías, y para borrar una categoría (`/categorias/{id}/borrar`) tiene que ser suya o de un equipo del que es miembro. Si no, se devuelve 401.
 - El administrador es redirigido al listado de usuarios al hacer login. El resto de usuarios va a su lista de tareas. Lo mismo ocurre justo después de registrarse, porque el registro deja al usuario logeado.
 
 ### Rutas principales
@@ -219,10 +231,14 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `POST /equipos/{id}/unirse`, `POST /equipos/{id}/salir` | Unirse a un equipo o salir de él |
 | `GET/POST /equipos/{id}/editar` | Cambiar el nombre de un equipo (solo administrador) |
 | `POST /equipos/{id}/eliminar` | Eliminar un equipo (solo administrador) |
+| `GET/POST /equipos/{id}/tareas/nueva` | Crear una tarea del equipo, con responsable y categoría opcionales (solo miembros) |
+| `GET/POST /equipos/{id}/tareas/{idTarea}/editar` | Editar el título, el responsable y la categoría de una tarea del equipo (solo miembros) |
+| `POST /equipos/{id}/tareas/{idTarea}/borrar` | Borrar una tarea del equipo (solo miembros) |
+| `POST /equipos/{id}/tareas/{idTarea}/asignarme` | Quedarse con una tarea del equipo sin asignar (solo miembros) |
 
 ### Vistas
 
-Las plantillas Thymeleaf están en `src/main/resources/templates`. `fragments.html` contiene los fragmentos comunes: la cabecera, la barra de menú de Bootstrap 4 y los scripts. La barra cambia según haya o no un usuario logeado, y el enlace *Usuarios* solo se muestra al administrador. Los botones *Editar* y *Eliminar* de los equipos también son solo para el administrador.
+Las plantillas Thymeleaf están en `src/main/resources/templates`. `fragments.html` contiene los fragmentos comunes: la cabecera, la barra de menú de Bootstrap 4 y los scripts. La barra cambia según haya o no un usuario logeado, y el enlace *Usuarios* solo se muestra al administrador. Los botones *Editar* y *Eliminar* de los equipos también son solo para el administrador. `listaCategorias.html` se usa tanto para *Mis categorías* como para las categorías de un equipo: el controlador le pasa el título y las URL de crear y de volver.
 
 ## Enlaces
 
