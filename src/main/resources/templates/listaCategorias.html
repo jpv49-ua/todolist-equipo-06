@@ -50,14 +50,25 @@
                 <label class="sr-only" for="nombre">Nombre de la categoría</label>
                 <input class="form-control mr-2" id="nombre" name="nombre" type="text" required
                        placeholder="Nueva categoría"/>
-                <div class="selector-color mr-2" role="radiogroup" aria-label="Color">
-                    <th:block th:each="c : ${colores}">
-                        <input class="sr-only" type="radio" name="color" th:id="'color-' + ${c}"
-                               th:value="${c}" th:checked="${c.name() == 'GRIS'}"/>
-                        <label class="muestra-color" th:for="'color-' + ${c}"
-                               th:style="'background-color: ' + ${c.hex}" th:title="${c.descripcion}"><span
-                                class="sr-only" th:text="${c.descripcion}"></span></label>
-                    </th:block>
+                <div class="dropdown mr-2">
+                    <button class="btn btn-light border dropdown-toggle" type="button" id="boton-color"
+                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Color">
+                        <span class="muestra-color d-inline-block align-middle" id="color-elegido"
+                              th:style="'background-color: ' + ${T(madstodolist.model.ColorCategoriaEnum).GRIS.hex}"></span>
+                        <span class="sr-only">Color</span>
+                    </button>
+                    <div class="dropdown-menu p-2" aria-labelledby="boton-color">
+                        <div class="selector-color" role="radiogroup" aria-label="Color">
+                            <th:block th:each="c : ${colores}">
+                                <input class="sr-only" type="radio" name="color" th:id="'color-' + ${c}"
+                                       th:value="${c}" th:checked="${c.name() == 'GRIS'}"
+                                       th:attr="data-hex=${c.hex}"/>
+                                <label class="muestra-color" th:for="'color-' + ${c}"
+                                       th:style="'background-color: ' + ${c.hex}" th:title="${c.descripcion}"><span
+                                        class="sr-only" th:text="${c.descripcion}"></span></label>
+                            </th:block>
+                        </div>
+                    </div>
                 </div>
                 <button class="btn btn-outline-primary" type="submit">Crear categoría</button>
             </form>
@@ -86,6 +97,15 @@
 </div>
 
 <div th:replace="fragments::javascript"/>
+
+<script>
+    // Al elegir un color en el desplegable, el botón pasa a mostrar ese color
+    document.querySelectorAll('.selector-color input[name="color"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            document.getElementById('color-elegido').style.backgroundColor = radio.dataset.hex;
+        });
+    });
+</script>
 
 </body>
 </html>
