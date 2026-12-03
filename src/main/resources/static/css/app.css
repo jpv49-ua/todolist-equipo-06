@@ -1,0 +1,6 @@
+/* Ajustes propios sobre Bootstrap 5 */
+
+/* Los botones con aspecto de enlace no van subrayados (como en Bootstrap 4) */
+.btn-link {
+    text-decoration: none;
+}

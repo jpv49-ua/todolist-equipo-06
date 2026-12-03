@@ -30,7 +30,7 @@
     <div class="row mt-3">
         <div class="col-6">
             <form method="post" th:action="@{/tareas/{id}/comentario(id=${tarea.id})}" th:object="${tareaData}">
-                <div class="form-group">
+                <div class="mb-3">
                     <label for="comentario-texto"
                            th:text="${#strings.isEmpty(tarea.comentario)} ? 'Añadir comentario:' : 'Modificar comentario:'"></label>
                     <textarea class="form-control" id="comentario-texto" name="comentario" required
@@ -46,15 +46,11 @@
         <div class="col">
             <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
                 <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         </div>
     </div>

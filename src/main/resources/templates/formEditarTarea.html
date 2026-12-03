@@ -13,13 +13,13 @@
 
     <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
         <div class="col-6">
-        <div class="form-group">
+        <div class="mb-3">
             <label for="titulo">Título de la tarea:</label>
             <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
         </div>
-        <div class="form-group">
+        <div class="mb-3">
             <label for="categoriaId">Categoría:</label>
-            <select class="form-control" id="categoriaId" th:field="*{categoriaId}">
+            <select class="form-select" id="categoriaId" th:field="*{categoriaId}">
                 <option value="">— Sin categoría —</option>
                 <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
                         th:text="${categoria.nombre}"></option>
