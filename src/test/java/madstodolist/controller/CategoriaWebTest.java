@@ -363,6 +363,22 @@ public class CategoriaWebTest {
     }
 
     @Test
+    public void lasMuestrasDeColorEstanEnUnDesplegableQueMuestraElColorElegido() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
+                .andReturn().getResponse().getContentAsString();
+
+        // Un botón de desplegable enseña el color elegido (gris al principio)
+        // y las muestras van dentro del menú del desplegable
+        assertThat(html).containsPattern(
+                "<button[^>]*dropdown-toggle[^>]*>\\s*<span[^>]*id=\"color-elegido\"[^>]*style=\"background-color: "
+                        + ColorCategoriaEnum.GRIS.getHex() + "\"");
+        assertThat(html).containsPattern("(?s)<div[^>]*dropdown-menu[^>]*>.*<input[^>]*name=\"color\"");
+    }
+
+    @Test
     public void detalleEquipoMuestraElColorDeLaCategoria() throws Exception {
         Long miembroId = addUsuarioBD("user@ua");
         Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
