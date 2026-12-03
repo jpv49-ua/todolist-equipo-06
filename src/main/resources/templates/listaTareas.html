@@ -17,11 +17,24 @@
 
     <div class="row mt-3">
         <div class="col">
+            <!-- Filtro por categoría -->
+            <form class="form-inline mb-3" method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                <label class="mr-2" for="filtroCategoria">Categoría:</label>
+                <select class="custom-select custom-select-sm w-auto mr-2" id="filtroCategoria" name="categoria"
+                        onchange="this.form.submit()">
+                    <option value="">Todas</option>
+                    <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
+                            th:text="${categoria.nombre}"
+                            th:selected="${categoria.id == categoriaSeleccionada}"></option>
+                </select>
+                <a class="btn btn-link btn-sm" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
+            </form>
             <table class="table table-striped">
                 <thead>
                 <tr>
                     <th>Id</th>
                     <th>Tarea</th>
+                    <th>Categoría</th>
                     <th>Comentario</th>
                     <th>Estado</th>
                 </tr>
@@ -36,6 +49,11 @@
                         <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
                                 title="Borrar tarea" aria-label="Borrar tarea"
                                 th:onclick="'del(\'/tareas/' + ${tarea.id} + '\', \'la tarea\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                    </td>
+                    <td>
+                        <span class="badge badge-info" th:if="${tarea.categoriaNombre != null}"
+                              th:text="${tarea.categoriaNombre}"></span>
+                        <span class="text-muted" th:unless="${tarea.categoriaNombre != null}">—</span>
                     </td>
                     <td>
                         <!-- Sin comentario: solo se puede añadir -->

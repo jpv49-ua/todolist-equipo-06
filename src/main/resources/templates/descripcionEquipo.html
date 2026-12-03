@@ -50,6 +50,20 @@
                    th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">+ Nueva tarea</a>
             </div>
 
+            <!-- Filtro por categoría de las tareas del equipo -->
+            <form class="form-inline mb-3" method="get" th:if="${esMiembro}"
+                  th:action="@{/equipos/{id}(id=${equipo.id})}">
+                <label class="mr-2" for="filtroCategoria">Categoría:</label>
+                <select class="custom-select custom-select-sm w-auto mr-2" id="filtroCategoria" name="categoria"
+                        onchange="this.form.submit()">
+                    <option value="">Todas</option>
+                    <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
+                            th:text="${categoria.nombre}"
+                            th:selected="${categoria.id == categoriaSeleccionada}"></option>
+                </select>
+                <a class="btn btn-link btn-sm" th:href="@{/equipos/{id}/categorias(id=${equipo.id})}">Categorías del equipo</a>
+            </form>
+
             <p th:if="${#lists.isEmpty(miembros)}">Este equipo todavía no tiene miembros.</p>
 
             <table class="table table-striped" th:unless="${#lists.isEmpty(miembros)}">
@@ -77,8 +91,11 @@
                             <li class="d-flex align-items-start justify-content-between py-1 border-bottom"
                                 th:each="tarea, iter: ${tareasPorMiembro.get(miembro.id)}"
                                 th:classappend="${iter.last} ? 'border-bottom-0'">
-                                <span class="mr-2" style="word-break: break-word;"
-                                      th:text="${tarea.titulo}"></span>
+                                <span class="mr-2" style="word-break: break-word;">
+                                    <span th:text="${tarea.titulo}"></span>
+                                    <span class="badge badge-info ml-1" th:if="${tarea.categoriaNombre != null}"
+                                          th:text="${tarea.categoriaNombre}"></span>
+                                </span>
                                 <span class="flex-shrink-0 text-nowrap">
                                     <a class="btn btn-outline-primary btn-sm"
                                        th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
@@ -113,7 +130,11 @@
                 <ul class="list-group" th:unless="${#lists.isEmpty(tareasSinAsignar)}">
                     <li class="list-group-item d-flex justify-content-between align-items-center"
                         th:each="tarea: ${tareasSinAsignar}">
-                        <span class="mr-2" style="word-break: break-word;" th:text="${tarea.titulo}"></span>
+                        <span class="mr-2" style="word-break: break-word;">
+                            <span th:text="${tarea.titulo}"></span>
+                            <span class="badge badge-info ml-1" th:if="${tarea.categoriaNombre != null}"
+                                  th:text="${tarea.categoriaNombre}"></span>
+                        </span>
                         <span class="flex-shrink-0 text-nowrap">
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/tareas/{idTarea}/asignarme(id=${equipo.id},idTarea=${tarea.id})}">

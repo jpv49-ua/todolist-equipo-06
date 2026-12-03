@@ -6,6 +6,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.service.CategoriaService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
@@ -28,6 +29,9 @@ public class TareaController {
     TareaService tareaService;
 
     @Autowired
+    CategoriaService categoriaService;
+
+    @Autowired
     ManagerUserSession managerUserSession;
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
@@ -45,6 +49,7 @@ public class TareaController {
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
+        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         return "formNuevaTarea";
     }
 
@@ -55,20 +60,27 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
+        TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
+        if (tareaData.getCategoriaId() != null) {
+            tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
+        }
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
 
     @GetMapping("/usuarios/{id}/tareas")
-    public String listadoTareas(@PathVariable(value="id") Long idUsuario, Model model, HttpSession session) {
+    public String listadoTareas(@PathVariable(value="id") Long idUsuario,
+                                @RequestParam(value="categoria", required=false) Long idCategoria,
+                                Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
+        model.addAttribute("categoriaSeleccionada", idCategoria);
         model.addAttribute("estados", EstadoTareaEnum.values());
         return "listaTareas";
     }
@@ -87,7 +99,9 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
+        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(tarea.getUsuarioId()));
         tareaData.setTitulo(tarea.getTitulo());
+        tareaData.setCategoriaId(tarea.getCategoriaId());
         return "formEditarTarea";
     }
 
@@ -104,6 +118,7 @@ public class TareaController {
         comprobarUsuarioLogeado(idUsuario);
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo());
+        tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
