@@ -9,6 +9,7 @@ import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.CategoriaService;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.Comparator;
@@ -41,6 +43,9 @@ public class EquipoController {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    CategoriaService categoriaService;
 
     // Comprueba que hay un usuario logeado y lo devuelve.
     // Si no lo hay se devuelve un 401
@@ -111,7 +116,9 @@ public class EquipoController {
     }
 
     @GetMapping("/equipos/{id}")
-    public String detalleEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+    public String detalleEquipo(@PathVariable(value="id") Long idEquipo,
+                                @RequestParam(value="categoria", required=false) Long idCategoria,
+                                Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         EquipoData equipo;
@@ -138,8 +145,11 @@ public class EquipoController {
 
         // Las tareas del equipo solo las ven sus miembros
         if (esMiembro) {
-            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo);
+            // Filtradas por categoría, si se ha elegido una
+            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria);
             model.addAttribute("tareas", tareas);
+            model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
+            model.addAttribute("categoriaSeleccionada", idCategoria);
 
             // Agrupadas por responsable, dejando fuera las que no tienen
             model.addAttribute("tareasPorMiembro", tareas.stream()
@@ -249,9 +259,43 @@ public class EquipoController {
         return "redirect:/equipos";
     }
 
+    // Aviso antes de eliminar un equipo que tiene tareas: permite eliminarlo
+    // junto con sus tareas o cancelar
+    @GetMapping("/equipos/{id}/eliminar")
+    public String confirmarEliminarEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+        UsuarioData usuario = comprobarAdministrador();
+
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException e) {
+            throw new EquipoNotFoundException();
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("logeado", true);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tareas", tareaService.allTareasEquipo(idEquipo));
+        return "confirmarEliminarEquipo";
+    }
+
+    // Si el equipo tiene tareas y no se ha confirmado, no se elimina:
+    // se redirige al aviso. Con confirmar=true se elimina con sus tareas.
     @PostMapping("/equipos/{id}/eliminar")
-    public String eliminarEquipo(@PathVariable(value="id") Long idEquipo, RedirectAttributes flash) {
+    public String eliminarEquipo(@PathVariable(value="id") Long idEquipo,
+                                 @RequestParam(value="confirmar", defaultValue="false") boolean confirmar,
+                                 RedirectAttributes flash) {
         comprobarAdministrador();
+
+        try {
+            equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException e) {
+            throw new EquipoNotFoundException();
+        }
+
+        if (!confirmar && !tareaService.allTareasEquipo(idEquipo).isEmpty()) {
+            return "redirect:/equipos/" + idEquipo + "/eliminar";
+        }
 
         try {
             equipoService.eliminarEquipo(idEquipo);
@@ -272,6 +316,7 @@ public class EquipoController {
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
+        model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         return "formNuevaTareaEquipo";
     }
 
@@ -282,7 +327,10 @@ public class EquipoController {
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
         try {
-            tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo());
+            TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo());
+            if (tareaData.getCategoriaId() != null) {
+                tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
+            }
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/nueva";
@@ -302,6 +350,7 @@ public class EquipoController {
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
+        model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("tareaData", tarea);
         return "formEditarTareaEquipo";
     }
@@ -316,6 +365,7 @@ public class EquipoController {
 
         try {
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getUsuarioId());
+            tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";

@@ -1,5 +1,6 @@
 package madstodolist.dto;
 
+import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.EstadoTareaEnum;
 
 import java.io.Serializable;
@@ -19,6 +20,9 @@ public class TareaData implements Serializable {
     private String usuarioNombre; // Nombre del usuario responsable
     private String usuarioEmail;  // Email del responsable (fallback si no tiene nombre)
     private EstadoTareaEnum estado;
+    private Long categoriaId;        // ID de la categoría (null si no tiene)
+    private String categoriaNombre;  // Nombre de la categoría, para mostrarlo en las vistas
+    private ColorCategoriaEnum categoriaColor;  // Color de la categoría, para mostrarlo en las vistas
 
     // Getters y setters
 
@@ -92,6 +96,30 @@ public class TareaData implements Serializable {
 
     public void setEstado(EstadoTareaEnum estado) {
         this.estado = estado;
+    }
+
+    public Long getCategoriaId() {
+        return categoriaId;
+    }
+
+    public void setCategoriaId(Long categoriaId) {
+        this.categoriaId = categoriaId;
+    }
+
+    public String getCategoriaNombre() {
+        return categoriaNombre;
+    }
+
+    public void setCategoriaNombre(String categoriaNombre) {
+        this.categoriaNombre = categoriaNombre;
+    }
+
+    public ColorCategoriaEnum getCategoriaColor() {
+        return categoriaColor;
+    }
+
+    public void setCategoriaColor(ColorCategoriaEnum categoriaColor) {
+        this.categoriaColor = categoriaColor;
     }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales

@@ -4,7 +4,9 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.Usuario;
+import madstodolist.repository.CategoriaRepository;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,6 +29,15 @@ public class EquipoService {
 
     @Autowired
     private ModelMapper modelMapper;
+
+    @Autowired
+    CategoriaService categoriaService;
+
+    @Autowired
+    CategoriaRepository categoriaRepository;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
@@ -62,6 +73,15 @@ public class EquipoService {
         // Hay que actualizar ambas colecciones antes de borrar, porque
         // JPA/Hibernate no lo hace automáticamente
         new ArrayList<>(equipo.getUsuarios()).forEach(equipo::removeUsuario);
+        // Las tareas del equipo se eliminan con él. Antes se quitan de la colección
+        // de tareas de su responsable, porque JPA no lo hace automáticamente
+        tareaRepository.findByEquipoIdOrderByIdAsc(id).forEach(tarea -> {
+            tarea.setUsuario(null);
+            tareaRepository.delete(tarea);
+        });
+        // Las categorías del equipo desaparecen con él (sus tareas se quedan sin categoría)
+        categoriaRepository.findByEquipoIdOrderByNombreAsc(id)
+                .forEach(categoria -> categoriaService.borraCategoria(categoria.getId()));
         equipoRepository.delete(equipo);
     }
 

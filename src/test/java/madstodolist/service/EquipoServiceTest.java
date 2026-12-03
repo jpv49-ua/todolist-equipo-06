@@ -268,5 +268,48 @@ public class EquipoServiceTest {
         assertThatThrownBy(() -> equipoService.añadirUsuarioAEquipo(equipo.getId(), 1L))
                 .isInstanceOf(EquipoServiceException.class);
     }
-}
 
+    @Autowired
+    CategoriaService categoriaService;
+
+    @Test
+    public void eliminarEquipoConCategoriasEliminaTambienSusCategorias() {
+        // GIVEN un equipo con una categoría
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1");
+        categoriaService.nuevaCategoriaEquipo(equipo.getId(), "Backend");
+
+        // WHEN se elimina el equipo
+        equipoService.eliminarEquipo(equipo.getId());
+
+        // THEN el equipo ya no existe
+        assertThat(equipoService.findAllOrdenadoPorNombre()).isEmpty();
+    }
+
+    @Autowired
+    TareaService tareaService;
+
+    @Test
+    public void eliminarEquipoConTareasEliminaTambienSusTareas() {
+        // GIVEN un equipo con dos tareas (una con categoría) y un miembro con una tarea personal
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), usuarioId);
+        Long tarea1 = tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Diseño").getId();
+        Long tarea2 = tareaService.nuevaTareaEquipo(equipo.getId(), null, "Pruebas").getId();
+        Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipo.getId(), "Backend").getId();
+        tareaService.asignaCategoria(tarea2, categoriaId);
+        Long personal = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
+
+        // WHEN se elimina el equipo
+        equipoService.eliminarEquipo(equipo.getId());
+
+        // THEN el equipo y sus tareas ya no existen, pero la tarea personal sí
+        assertThat(equipoService.findAllOrdenadoPorNombre()).isEmpty();
+        assertThat(tareaService.findById(tarea1)).isNull();
+        assertThat(tareaService.findById(tarea2)).isNull();
+        assertThat(tareaService.findById(personal)).isNotNull();
+    }
+}

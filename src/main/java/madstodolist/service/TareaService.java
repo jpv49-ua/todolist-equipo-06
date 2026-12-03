@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 import madstodolist.model.Equipo;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.model.Categoria;
+import madstodolist.repository.CategoriaRepository;
 
 import java.util.Collections;
 import java.util.List;
@@ -34,6 +36,8 @@ public class TareaService {
     private ModelMapper modelMapper;
     @Autowired
     private EquipoRepository equipoRepository;
+    @Autowired
+    private CategoriaRepository categoriaRepository;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -233,6 +237,65 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         tarea.setEstado(nuevoEstado);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Tareas del equipo de una categoría. Si idCategoria es null, todas.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasEquipo(Long idEquipo, Long idCategoria) {
+        if (idCategoria == null) {
+            return allTareasEquipo(idEquipo);
+        }
+        if (!equipoRepository.findById(idEquipo).isPresent()) {
+            throw new TareaServiceException("Equipo " + idEquipo + " no existe al listar tareas");
+        }
+        return tareaRepository.findByEquipoIdAndCategoriaIdOrderByIdAsc(idEquipo, idCategoria).stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
+    }
+
+    // Tareas personales del usuario de una categoría. Si idCategoria es null, todas.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuario(Long idUsuario, Long idCategoria) {
+        if (idCategoria == null) {
+            return allTareasUsuario(idUsuario);
+        }
+        if (!usuarioRepository.findById(idUsuario).isPresent()) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
+        }
+        return tareaRepository.findByUsuarioIdAndEquipoIsNullAndCategoriaIdOrderByIdAsc(idUsuario, idCategoria).stream()
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
+    }
+
+    // Asigna una categoría a la tarea (o se la quita si idCategoria es null).
+    // La categoría tiene que ser del mismo propietario que la tarea: del equipo
+    // si es una tarea de equipo, o del usuario si es una tarea personal.
+    @Transactional
+    public TareaData asignaCategoria(Long idTarea, Long idCategoria) {
+        logger.debug("Asignando la categoría " + idCategoria + " a la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+
+        Categoria categoria = null;
+        if (idCategoria != null) {
+            categoria = categoriaRepository.findById(idCategoria).orElse(null);
+            if (categoria == null) {
+                throw new TareaServiceException("No existe categoría con id " + idCategoria);
+            }
+            boolean mismoPropietario = tarea.getEquipo() != null
+                    ? categoria.getEquipo() != null && categoria.getEquipo().getId().equals(tarea.getEquipo().getId())
+                    : categoria.getUsuario() != null && tarea.getUsuario() != null
+                        && categoria.getUsuario().getId().equals(tarea.getUsuario().getId());
+            if (!mismoPropietario) {
+                throw new TareaServiceException("La categoría " + idCategoria + " no se puede usar en la tarea " + idTarea);
+            }
+        }
+
+        tarea.setCategoria(categoria);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
