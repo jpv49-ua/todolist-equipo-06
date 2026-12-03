@@ -19,6 +19,7 @@ import java.util.Map;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -147,5 +148,54 @@ public class BarraMenuWebTest {
                 .andExpect(content().string(not(containsString("class=\"navbar"))));
         this.mockMvc.perform(get("/registro"))
                 .andExpect(content().string(not(containsString("class=\"navbar"))));
+    }
+
+    //
+    // Botón de modo claro / oscuro
+    //
+
+    @Test
+    public void barraMenuConUsuarioLogeadoTieneBotonDeTemaAntesDelDesplegableDelUsuario() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        this.mockMvc.perform(get("/usuarios/" + ids.get("usuarioId") + "/tareas"))
+                .andExpect(content().string(allOf(
+                        stringContainsInOrder("class=\"navbar", "id=\"boton-tema\"", "id=\"menuUsuario\""),
+                        containsString("aria-label=\"Cambiar a modo oscuro\""))));
+    }
+
+    @Test
+    public void barraMenuSinUsuarioLogeadoTieneBotonDeTema() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(
+                        stringContainsInOrder("class=\"navbar", "id=\"boton-tema\"", "href=\"/login\"")));
+    }
+
+    @Test
+    public void loginYRegistroTienenBotonDeTemaAunqueNoTenganBarra() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        for (String url : new String[]{"/login", "/registro"}) {
+            this.mockMvc.perform(get(url))
+                    .andExpect(content().string(containsString("id=\"boton-tema\"")));
+        }
+    }
+
+    @Test
+    public void todasLasPaginasAplicanElTemaGuardadoYCarganElScriptDelBoton() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // El tema se aplica en el <head>, antes de pintar la página, para que no parpadee
+        String[] urls = {"/login", "/registro", "/about", "/usuarios/" + ids.get("usuarioId") + "/tareas", "/equipos"};
+        for (String url : urls) {
+            this.mockMvc.perform(get(url))
+                    .andExpect(content().string(allOf(
+                            stringContainsInOrder("<head>", "data-bs-theme", "</head>"),
+                            containsString("src=\"/js/tema.js\""))));
+        }
     }
 }
