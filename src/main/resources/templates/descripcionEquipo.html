@@ -93,7 +93,8 @@
                                 th:classappend="${iter.last} ? 'border-bottom-0'">
                                 <span class="mr-2" style="word-break: break-word;">
                                     <span th:text="${tarea.titulo}"></span>
-                                    <span class="badge badge-info ml-1" th:if="${tarea.categoriaNombre != null}"
+                                    <span class="badge text-white ml-1" th:if="${tarea.categoriaNombre != null}"
+                                  th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                           th:text="${tarea.categoriaNombre}"></span>
                                 </span>
                                 <span class="flex-shrink-0 text-nowrap">
@@ -132,7 +133,8 @@
                         th:each="tarea: ${tareasSinAsignar}">
                         <span class="mr-2" style="word-break: break-word;">
                             <span th:text="${tarea.titulo}"></span>
-                            <span class="badge badge-info ml-1" th:if="${tarea.categoriaNombre != null}"
+                            <span class="badge text-white ml-1" th:if="${tarea.categoriaNombre != null}"
+                                  th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                   th:text="${tarea.categoriaNombre}"></span>
                         </span>
                         <span class="flex-shrink-0 text-nowrap">

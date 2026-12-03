@@ -38,6 +38,11 @@
                 <label class="sr-only" for="nombre">Nombre de la categoría</label>
                 <input class="form-control mr-2" id="nombre" name="nombre" type="text" required
                        placeholder="Nueva categoría"/>
+                <label class="sr-only" for="color">Color</label>
+                <select class="custom-select mr-2" id="color" name="color">
+                    <option th:each="c : ${colores}" th:value="${c}" th:text="${c.descripcion}"
+                            th:style="'color: ' + ${c.hex}"></option>
+                </select>
                 <button class="btn btn-outline-primary" type="submit">Crear categoría</button>
             </form>
 
@@ -46,7 +51,8 @@
             <ul class="list-group" th:unless="${#lists.isEmpty(categorias)}">
                 <li class="list-group-item d-flex justify-content-between align-items-center"
                     th:each="categoria: ${categorias}">
-                    <span th:text="${categoria.nombre}"></span>
+                    <span class="badge text-white" th:style="'background-color: ' + ${categoria.color.hex}"
+                          th:text="${categoria.nombre}"></span>
                     <form class="d-inline" method="post"
                           th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
                           onsubmit="return confirm('¿Seguro que quieres borrar la categoría? Sus tareas se quedarán sin categoría.');">

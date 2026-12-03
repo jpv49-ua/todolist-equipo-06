@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.model.Categoria;
+import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.CategoriaRepository;
@@ -33,8 +34,12 @@ public class InitDbService {
         usuario.setPassword("123");
         usuarioRepository.save(usuario);
 
-        Categoria personal = categoriaRepository.save(new Categoria(usuario, "Personal"));
-        Categoria tramites = categoriaRepository.save(new Categoria(usuario, "Trámites"));
+        Categoria personal = new Categoria(usuario, "Personal");
+        personal.setColor(ColorCategoriaEnum.AZUL);
+        categoriaRepository.save(personal);
+        Categoria tramites = new Categoria(usuario, "Trámites");
+        tramites.setColor(ColorCategoriaEnum.NARANJA);
+        categoriaRepository.save(tramites);
 
         Tarea tarea1 = new Tarea(usuario, "Lavar coche");
         tarea1.setCategoria(personal);

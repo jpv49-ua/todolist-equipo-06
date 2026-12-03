@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.dto.CategoriaData;
 import madstodolist.model.Categoria;
+import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.Equipo;
 import madstodolist.model.Usuario;
 import madstodolist.repository.CategoriaRepository;
@@ -43,8 +44,14 @@ public class CategoriaService {
         return nombre.trim();
     }
 
+    // Sin color, la categoría queda en gris
     @Transactional
     public CategoriaData nuevaCategoriaUsuario(Long idUsuario, String nombre) {
+        return nuevaCategoriaUsuario(idUsuario, nombre, null);
+    }
+
+    @Transactional
+    public CategoriaData nuevaCategoriaUsuario(Long idUsuario, String nombre, ColorCategoriaEnum color) {
         logger.debug("Añadiendo categoría " + nombre + " al usuario " + idUsuario);
         String nombreLimpio = nombreValido(nombre);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
@@ -54,12 +61,19 @@ public class CategoriaService {
         if (categoriaRepository.existsByUsuarioIdAndNombreIgnoreCase(idUsuario, nombreLimpio)) {
             throw new CategoriaServiceException("Ya tienes una categoría llamada " + nombreLimpio);
         }
-        Categoria categoria = categoriaRepository.save(new Categoria(usuario, nombreLimpio));
+        Categoria categoria = new Categoria(usuario, nombreLimpio);
+        if (color != null) categoria.setColor(color);
+        categoria = categoriaRepository.save(categoria);
         return modelMapper.map(categoria, CategoriaData.class);
     }
 
     @Transactional
     public CategoriaData nuevaCategoriaEquipo(Long idEquipo, String nombre) {
+        return nuevaCategoriaEquipo(idEquipo, nombre, null);
+    }
+
+    @Transactional
+    public CategoriaData nuevaCategoriaEquipo(Long idEquipo, String nombre, ColorCategoriaEnum color) {
         logger.debug("Añadiendo categoría " + nombre + " al equipo " + idEquipo);
         String nombreLimpio = nombreValido(nombre);
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
@@ -69,7 +83,9 @@ public class CategoriaService {
         if (categoriaRepository.existsByEquipoIdAndNombreIgnoreCase(idEquipo, nombreLimpio)) {
             throw new CategoriaServiceException("El equipo ya tiene una categoría llamada " + nombreLimpio);
         }
-        Categoria categoria = categoriaRepository.save(new Categoria(equipo, nombreLimpio));
+        Categoria categoria = new Categoria(equipo, nombreLimpio);
+        if (color != null) categoria.setColor(color);
+        categoria = categoriaRepository.save(categoria);
         return modelMapper.map(categoria, CategoriaData.class);
     }
 

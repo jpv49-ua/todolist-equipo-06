@@ -8,6 +8,7 @@ import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.dto.CategoriaData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.CategoriaServiceException;
 import madstodolist.service.EquipoService;
@@ -83,16 +84,18 @@ public class CategoriaController {
         model.addAttribute("urlCrear", "/usuarios/" + idUsuario + "/categorias");
         model.addAttribute("urlVolver", "/usuarios/" + idUsuario + "/tareas");
         model.addAttribute("textoVolver", "Volver a mis tareas");
+        model.addAttribute("colores", ColorCategoriaEnum.values());
         return "listaCategorias";
     }
 
     @PostMapping("/usuarios/{id}/categorias")
     public String nuevaCategoriaUsuario(@PathVariable(value="id") Long idUsuario,
                                         @RequestParam(required = false) String nombre,
+                                        @RequestParam(required = false) ColorCategoriaEnum color,
                                         RedirectAttributes flash) {
         comprobarUsuarioLogeado(idUsuario);
         try {
-            categoriaService.nuevaCategoriaUsuario(idUsuario, nombre);
+            categoriaService.nuevaCategoriaUsuario(idUsuario, nombre, color);
             flash.addFlashAttribute("mensaje", "Categoría creada correctamente");
         } catch (CategoriaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -113,17 +116,19 @@ public class CategoriaController {
         model.addAttribute("urlCrear", "/equipos/" + idEquipo + "/categorias");
         model.addAttribute("urlVolver", "/equipos/" + idEquipo);
         model.addAttribute("textoVolver", "Volver al equipo");
+        model.addAttribute("colores", ColorCategoriaEnum.values());
         return "listaCategorias";
     }
 
     @PostMapping("/equipos/{id}/categorias")
     public String nuevaCategoriaEquipo(@PathVariable(value="id") Long idEquipo,
                                        @RequestParam(required = false) String nombre,
+                                       @RequestParam(required = false) ColorCategoriaEnum color,
                                        RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         try {
-            categoriaService.nuevaCategoriaEquipo(idEquipo, nombre);
+            categoriaService.nuevaCategoriaEquipo(idEquipo, nombre, color);
             flash.addFlashAttribute("mensaje", "Categoría creada correctamente");
         } catch (CategoriaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());

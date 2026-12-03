@@ -20,6 +20,11 @@ public class Categoria implements Serializable {
     @NotNull
     private String nombre;
 
+    // Color con el que se muestra la categoría, guardado como texto en la BD
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    private ColorCategoriaEnum color = ColorCategoriaEnum.GRIS;
+
     // Usuario propietario (null si es una categoría de equipo)
     @ManyToOne
     @JoinColumn(name = "usuario_id")
@@ -57,6 +62,14 @@ public class Categoria implements Serializable {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public ColorCategoriaEnum getColor() {
+        return color;
+    }
+
+    public void setColor(ColorCategoriaEnum color) {
+        this.color = color;
     }
 
     public Usuario getUsuario() {

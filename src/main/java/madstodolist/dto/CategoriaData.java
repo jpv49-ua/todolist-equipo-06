@@ -1,5 +1,7 @@
 package madstodolist.dto;
 
+import madstodolist.model.ColorCategoriaEnum;
+
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -12,6 +14,7 @@ public class CategoriaData implements Serializable {
     private String nombre;
     private Long usuarioId;  // Usuario propietario (null si es de equipo)
     private Long equipoId;   // Equipo propietario (null si es personal)
+    private ColorCategoriaEnum color;
 
     public Long getId() {
         return id;
@@ -43,6 +46,14 @@ public class CategoriaData implements Serializable {
 
     public void setEquipoId(Long equipoId) {
         this.equipoId = equipoId;
+    }
+
+    public ColorCategoriaEnum getColor() {
+        return color;
+    }
+
+    public void setColor(ColorCategoriaEnum color) {
+        this.color = color;
     }
 
     @Override

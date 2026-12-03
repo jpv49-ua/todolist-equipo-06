@@ -3,6 +3,7 @@
 --
 -- Cambios:
 --   1. Tabla de categorías. Cada categoría pertenece a un usuario o a un equipo
+--      y tiene un color (por defecto, GRIS)
 --   2. Categoría (opcional) de cada tarea
 --
 
@@ -10,6 +11,7 @@
 CREATE TABLE public.categorias (
     id bigserial NOT NULL,
     nombre character varying(255) NOT NULL,
+    color character varying(255) NOT NULL DEFAULT 'GRIS',
     usuario_id bigint,
     equipo_id bigint,
     CONSTRAINT categorias_pkey PRIMARY KEY (id),
