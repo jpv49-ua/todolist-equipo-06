@@ -379,6 +379,20 @@ public class CategoriaWebTest {
     }
 
     @Test
+    public void elDesplegableDeColorSeAbreHaciaAbajoConLosColoresEnColumna() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
+                .andReturn().getResponse().getContentAsString();
+
+        // Bootstrap no lo voltea hacia arriba aunque falte sitio debajo
+        assertThat(html).containsPattern("<button[^>]*id=\"boton-color\"[^>]*data-flip=\"false\"");
+        // Los colores van uno debajo de otro
+        assertThat(html).containsPattern("<div[^>]*class=\"selector-color[^\"]*flex-column[^\"]*\"");
+    }
+
+    @Test
     public void detalleEquipoMuestraElColorDeLaCategoria() throws Exception {
         Long miembroId = addUsuarioBD("user@ua");
         Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
