@@ -4,6 +4,11 @@
 <head th:replace="fragments :: head (titulo='Registro')"></head>
 
 <body>
+
+<!-- Botón de modo claro/oscuro (esta página no tiene barra de menú) -->
+<div class="position-fixed top-0 end-0 m-2">
+    <button th:replace="fragments :: botonTema ('btn btn-outline-secondary')"></button>
+</div>
 <div class="container-fluid">
 
     <div class="row justify-content-center mb-3">
