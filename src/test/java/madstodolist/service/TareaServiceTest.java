@@ -242,4 +242,74 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.cambiaEstadoTarea(tareaId, null))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    //
+    // Categorías de las tareas personales
+    //
+
+    @Autowired
+    CategoriaService categoriaService;
+
+    @Test
+    public void asignaCategoriaPropiaATarea() {
+        // GIVEN una tarea y una categoría del mismo usuario
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(ids.get("usuarioId"), "Casa").getId();
+
+        // WHEN se asigna la categoría a la tarea
+        TareaData tarea = tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+
+        // THEN la tarea tiene la categoría, con su nombre
+        assertThat(tarea.getCategoriaId()).isEqualTo(categoriaId);
+        TareaData tareaBD = tareaService.findById(ids.get("tareaId"));
+        assertThat(tareaBD.getCategoriaId()).isEqualTo(categoriaId);
+        assertThat(tareaBD.getCategoriaNombre()).isEqualTo("Casa");
+    }
+
+    @Test
+    public void asignaCategoriaNullQuitaLaCategoria() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(ids.get("usuarioId"), "Casa").getId();
+        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+
+        tareaService.asignaCategoria(ids.get("tareaId"), null);
+
+        assertThat(tareaService.findById(ids.get("tareaId")).getCategoriaId()).isNull();
+    }
+
+    @Test
+    public void asignaCategoriaDeOtroUsuarioLanzaExcepcion() {
+        // GIVEN una tarea de un usuario y una categoría de otro
+        Map<String, Long> ids = addUsuarioTareasBD();
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        Long categoriaAjena = categoriaService.nuevaCategoriaUsuario(otroId, "Casa").getId();
+
+        // WHEN, THEN no se puede asignar
+        assertThatThrownBy(() -> tareaService.asignaCategoria(ids.get("tareaId"), categoriaAjena))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.asignaCategoria(ids.get("tareaId"), 999999L))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.asignaCategoria(999999L, null))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void allTareasUsuarioFiltraPorCategoria() {
+        // GIVEN un usuario con dos tareas, una de ellas en la categoría Casa
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+
+        // WHEN se listan sus tareas filtrando por la categoría, o sin filtro
+        List<TareaData> filtradas = tareaService.allTareasUsuario(usuarioId, categoriaId);
+        List<TareaData> todas = tareaService.allTareasUsuario(usuarioId, null);
+
+        // THEN
+        assertThat(filtradas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(todas).hasSize(2);
+    }
 }

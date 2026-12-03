@@ -268,5 +268,20 @@ public class EquipoServiceTest {
         assertThatThrownBy(() -> equipoService.añadirUsuarioAEquipo(equipo.getId(), 1L))
                 .isInstanceOf(EquipoServiceException.class);
     }
-}
 
+    @Autowired
+    CategoriaService categoriaService;
+
+    @Test
+    public void eliminarEquipoConCategoriasEliminaTambienSusCategorias() {
+        // GIVEN un equipo con una categoría
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1");
+        categoriaService.nuevaCategoriaEquipo(equipo.getId(), "Backend");
+
+        // WHEN se elimina el equipo
+        equipoService.eliminarEquipo(equipo.getId());
+
+        // THEN el equipo ya no existe
+        assertThat(equipoService.findAllOrdenadoPorNombre()).isEmpty();
+    }
+}

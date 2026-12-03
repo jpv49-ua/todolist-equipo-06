@@ -182,4 +182,66 @@ public class TareaEquipoServiceTest {
         assertThatThrownBy(() -> tareaService.modificaTareaEquipo(tareaId, "Otro título", anaId))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    //
+    // Categorías de las tareas de equipo
+    //
+
+    @Autowired
+    CategoriaService categoriaService;
+
+    @Test
+    public void asignaCategoriaDelEquipoATareaDeEquipo() {
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
+
+        tareaService.asignaCategoria(tareaId, categoriaId);
+
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getCategoriaId()).isEqualTo(categoriaId);
+        assertThat(tarea.getCategoriaNombre()).isEqualTo("Cocina");
+    }
+
+    @Test
+    public void asignaCategoriaDeOtroEquipoOPersonalATareaDeEquipoLanzaExcepcion() {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long otroEquipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Limpiar los platos").getId();
+
+        Long categoriaOtroEquipo = categoriaService.nuevaCategoriaEquipo(otroEquipoId, "Cocina").getId();
+        Long categoriaPersonal = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+
+        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaId, categoriaOtroEquipo))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaId, categoriaPersonal))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void asignaCategoriaDeEquipoATareaPersonalLanzaExcepcion() {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        Long tareaPersonal = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
+        Long categoriaEquipo = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
+
+        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaPersonal, categoriaEquipo))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void allTareasEquipoFiltraPorCategoria() {
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long platos = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz");
+        Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
+        tareaService.asignaCategoria(platos, categoriaId);
+
+        assertThat(tareaService.allTareasEquipo(equipoId, categoriaId))
+                .extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");
+        assertThat(tareaService.allTareasEquipo(equipoId, null)).hasSize(2);
+    }
 }
