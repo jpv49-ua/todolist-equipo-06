@@ -4,6 +4,7 @@ import madstodolist.model.Categoria;
 import madstodolist.model.Equipo;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
+import madstodolist.model.ColorCategoriaEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -148,5 +149,30 @@ public class CategoriaTest {
         // THEN solo aparece la tarea de esa categoría
         assertThat(tareas).containsExactly(conCategoria);
         assertThat(tareaRepository.findByCategoriaId(categoria.getId())).containsExactly(conCategoria);
+    }
+
+    //
+    // Color de las categorías
+    //
+
+    @Test
+    public void unaCategoriaNuevaTieneColorGrisPorDefecto() {
+        Categoria categoria = new Categoria(new Usuario("user@ua"), "Casa");
+
+        assertThat(categoria.getColor()).isEqualTo(ColorCategoriaEnum.GRIS);
+    }
+
+    @Test
+    @Transactional
+    public void guardarColorDeCategoriaEnBaseDatos() {
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Categoria categoria = new Categoria(usuario, "Coche");
+        categoria.setColor(ColorCategoriaEnum.ROJO);
+        categoriaRepository.save(categoria);
+
+        Categoria categoriaBD = categoriaRepository.findById(categoria.getId()).orElse(null);
+        assertThat(categoriaBD.getColor()).isEqualTo(ColorCategoriaEnum.ROJO);
+        assertThat(categoriaBD.getColor().getHex()).startsWith("#");
     }
 }

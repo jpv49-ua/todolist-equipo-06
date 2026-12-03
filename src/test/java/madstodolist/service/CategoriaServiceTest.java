@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.CategoriaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorCategoriaEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -140,5 +141,40 @@ public class CategoriaServiceTest {
     public void borrarCategoriaInexistenteLanzaExcepcion() {
         assertThatThrownBy(() -> categoriaService.borraCategoria(999999L))
                 .isInstanceOf(CategoriaServiceException.class);
+    }
+
+    //
+    // Color de las categorías
+    //
+
+    @Test
+    public void nuevaCategoriaConColorGuardaElColor() {
+        Long usuarioId = addUsuarioBD("user@ua");
+
+        CategoriaData categoria = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trabajo", ColorCategoriaEnum.AZUL);
+
+        assertThat(categoria.getColor()).isEqualTo(ColorCategoriaEnum.AZUL);
+        assertThat(categoriaService.findById(categoria.getId()).getColor()).isEqualTo(ColorCategoriaEnum.AZUL);
+    }
+
+    @Test
+    public void nuevaCategoriaSinColorQuedaEnGris() {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+
+        assertThat(categoriaService.nuevaCategoriaUsuario(usuarioId, "Ocio", null).getColor())
+                .isEqualTo(ColorCategoriaEnum.GRIS);
+        assertThat(categoriaService.nuevaCategoriaEquipo(equipoId, "Backend", null).getColor())
+                .isEqualTo(ColorCategoriaEnum.GRIS);
+    }
+
+    @Test
+    public void laTareaConoceElColorDeSuCategoria() {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Coche", ColorCategoriaEnum.ROJO).getId();
+        Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche").getId();
+        tareaService.asignaCategoria(tareaId, categoriaId);
+
+        assertThat(tareaService.findById(tareaId).getCategoriaColor()).isEqualTo(ColorCategoriaEnum.ROJO);
     }
 }

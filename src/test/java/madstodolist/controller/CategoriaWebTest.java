@@ -6,6 +6,7 @@ import madstodolist.service.CategoriaService;
 import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
+import madstodolist.model.ColorCategoriaEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -296,5 +297,62 @@ public class CategoriaWebTest {
                         .param("categoriaId", ""))
                 .andExpect(status().is3xxRedirection());
         assertThat(tareaService.findById(tareaId).getCategoriaId()).isNull();
+    }
+
+    //
+    // Color de las categorías
+    //
+
+    @Test
+    public void crearCategoriaConColorYMostrarloEnLosListados() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El formulario de crear categoría ofrece los colores
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
+                .andExpect(content().string(allOf(
+                        containsString("Rojo"),
+                        containsString("Verde"))));
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/categorias")
+                        .param("nombre", "Coche").param("color", "ROJO"))
+                .andExpect(status().is3xxRedirection());
+
+        Long categoriaId = categoriaService.allCategoriasUsuario(usuarioId).get(0).getId();
+        assertThat(categoriaService.findById(categoriaId).getColor()).isEqualTo(ColorCategoriaEnum.ROJO);
+        tareaService.asignaCategoria(tareaId, categoriaId);
+
+        // La categoría se pinta con su color en la página de categorías y en la columna del listado
+        String rojo = "background-color: " + ColorCategoriaEnum.ROJO.getHex();
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
+                .andExpect(content().string(containsString(rojo)));
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString(rojo)));
+    }
+
+    @Test
+    public void crearCategoriaConColorInvalidoDevuelve400() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/categorias")
+                        .param("nombre", "Coche").param("color", "FUCSIA"))
+                .andExpect(status().isBadRequest());
+        assertThat(categoriaService.allCategoriasUsuario(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void detalleEquipoMuestraElColorDeLaCategoria() throws Exception {
+        Long miembroId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        Long cocina = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina", ColorCategoriaEnum.VERDE).getId();
+        tareaService.asignaCategoria(tareaId, cocina);
+        when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
+
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(content().string(containsString("background-color: " + ColorCategoriaEnum.VERDE.getHex())));
     }
 }
