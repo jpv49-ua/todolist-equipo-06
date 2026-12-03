@@ -386,8 +386,8 @@ public class CategoriaWebTest {
         String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
                 .andReturn().getResponse().getContentAsString();
 
-        // Bootstrap no lo voltea hacia arriba aunque falte sitio debajo
-        assertThat(html).containsPattern("<button[^>]*id=\"boton-color\"[^>]*data-flip=\"false\"");
+        // Bootstrap no lo recoloca: siempre sale debajo del botón, aunque falte sitio
+        assertThat(html).containsPattern("<button[^>]*id=\"boton-color\"[^>]*data-display=\"static\"");
         // Los colores van uno debajo de otro
         assertThat(html).containsPattern("<div[^>]*class=\"selector-color[^\"]*flex-column[^\"]*\"");
     }

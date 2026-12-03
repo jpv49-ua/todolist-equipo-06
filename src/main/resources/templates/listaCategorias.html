@@ -7,6 +7,8 @@
 
 <style>
     .selector-color { display: inline-flex; align-items: center; }
+    .dropdown-menu .selector-color .muestra-color { margin: .2rem 0; }
+    [aria-labelledby="boton-color"] { min-width: 0; }
     .muestra-color {
         width: 1.5rem; height: 1.5rem; margin: 0 .2rem; border-radius: 50%;
         cursor: pointer; box-shadow: 0 0 0 1px rgba(0, 0, 0, .15);
@@ -52,13 +54,13 @@
                        placeholder="Nueva categoría"/>
                 <div class="dropdown mr-2">
                     <button class="btn btn-light border dropdown-toggle" type="button" id="boton-color"
-                            data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Color">
+                            data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false" title="Color">
                         <span class="muestra-color d-inline-block align-middle" id="color-elegido"
                               th:style="'background-color: ' + ${T(madstodolist.model.ColorCategoriaEnum).GRIS.hex}"></span>
                         <span class="sr-only">Color</span>
                     </button>
                     <div class="dropdown-menu p-2" aria-labelledby="boton-color">
-                        <div class="selector-color" role="radiogroup" aria-label="Color">
+                        <div class="selector-color flex-column" role="radiogroup" aria-label="Color">
                             <th:block th:each="c : ${colores}">
                                 <input class="sr-only" type="radio" name="color" th:id="'color-' + ${c}"
                                        th:value="${c}" th:checked="${c.name() == 'GRIS'}"
