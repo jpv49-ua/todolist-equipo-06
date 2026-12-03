@@ -4,6 +4,7 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.Usuario;
+import madstodolist.repository.CategoriaRepository;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
@@ -27,6 +28,12 @@ public class EquipoService {
 
     @Autowired
     private ModelMapper modelMapper;
+
+    @Autowired
+    CategoriaService categoriaService;
+
+    @Autowired
+    CategoriaRepository categoriaRepository;
 
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
@@ -62,6 +69,9 @@ public class EquipoService {
         // Hay que actualizar ambas colecciones antes de borrar, porque
         // JPA/Hibernate no lo hace automáticamente
         new ArrayList<>(equipo.getUsuarios()).forEach(equipo::removeUsuario);
+        // Las categorías del equipo desaparecen con él (sus tareas se quedan sin categoría)
+        categoriaRepository.findByEquipoIdOrderByNombreAsc(id)
+                .forEach(categoria -> categoriaService.borraCategoria(categoria.getId()));
         equipoRepository.delete(equipo);
     }
 
