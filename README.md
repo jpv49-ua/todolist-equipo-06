@@ -20,7 +20,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo. Si el equipo tiene tareas, antes de eliminarlo se muestra un aviso con sus tareas y se puede elegir entre eliminar el equipo junto con sus tareas o cancelar.
 - Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
 - Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
-- Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría* y un selector para ver solo las tareas de una categoría; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo filtro. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
+- Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Cada categoría tiene un color, que se elige al crearla entre una paleta predefinida (por defecto, gris). Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría*, que muestra la categoría con su color, y un selector para ver solo las tareas de una categoría; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo filtro. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
 
 ## Requisitos
 
@@ -65,7 +65,7 @@ En los tres casos la aplicación queda disponible en [http://localhost:8080/logi
 Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 - `postgres` (`application-postgres.properties`): usa `ddl-auto=update`, así que crea las tablas solo.
-- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias` y añade `categoria_id` a `tareas`).
+- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias`, con su `color`, y añade `categoria_id` a `tareas`).
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
@@ -115,7 +115,7 @@ El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son 
 
 La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria, así que los datos se pierden al pararla.
 
-Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) crea un usuario de ejemplo con dos categorías, "Personal" y "Trámites", y dos tareas: "Lavar coche" (categoría Personal) y "Renovar DNI" (categoría Trámites).
+Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) crea un usuario de ejemplo con dos categorías, "Personal" (azul) y "Trámites" (naranja), y dos tareas: "Lavar coche" (categoría Personal) y "Renovar DNI" (categoría Trámites).
 
 | Email | Contraseña | Nombre |
 |---|---|---|
@@ -185,7 +185,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 ### Categorías
 
-`Categoria` sigue el mismo patrón que `Tarea`: tiene un `usuario` o un `equipo` propietario (el otro queda a `null`). `Tarea` tiene una relación muchos a uno opcional con `Categoria` (columna `categoria_id`).
+`Categoria` sigue el mismo patrón que `Tarea`: tiene un `usuario` o un `equipo` propietario (el otro queda a `null`). Tiene además un `color` (enum `ColorCategoriaEnum`, guardado como texto, por defecto `GRIS`) con su nombre y su código hexadecimal; las vistas lo usan como fondo de la etiqueta de la categoría. `Tarea` tiene una relación muchos a uno opcional con `Categoria` (columna `categoria_id`).
 
 - `CategoriaService` lanza `CategoriaServiceException` si el nombre está vacío, si el propietario no existe o si ya tiene una categoría con ese nombre (sin distinguir mayúsculas). Dos usuarios o equipos distintos sí pueden tener categorías con el mismo nombre.
 - `CategoriaService.borraCategoria` quita la categoría de sus tareas antes de borrarla, así que las tareas nunca se borran con ella.
