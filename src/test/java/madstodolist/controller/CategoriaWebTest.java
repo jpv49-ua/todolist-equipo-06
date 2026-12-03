@@ -343,6 +343,26 @@ public class CategoriaWebTest {
     }
 
     @Test
+    public void elFormularioOfreceMuestrasDeColorConGrisMarcado() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // Cada color se elige con un radio cuya etiqueta es una muestra pintada de ese color
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/categorias"))
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(html).doesNotContain("<select");
+        for (ColorCategoriaEnum color : ColorCategoriaEnum.values()) {
+            assertThat(html).containsPattern(
+                    "<input[^>]*type=\"radio\"[^>]*name=\"color\"[^>]*value=\"" + color.name() + "\"");
+            assertThat(html).containsPattern(
+                    "<label[^>]*class=\"muestra-color\"[^>]*style=\"background-color: " + color.getHex() + "\"");
+        }
+        assertThat(html).containsPattern("<input[^>]*value=\"GRIS\"[^>]*checked");
+        assertThat(html).doesNotContainPattern("<input[^>]*value=\"AZUL\"[^>]*checked");
+    }
+
+    @Test
     public void detalleEquipoMuestraElColorDeLaCategoria() throws Exception {
         Long miembroId = addUsuarioBD("user@ua");
         Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
