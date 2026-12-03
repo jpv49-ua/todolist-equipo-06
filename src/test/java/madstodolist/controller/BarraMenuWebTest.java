@@ -18,11 +18,14 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -195,7 +198,25 @@ public class BarraMenuWebTest {
             this.mockMvc.perform(get(url))
                     .andExpect(content().string(allOf(
                             stringContainsInOrder("<head>", "data-bs-theme", "</head>"),
-                            containsString("src=\"/js/tema.js\""))));
+                            matchesPattern("(?s).*src=\"/js/tema-[0-9a-f]{32}\\.js\".*"))));
         }
+    }
+
+    @Test
+    public void losFicherosEstaticosLlevanUnHashDeSuContenidoEnLaUrl() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        // Si un CSS o JS cambia, cambia su URL y el navegador no puede usar una copia vieja de su caché
+        String html = this.mockMvc.perform(get("/login")).andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("href=\"/css/bootstrap\\.min-[0-9a-f]{32}\\.css\"");
+        assertThat(html).containsPattern("href=\"/css/app-[0-9a-f]{32}\\.css\"");
+        assertThat(html).containsPattern("src=\"/js/bootstrap\\.bundle\\.min-[0-9a-f]{32}\\.js\"");
+        assertThat(html).doesNotContain("href=\"/css/bootstrap.min.css\"");
+
+        // y la URL con hash sirve el fichero
+        String css = html.replaceAll("(?s).*href=\"(/css/bootstrap\\.min-[0-9a-f]{32}\\.css)\".*", "$1");
+        this.mockMvc.perform(get(css))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Bootstrap  v5.3")));
     }
 }
