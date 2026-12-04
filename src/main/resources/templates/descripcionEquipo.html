@@ -29,15 +29,11 @@
         <div class="col">
             <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
                 <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         </div>
     </div>
@@ -51,10 +47,10 @@
             </div>
 
             <!-- Filtro por categoría de las tareas del equipo -->
-            <form class="form-inline mb-3" method="get" th:if="${esMiembro}"
+            <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" th:if="${esMiembro}"
                   th:action="@{/equipos/{id}(id=${equipo.id})}">
-                <label class="mr-2" for="filtroCategoria">Categoría:</label>
-                <select class="custom-select custom-select-sm w-auto mr-2" id="filtroCategoria" name="categoria"
+                <label for="filtroCategoria">Categoría:</label>
+                <select class="form-select form-select-sm w-auto" id="filtroCategoria" name="categoria"
                         onchange="this.form.submit()">
                     <option value="">Todas</option>
                     <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
@@ -79,7 +75,7 @@
                     <td>
                         <span th:text="${miembro.nombre} ?: '—'"></span>
                         <span th:if="${miembro.id.equals(usuario.id)}" class="text-muted">(tú)</span>
-                        <span class="badge badge-secondary ml-1"
+                        <span class="badge text-bg-secondary ms-1"
                               th:if="${esMiembro and tareasPorMiembro.containsKey(miembro.id)}"
                               th:text="${#lists.size(tareasPorMiembro.get(miembro.id))}"></span>
                     </td>
@@ -91,9 +87,9 @@
                             <li class="d-flex align-items-start justify-content-between py-1 border-bottom"
                                 th:each="tarea, iter: ${tareasPorMiembro.get(miembro.id)}"
                                 th:classappend="${iter.last} ? 'border-bottom-0'">
-                                <span class="mr-2" style="word-break: break-word;">
+                                <span class="me-2" style="word-break: break-word;">
                                     <span th:text="${tarea.titulo}"></span>
-                                    <span class="badge text-white ml-1" th:if="${tarea.categoriaNombre != null}"
+                                    <span class="badge text-white ms-1" th:if="${tarea.categoriaNombre != null}"
                                   th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                           th:text="${tarea.categoriaNombre}"></span>
                                 </span>
@@ -120,7 +116,7 @@
 
                 <h5 class="mb-3">
                     Tareas sin asignar
-                    <span class="badge badge-warning ml-1"
+                    <span class="badge text-bg-warning ms-1"
                           th:if="${!#lists.isEmpty(tareasSinAsignar)}"
                           th:text="${#lists.size(tareasSinAsignar)}"></span>
                 </h5>
@@ -131,9 +127,9 @@
                 <ul class="list-group" th:unless="${#lists.isEmpty(tareasSinAsignar)}">
                     <li class="list-group-item d-flex justify-content-between align-items-center"
                         th:each="tarea: ${tareasSinAsignar}">
-                        <span class="mr-2" style="word-break: break-word;">
+                        <span class="me-2" style="word-break: break-word;">
                             <span th:text="${tarea.titulo}"></span>
-                            <span class="badge text-white ml-1" th:if="${tarea.categoriaNombre != null}"
+                            <span class="badge text-white ms-1" th:if="${tarea.categoriaNombre != null}"
                                   th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                   th:text="${tarea.categoriaNombre}"></span>
                         </span>
@@ -158,7 +154,7 @@
 
             <hr class="mt-4"/>
             <div class="d-flex justify-content-between align-items-center">
-                <a class="btn btn-link pl-0" th:href="@{/equipos}">&larr; Volver al listado</a>
+                <a class="btn btn-link ps-0" th:href="@{/equipos}">&larr; Volver al listado</a>
                 <div class="text-nowrap">
                     <form class="d-inline" method="post" th:if="${esMiembro}"
                           th:action="@{/equipos/{id}/salir(id=${equipo.id})}"

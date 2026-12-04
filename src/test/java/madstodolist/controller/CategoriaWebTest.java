@@ -387,7 +387,7 @@ public class CategoriaWebTest {
                 .andReturn().getResponse().getContentAsString();
 
         // Bootstrap no lo recoloca: siempre sale debajo del botón, aunque falte sitio
-        assertThat(html).containsPattern("<button[^>]*id=\"boton-color\"[^>]*data-display=\"static\"");
+        assertThat(html).containsPattern("<button[^>]*id=\"boton-color\"[^>]*data-bs-display=\"static\"");
         // Los colores van uno debajo de otro
         assertThat(html).containsPattern("<div[^>]*class=\"selector-color[^\"]*flex-column[^\"]*\"");
     }

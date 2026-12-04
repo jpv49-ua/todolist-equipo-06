@@ -15,7 +15,7 @@
 
     <form method="post" th:action="@{/equipos/nuevo}" th:object="${equipoData}">
         <div class="col-6">
-        <div class="form-group">
+        <div class="mb-3">
             <label for="nombre">Nombre del equipo:</label>
             <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text"/>
         </div>

@@ -18,9 +18,9 @@
     <div class="row mt-3">
         <div class="col">
             <!-- Filtro por categoría -->
-            <form class="form-inline mb-3" method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
-                <label class="mr-2" for="filtroCategoria">Categoría:</label>
-                <select class="custom-select custom-select-sm w-auto mr-2" id="filtroCategoria" name="categoria"
+            <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                <label for="filtroCategoria">Categoría:</label>
+                <select class="form-select form-select-sm w-auto" id="filtroCategoria" name="categoria"
                         onchange="this.form.submit()">
                     <option value="">Todas</option>
                     <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
@@ -44,7 +44,7 @@
                     <td th:text="${tarea.id}"></td>
                     <td>
                         <span th:text="${tarea.titulo}"></span>
-                        <a class="btn btn-outline-primary btn-sm ml-2" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+                        <a class="btn btn-outline-primary btn-sm ms-2" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                            title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                         <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
                                 title="Borrar tarea" aria-label="Borrar tarea"
@@ -63,7 +63,7 @@
                         <!-- Con comentario: se muestra y se puede editar o borrar -->
                         <th:block th:unless="${#strings.isEmpty(tarea.comentario)}">
                             <span th:text="${tarea.comentario}"></span>
-                            <a class="btn btn-outline-primary btn-sm ml-2" th:href="@{/tareas/{id}(id=${tarea.id})}"
+                            <a class="btn btn-outline-primary btn-sm ms-2" th:href="@{/tareas/{id}(id=${tarea.id})}"
                                title="Editar comentario" aria-label="Editar comentario"><svg th:replace="fragments :: iconoEditar"></svg></a>
                             <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
                                     title="Borrar comentario" aria-label="Borrar comentario"
@@ -72,7 +72,7 @@
                     </td>
                     <td>
                         <form method="post" th:action="@{/tareas/{id}/estado(id=${tarea.id})}">
-                            <select class="custom-select custom-select-sm w-auto" name="estado"
+                            <select class="form-select form-select-sm w-auto" name="estado"
                                     aria-label="Estado de la tarea" onchange="this.form.submit()"
                                     th:classappend="${tarea.estado?.name() == 'DONE'} ? 'border-success text-success'
                                         : (${tarea.estado?.name() == 'IN_PROGRESS'} ? 'border-primary text-primary'
@@ -94,9 +94,7 @@
         <div class="col">
             <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
                 <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         </div>
     </div>

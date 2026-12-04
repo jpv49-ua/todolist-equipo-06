@@ -1,0 +1,32 @@
+/* Ajustes propios sobre Bootstrap 5 */
+
+/* Los botones con aspecto de enlace no van subrayados (como en Bootstrap 4) */
+.btn-link {
+    text-decoration: none;
+}
+
+/* Botón de modo claro/oscuro: luna en modo claro, sol en modo oscuro */
+.boton-tema {
+    line-height: 1;
+}
+/* En el menú hamburguesa (pantallas pequeñas) el botón lleva también texto */
+.boton-tema .texto-tema {
+    display: none;
+    margin-left: .5rem;
+}
+@media (max-width: 991.98px) {
+    .navbar .boton-tema .texto-tema {
+        display: inline;
+    }
+}
+
+/* En modo oscuro la barra de menú se separa del fondo de la página */
+html[data-bs-theme="dark"] .navbar.bg-dark {
+    background-color: #111315 !important;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+html[data-bs-theme="dark"] .boton-tema .icono-luna,
+html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
+    display: none;
+}

@@ -85,9 +85,9 @@ public class ListadoUsuariosWebTest {
         this.mockMvc.perform(get("/registrados"))
                 .andExpect(content().string(allOf(
                         containsString("<th>Rol</th>"),
-                        containsString("<span class=\"badge badge-info\">Administrador</span>"),
-                        containsString("<span class=\"badge badge-secondary\">Usuario</span>"),
-                        stringContainsInOrder("badge-success\">Habilitado", "badge-success\">Habilitado")
+                        containsString("<span class=\"badge text-bg-info\">Administrador</span>"),
+                        containsString("<span class=\"badge text-bg-secondary\">Usuario</span>"),
+                        stringContainsInOrder("text-bg-success\">Habilitado", "text-bg-success\">Habilitado")
                 )));
     }
 

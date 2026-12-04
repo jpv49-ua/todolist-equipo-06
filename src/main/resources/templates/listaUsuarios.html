@@ -19,15 +19,11 @@
         <div class="col">
             <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
                 <span th:text="${mensaje}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
         </div>
     </div>
@@ -49,12 +45,12 @@
                     <td th:text="${usuarioRegistrado.id}"></td>
                     <td th:text="${usuarioRegistrado.email}"></td>
                     <td>
-                        <span th:if="${usuarioRegistrado.admin}" class="badge badge-info">Administrador</span>
-                        <span th:unless="${usuarioRegistrado.admin}" class="badge badge-secondary">Usuario</span>
+                        <span th:if="${usuarioRegistrado.admin}" class="badge text-bg-info">Administrador</span>
+                        <span th:unless="${usuarioRegistrado.admin}" class="badge text-bg-secondary">Usuario</span>
                     </td>
                     <td>
-                        <span th:if="${usuarioRegistrado.bloqueado}" class="badge badge-danger">Bloqueado</span>
-                        <span th:unless="${usuarioRegistrado.bloqueado}" class="badge badge-success">Habilitado</span>
+                        <span th:if="${usuarioRegistrado.bloqueado}" class="badge text-bg-danger">Bloqueado</span>
+                        <span th:unless="${usuarioRegistrado.bloqueado}" class="badge text-bg-success">Habilitado</span>
                     </td>
                     <td>
                         <a class="btn btn-outline-primary btn-sm"

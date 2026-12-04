@@ -5,57 +5,92 @@
     <meta charset="UTF-8"/>
     <title th:text="${titulo}"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <!-- Aplica el modo claro/oscuro guardado antes de pintar la página, para que no parpadee.
+         Si el usuario no ha elegido ninguno, se sigue la preferencia del sistema. -->
+    <script>
+        (function () {
+            var tema = null;
+            try { tema = localStorage.getItem('tema'); } catch (e) {}
+            if (tema !== 'claro' && tema !== 'oscuro') {
+                tema = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro';
+            }
+            document.documentElement.setAttribute('data-bs-theme', tema === 'oscuro' ? 'dark' : 'light');
+        })();
+    </script>
 </head>
 
 <nav th:fragment="menu (usuario, logeado)" class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
-    <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarMenu"
-            aria-controls="navbarMenu" aria-expanded="false" aria-label="Mostrar menú">
-        <span class="navbar-toggler-icon"></span>
-    </button>
+    <div class="container-fluid">
+        <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu"
+                aria-controls="navbarMenu" aria-expanded="false" aria-label="Mostrar menú">
+            <span class="navbar-toggler-icon"></span>
+        </button>
 
-    <!-- Menú de usuario logeado -->
-    <div th:if="${logeado}" class="collapse navbar-collapse" id="navbarMenu">
-        <ul class="navbar-nav mr-auto">
-            <li class="nav-item">
-                <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
-            </li>
-            <li class="nav-item">
-                <a class="nav-link" th:href="@{/equipos}">Equipos</a>
-            </li>
-            <li class="nav-item" th:if="${usuario.admin}">
-                <a class="nav-link" th:href="@{/registrados}">Usuarios</a>
-            </li>
-        </ul>
-        <!-- Desplegable con el nombre del usuario (o su email si no tiene nombre) -->
-        <ul class="navbar-nav ml-auto">
-            <li class="nav-item dropdown"
-                th:with="nombreUsuario=${usuario.nombre != null and !#strings.isEmpty(usuario.nombre)} ? ${usuario.nombre} : ${usuario.email}">
-                <a class="nav-link dropdown-toggle" href="#" id="menuUsuario" role="button"
-                   data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
-                   th:text="${nombreUsuario}"></a>
-                <div class="dropdown-menu dropdown-menu-right" aria-labelledby="menuUsuario">
-                    <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
-                    <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
-                </div>
-            </li>
-        </ul>
-    </div>
+        <!-- Menú de usuario logeado -->
+        <div th:if="${logeado}" class="collapse navbar-collapse" id="navbarMenu">
+            <ul class="navbar-nav me-auto">
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" th:href="@{/equipos}">Equipos</a>
+                </li>
+                <li class="nav-item" th:if="${usuario.admin}">
+                    <a class="nav-link" th:href="@{/registrados}">Usuarios</a>
+                </li>
+            </ul>
+            <!-- Botón de modo claro/oscuro y desplegable con el nombre del usuario (o su email si no tiene nombre) -->
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                <li class="nav-item">
+                    <button th:replace="fragments :: botonTema ('btn btn-link nav-link')"></button>
+                </li>
+                <li class="nav-item dropdown"
+                    th:with="nombreUsuario=${usuario.nombre != null and !#strings.isEmpty(usuario.nombre)} ? ${usuario.nombre} : ${usuario.email}">
+                    <a class="nav-link dropdown-toggle" href="#" id="menuUsuario" role="button"
+                       data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                       th:text="${nombreUsuario}"></a>
+                    <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
+                        <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
+                        <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
+                    </div>
+                </li>
+            </ul>
+        </div>
 
-    <!-- Menú sin usuario logeado -->
-    <div th:unless="${logeado}" class="collapse navbar-collapse" id="navbarMenu">
-        <ul class="navbar-nav ml-auto">
-            <li class="nav-item"><a class="nav-link" th:href="@{/login}">Login</a></li>
-            <li class="nav-item"><a class="nav-link" th:href="@{/registro}">Registro</a></li>
-        </ul>
+        <!-- Menú sin usuario logeado -->
+        <div th:unless="${logeado}" class="collapse navbar-collapse" id="navbarMenu">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                <li class="nav-item">
+                    <button th:replace="fragments :: botonTema ('btn btn-link nav-link')"></button>
+                </li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/login}">Login</a></li>
+                <li class="nav-item"><a class="nav-link" th:href="@{/registro}">Registro</a></li>
+            </ul>
+        </div>
     </div>
 </nav>
 
 <div th:fragment="javascript">
-    <script th:src="@{/js/jquery.min.js}"></script>
-    <script th:src="@{/js/popper.min.js}"></script>
-    <script th:src="@{/js/bootstrap.min.js}"></script>
+    <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
+    <script th:src="@{/js/tema.js}"></script>
 </div>
+
+<!-- Botón para cambiar entre modo claro y oscuro. Muestra una luna en modo claro y un sol en modo oscuro
+     (iconos de Bootstrap Icons, licencia MIT); tema.js cambia el tema y la etiqueta al pulsarlo. -->
+<button th:fragment="botonTema (clases)" id="boton-tema" type="button" th:class="${clases} + ' boton-tema'"
+        aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+    <svg class="icono-luna" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
+         viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/>
+    </svg>
+    <svg class="icono-sol" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
+         viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/>
+    </svg>
+    <span class="texto-tema" aria-hidden="true">Cambiar tema</span>
+</button>
 
 <!-- Iconos para los botones de editar y borrar (Bootstrap Icons, licencia MIT) -->
 <svg th:fragment="iconoEditar" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
