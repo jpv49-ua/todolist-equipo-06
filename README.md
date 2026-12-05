@@ -248,16 +248,17 @@ Por defecto, los tests usan su propia base de datos H2 en memoria (`src/test/res
 
 ### Integración continua
 
-Hay dos workflows de GitHub Actions en `.github/workflows`, que se ejecutan en cada `push` con JDK 17 (Temurin). Entre los dos pasan los tests sin perfil y con los tres perfiles:
+Hay dos workflows de GitHub Actions en `.github/workflows`, que se ejecutan en cada `push` con JDK 17 (Temurin). Entre los dos cubren los tres perfiles:
 
 | Workflow | Job | Perfil | Base de datos |
 |---|---|---|---|
 | Developer tests | `launch-tests` | ninguno | H2 en memoria |
-| Developer tests | `launch-tests-dev` | `dev` | H2 en memoria, con los datos de prueba de `InitDbService` |
 | Integration tests | `container-job` | `postgres` | PostgreSQL 13 (`mads_test`); Hibernate crea las tablas |
 | Integration tests | `container-job-prod` | `postgres-prod` | PostgreSQL 13 (`mads`); el esquema se carga antes con `sql/cargar-bd.sh` y Hibernate solo lo valida |
 
 `container-job-prod` es el que comprueba que las migraciones de `sql/` generan exactamente el esquema que esperan las entidades. **Al cambiar una entidad hay que añadir su migración a `sql/` y a la lista `MIGRACIONES` de `sql/cargar-bd.sh`**. Si no, este job falla con un error de `Schema-validation`.
+
+El perfil `dev` solo se diferencia de los tests sin perfil en que `InitDbService` carga los datos de prueba al arrancar. Por eso no tiene un job propio: lo comprueba `InitDbServiceTest`, que arranca con `@ActiveProfiles("dev")` (siempre con H2) y verifica los datos cargados. Se ejecuta en todos los jobs. Si los datos de prueba dejan de ser válidos, por ejemplo por un campo obligatorio nuevo, este test falla.
 
 ## Funcionamiento interno
 
