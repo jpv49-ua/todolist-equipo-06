@@ -177,6 +177,36 @@ public class CategoriaWebTest {
     }
 
     @Test
+    public void listadoTareasFiltraPorCategoriaConUnDesplegableYDestacadasConUnChip() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        String base = "/usuarios/" + usuarioId + "/tareas";
+
+        // Sin filtros: desplegable con "Todas las categorías" y una opción por categoría
+        // (no hay un botón por categoría) y el chip de solo destacadas
+        String html = this.mockMvc.perform(get(base)).andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<select[^>]*name=\"categoria\"");
+        assertThat(html).contains("<option value=\"\">Todas las categorías</option>");
+        assertThat(html).contains("<option value=\"" + categoriaId + "\">Trámites</option>");
+        assertThat(html).doesNotContain("href=\"" + base + "?categoria=");
+        assertThat(html).contains("href=\"" + base + "?destacadas=true\"");
+        assertThat(html).doesNotContainPattern("<input[^>]*name=\"destacadas\"");
+
+        // Con una categoría elegida: aparece seleccionada y el chip de destacadas la conserva
+        html = this.mockMvc.perform(get(base).param("categoria", categoriaId.toString()))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("<option value=\"" + categoriaId + "\" selected=\"selected\">Trámites</option>");
+        assertThat(html).contains("href=\"" + base + "?categoria=" + categoriaId + "&amp;destacadas=true\"");
+
+        // Con solo destacadas activo: el chip está marcado y lo quita, y el desplegable lo conserva al cambiar de categoría
+        html = this.mockMvc.perform(get(base).param("destacadas", "true"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("aria-current=\"true\" href=\"" + base + "\">");
+        assertThat(html).containsPattern("<input[^>]*type=\"hidden\"[^>]*name=\"destacadas\"[^>]*value=\"true\"");
+    }
+
+    @Test
     public void nuevaTareaConCategoriaLaAsigna() throws Exception {
         Long usuarioId = addUsuarioBD("user@ua");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();

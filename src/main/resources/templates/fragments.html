@@ -3,6 +3,8 @@
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
+    <!-- Sin esto el móvil dibuja la página con ~980px de ancho y la reduce (se vería la versión de escritorio) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title th:text="${titulo}"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
@@ -20,55 +22,62 @@
     </script>
 </head>
 
-<nav th:fragment="menu (usuario, logeado)" class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container-fluid">
-        <a class="navbar-brand" th:href="@{/about}">ToDoList</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu"
-                aria-controls="navbarMenu" aria-expanded="false" aria-label="Mostrar menú">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+<!-- Menú principal. En escritorio (>= lg) es una columna fija a la izquierda; en móvil, una barra
+     superior con el logo, el botón de tema y el usuario, más una barra de pestañas fija abajo.
+     El hueco para la columna y para la barra de abajo lo deja app.css en el contenido que va
+     después del menú (.menu-lateral ~ .container-fluid), así que las páginas no cambian.
+     Los iconos de los enlaces los pone app.css (clases icono-*) para que el texto del enlace
+     quede solo. -->
+<nav th:fragment="menu (usuario, logeado)" class="menu-lateral" aria-label="Menú principal"
+     th:with="ruta=${#httpServletRequest.requestURI}">
+    <a class="menu-logo" th:href="@{/about}">ToDoList</a>
 
-        <!-- Menú de usuario logeado -->
-        <div th:if="${logeado}" class="collapse navbar-collapse" id="navbarMenu">
-            <ul class="navbar-nav me-auto">
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" th:href="@{/equipos}">Equipos</a>
-                </li>
-                <li class="nav-item" th:if="${usuario.admin}">
-                    <a class="nav-link" th:href="@{/registrados}">Usuarios</a>
-                </li>
-            </ul>
-            <!-- Botón de modo claro/oscuro y desplegable con el nombre del usuario (o su email si no tiene nombre) -->
-            <ul class="navbar-nav ms-auto align-items-lg-center">
-                <li class="nav-item">
-                    <button th:replace="fragments :: botonTema ('btn btn-link nav-link')"></button>
-                </li>
-                <li class="nav-item dropdown"
-                    th:with="nombreUsuario=${usuario.nombre != null and !#strings.isEmpty(usuario.nombre)} ? ${usuario.nombre} : ${usuario.email}">
-                    <a class="nav-link dropdown-toggle" href="#" id="menuUsuario" role="button"
-                       data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
-                       th:text="${nombreUsuario}"></a>
-                    <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
-                        <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
-                        <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
-                    </div>
-                </li>
-            </ul>
+    <!-- Menú de usuario logeado -->
+    <th:block th:if="${logeado}"
+              th:with="nombreUsuario=${usuario.nombre != null and !#strings.isEmpty(usuario.nombre)} ? ${usuario.nombre} : ${usuario.email},
+                       rutaTareas=${'/usuarios/' + usuario.id + '/tareas'},
+                       rutaCategorias=${'/usuarios/' + usuario.id + '/categorias'},
+                       enDestacadas=${ruta == rutaTareas and param.destacadas != null and param.destacadas[0] == 'true'}">
+        <ul class="menu-enlaces">
+            <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a></li>
+            <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}">Destacadas</a></li>
+            <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a></li>
+            <li><a class="menu-enlace icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a></li>
+            <li th:if="${usuario.admin}"><a class="menu-enlace icono-usuarios" th:aria-current="${#strings.startsWith(ruta, '/registrados')} ? 'page'" th:href="@{/registrados}">Usuarios</a></li>
+        </ul>
+
+        <!-- Botón de modo claro/oscuro y desplegable con el nombre del usuario (o su email si no tiene nombre) -->
+        <div class="menu-pie">
+            <button th:replace="fragments :: botonTema ('menu-boton-tema')"></button>
+            <div class="dropdown dropup menu-usuario">
+                <span class="menu-avatar" aria-hidden="true"
+                      th:text="${#strings.toUpperCase(#strings.substring(nombreUsuario, 0, 1))}"></span>
+                <a class="menu-usuario-nombre dropdown-toggle" href="#" id="menuUsuario" role="button"
+                   data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
+                   th:text="${nombreUsuario}"></a>
+                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
+                    <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
+                    <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
+                </div>
+            </div>
         </div>
 
-        <!-- Menú sin usuario logeado -->
-        <div th:unless="${logeado}" class="collapse navbar-collapse" id="navbarMenu">
-            <ul class="navbar-nav ms-auto align-items-lg-center">
-                <li class="nav-item">
-                    <button th:replace="fragments :: botonTema ('btn btn-link nav-link')"></button>
-                </li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/login}">Login</a></li>
-                <li class="nav-item"><a class="nav-link" th:href="@{/registro}">Registro</a></li>
-            </ul>
-        </div>
+        <!-- Barra de pestañas inferior (solo en móvil) -->
+        <nav class="barra-inferior d-lg-none" aria-label="Accesos rápidos">
+            <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
+            <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a>
+            <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
+               title="Nueva tarea"><span class="visually-hidden">Nueva tarea</span></a>
+            <a class="icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Categorías</a>
+            <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}">Cuenta</a>
+        </nav>
+    </th:block>
+
+    <!-- Menú sin usuario logeado -->
+    <div th:unless="${logeado}" class="menu-pie">
+        <button th:replace="fragments :: botonTema ('menu-boton-tema')"></button>
+        <a class="menu-enlace" th:href="@{/login}">Login</a>
+        <a class="menu-enlace" th:href="@{/registro}">Registro</a>
     </div>
 </nav>
 
