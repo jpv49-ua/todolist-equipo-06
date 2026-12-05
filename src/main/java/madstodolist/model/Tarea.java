@@ -41,6 +41,11 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "categoria_id")
     private Categoria categoria;
 
+    // Tarea destacada con una estrella (tipo Gmail). El default de la columna permite
+    // añadirla a una tabla con filas; en un equipo la ven igual todos los miembros.
+    @Column(nullable = false, columnDefinition = "boolean not null default false")
+    private boolean destacada = false;
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Tarea() {}
@@ -98,6 +103,10 @@ public class Tarea implements Serializable {
     public Categoria getCategoria() { return categoria; }
 
     public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+
+    public boolean isDestacada() { return destacada; }
+
+    public void setDestacada(boolean destacada) { this.destacada = destacada; }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
 

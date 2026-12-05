@@ -269,6 +269,41 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    // Tareas del equipo de una categoría (todas si idCategoria es null),
+    // y solo las destacadas si soloDestacadas es true.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasEquipo(Long idEquipo, Long idCategoria, boolean soloDestacadas) {
+        return filtraDestacadas(allTareasEquipo(idEquipo, idCategoria), soloDestacadas);
+    }
+
+    // Tareas personales del usuario de una categoría (todas si idCategoria es null),
+    // y solo las destacadas si soloDestacadas es true.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuario(Long idUsuario, Long idCategoria, boolean soloDestacadas) {
+        return filtraDestacadas(allTareasUsuario(idUsuario, idCategoria), soloDestacadas);
+    }
+
+    private List<TareaData> filtraDestacadas(List<TareaData> tareas, boolean soloDestacadas) {
+        if (!soloDestacadas) {
+            return tareas;
+        }
+        return tareas.stream().filter(TareaData::isDestacada).collect(Collectors.toList());
+    }
+
+    // Marca la tarea como destacada o le quita la marca. Recibe el valor nuevo
+    // (no lo alterna), así que repetir la petición no deshace el cambio.
+    @Transactional
+    public TareaData cambiaDestacada(Long idTarea, boolean destacada) {
+        logger.debug("Cambiando destacada de la tarea " + idTarea + " a " + destacada);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setDestacada(destacada);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
     // Asigna una categoría a la tarea (o se la quita si idCategoria es null).
     // La categoría tiene que ser del mismo propietario que la tarea: del equipo
     // si es una tarea de equipo, o del usuario si es una tarea personal.

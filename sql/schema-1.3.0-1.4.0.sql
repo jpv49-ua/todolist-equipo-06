@@ -5,6 +5,7 @@
 --   1. Tabla de categorías. Cada categoría pertenece a un usuario o a un equipo
 --      y tiene un color (por defecto, GRIS)
 --   2. Categoría (opcional) de cada tarea
+--   3. Tareas destacadas (estrella). Las tareas existentes quedan sin destacar
 --
 
 -- 1. Categorías de tareas
@@ -22,3 +23,6 @@ CREATE TABLE public.categorias (
 -- 2. Categoría de la tarea. Las tareas existentes quedan sin categoría
 ALTER TABLE public.tareas ADD COLUMN categoria_id bigint;
 ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (categoria_id) REFERENCES public.categorias(id);
+
+-- 3. Tarea destacada. Las tareas existentes quedan sin destacar
+ALTER TABLE public.tareas ADD COLUMN destacada boolean NOT NULL DEFAULT false;
