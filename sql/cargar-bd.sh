@@ -51,7 +51,7 @@ fi
 
 # Espera a que PostgreSQL acepte conexiones (recién arrancado tarda unos segundos)
 for _ in $(seq 1 30); do
-    docker exec "$CONTENEDOR" pg_isready -U mads -d mads -q && break
+    docker exec "$CONTENEDOR" pg_isready -h localhost -U mads -d mads -q && break
     sleep 1
 done
 
