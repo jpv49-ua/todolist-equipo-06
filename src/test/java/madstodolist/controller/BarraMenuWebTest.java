@@ -211,6 +211,23 @@ public class BarraMenuWebTest {
     }
 
     @Test
+    public void todasLasPaginasDeclaranElViewportParaMoviles() throws Exception {
+        // Sin <meta name="viewport"> el móvil dibuja la página con ~980px de ancho y la reduce,
+        // así que se ve la versión de escritorio en pequeño en vez de la versión para móvil
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        String[] urls = {"/login", "/registro", "/about", "/usuarios/" + ids.get("usuarioId") + "/tareas", "/equipos"};
+        for (String url : urls) {
+            this.mockMvc.perform(get(url))
+                    .andExpect(content().string(stringContainsInOrder(
+                            "<head>",
+                            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"",
+                            "</head>")));
+        }
+    }
+
+    @Test
     public void barraInferiorNoApareceSinUsuarioLogeado() throws Exception {
         when(managerUserSession.usuarioLogeado()).thenReturn(null);
 
