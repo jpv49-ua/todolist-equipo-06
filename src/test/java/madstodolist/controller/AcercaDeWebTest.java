@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.EntornoInfo;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,9 @@ public class AcercaDeWebTest {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private EntornoInfo entornoInfo;
 
     // Moqueamos el managerUserSession para poder moquear el usuario logeado
     @MockBean
@@ -65,13 +69,15 @@ public class AcercaDeWebTest {
     public void getAboutMuestraPerfilYBaseDatos() throws Exception {
         when(managerUserSession.usuarioLogeado()).thenReturn(null);
 
-        // Los tests no activan ningún perfil y usan H2 en memoria (jdbc:h2:mem:test)
+        // Los tests se ejecutan sin perfil (H2) o con el perfil postgres (integración
+        // continua), así que se compara con lo que da EntornoInfo en cada caso. Cómo se
+        // describe cada URL lo comprueba EntornoInfoTest.
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(allOf(
-                        containsString("Perfil: default"),
-                        containsString("Base de datos: H2 en memoria (test)"),
+                        containsString("Perfil: " + entornoInfo.getPerfil()),
+                        containsString("Base de datos: " + entornoInfo.getBaseDatos()),
                         containsString("class=\"etiqueta-entorno"),
-                        containsString(">default · H2<")
+                        containsString(">" + entornoInfo.getEtiqueta() + "<")
                 )));
     }
 }
