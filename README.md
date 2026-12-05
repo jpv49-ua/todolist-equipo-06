@@ -9,6 +9,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Registro, login y logout de usuarios.
 - Gestión de tareas propias: listar, crear, editar y borrar.
 - Menú común: en escritorio es una columna fija a la izquierda con enlaces a las tareas, las destacadas, los equipos, las categorías y (solo el administrador) los usuarios, más el botón de modo claro/oscuro y el desplegable del usuario al pie; el enlace de la sección actual aparece marcado. En móvil se convierte en una barra superior (logo, tema y usuario) y una barra de pestañas fija abajo con Tareas, Equipos, un botón + para crear una tarea, Categorías y Cuenta. El logo enlaza a la página "acerca de".
+- Perfil y base de datos: la página "acerca de" (`/about`) muestra el perfil activo y la base de datos a la que está conectada la aplicación (motor, host y nombre; nunca el usuario ni la contraseña). Fuera de producción, una etiqueta bajo el logo, en el menú, el login y el registro, lo resume, p.ej. «dev · H2» o «postgres · PostgreSQL». Con el perfil `postgres-prod` la etiqueta no aparece. Los datos los da el bean `EntornoInfo` (`config/EntornoInfo.java`).
 - Aspecto: Bootstrap 5.3 personalizado en `app.css` (acento verde azulado, botones redondeados, fuentes Inter y Space Grotesk servidas por la propia aplicación). En móvil, las tareas del listado se muestran como tarjetas.
 - Usuario administrador: se puede marcar al registrarse, pero solo puede existir uno.
 - Listado de usuarios registrados (`/registrados`) y descripción de cada usuario (`/registrados/{id}`), accesibles solo para el administrador.
@@ -73,7 +74,7 @@ Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
-Al activar uno de estos perfiles se sustituye el perfil `dev`, así que `InitDbService` no crea el usuario de ejemplo.
+Al activar uno de estos perfiles se sustituye el perfil `dev`, así que `InitDbService` no carga los datos de prueba. En PostgreSQL se cargan con `sql/cargar-bd.sh --datos` (ver abajo). Para comprobar con qué perfil y base de datos está la aplicación, mira la etiqueta bajo el logo o la página `/about`.
 
 #### A) App en local y base de datos en un contenedor
 
@@ -83,12 +84,18 @@ $ docker run -d --name postgres-develop -p 5432:5432 -e POSTGRES_USER=mads -e PO
 # Perfil postgres (crea las tablas solo)
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres
 
-# O perfil postgres-prod (validate): antes hay que cargar el esquema o el backup
-$ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.2.0.sql
-$ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
-$ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
+# Perfil postgres-prod (validate): antes hay que cargar el esquema
+$ sql/cargar-bd.sh --reset --datos
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres-prod
 ```
+
+`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql` y `schema-1.3.0-1.4.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
+
+- `--reset` borra antes todo el esquema `public`, así que se pierden los datos. Sin `--reset` solo funciona con una base de datos vacía: si ya tiene tablas, avisa y no hace nada.
+- `--datos` carga al final los [datos de prueba](#datos-de-prueba) (`sql/datos-prueba-1.4.0.sql`).
+- El contenedor es `postgres-develop` por defecto. Para usar otro: `CONTENEDOR=postgres-prod sql/cargar-bd.sh --reset`.
+
+El orden de las migraciones está escrito en el propio script, en la lista `MIGRACIONES`, porque el orden alfabético pone `schema-1.2.0-1.3.0.sql` antes que `schema-1.2.0.sql`. **Al crear una migración nueva hay que añadirla al final de esa lista.**
 
 #### B) App y base de datos en contenedores en la misma red (como en producción)
 
@@ -99,12 +106,22 @@ $ docker exec -i postgres-prod psql -U mads mads < sql/backup11112026.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
 
+# O, en lugar del backup, esquema + datos de prueba (borra lo que haya)
+$ CONTENEDOR=postgres-prod sql/cargar-bd.sh --reset --datos
+
 $ ./mvnw clean package
 $ docker build -t mads-todolist .
 $ docker run --rm --network network-equipo -p 8080:8080 mads-todolist --spring.profiles.active=postgres-prod --POSTGRES_HOST=postgres-prod
 ```
 
 Dentro de la red, la app llega a la base de datos por el nombre del contenedor (`postgres-prod`), no por `localhost`. No hace falta publicar el puerto 5432 porque solo la app accede a la base de datos.
+
+Para tener en producción los [datos de prueba](#datos-de-prueba) se usa `sql/cargar-bd.sh` con `CONTENEDOR=postgres-prod`:
+
+- Se ejecuta en la máquina donde corren los contenedores, porque usa `docker exec`. No hace falta publicar el puerto 5432.
+- `--reset` borra todo lo que haya en la base de datos: solo vale para una base de datos de demo o de prácticas, nunca con datos reales.
+- Si la app ya está en marcha, es mejor pararla antes y arrancarla después. Cada migración va en su propia transacción, así que mientras se cargan la app vería tablas a medio crear.
+- Las contraseñas de prueba son triviales (`admin@ua`/`admin`, `123`): no las uses en una instalación a la que pueda acceder cualquiera.
 
 El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son `DROP`. En una base de datos vacía esas órdenes dan error, pero `psql` sigue con el resto y el volcado se carga bien.
 
@@ -151,17 +168,26 @@ Conviene ensayarlo antes en local: levantar los contenedores del apartado B, abr
 - Si con `postgres-prod` aparece el error `Schema-validation: missing table`, es que no se ha cargado el esquema.
 - Para limpiar: `docker rm -f postgres-prod postgres-develop && docker network rm network-equipo`.
 
-### Datos iniciales
+### Datos de prueba
 
-La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria, así que los datos se pierden al pararla.
+La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria, así que los datos se pierden al pararla. Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) carga unos datos de prueba. Los mismos datos están en `sql/datos-prueba-1.4.0.sql` para PostgreSQL, y se cargan con `sql/cargar-bd.sh --reset --datos`. Si se cambian en un sitio, hay que cambiarlos también en el otro.
 
-Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) crea un usuario de ejemplo con dos categorías, "Personal" (azul) y "Trámites" (naranja), y dos tareas: "Lavar coche" (categoría Personal) y "Renovar DNI" (categoría Trámites).
+| Email | Contraseña | Nombre | Notas |
+|---|---|---|---|
+| `user@ua` | `123` | Usuario Ejemplo | Usuario principal: tiene tareas personales, categorías y destacadas, y es miembro de Proyecto Web y App Móvil |
+| `admin@ua` | `admin` | Administrador | Administrador |
+| `ana@ua` | `123` | Ana García | Miembro de Proyecto Web y App Móvil |
+| `luis@ua` | `123` | Luis Pérez | Miembro de Proyecto Web y Marketing |
+| `marta@ua` | `123` | Marta López | Miembro de App Móvil y Marketing |
+| `bloqueado@ua` | `123` | Pepe Bloqueado | Bloqueado: no puede iniciar sesión |
 
-| Email | Contraseña | Nombre |
-|---|---|---|
-| `user@ua` | `123` | Usuario Ejemplo |
+Además hay:
 
-No existe ningún administrador al arrancar. Para crearlo, regístrate en `/registro` marcando la casilla *Registrar como administrador*. La casilla solo aparece mientras no haya ningún administrador.
+- **3 equipos**: *Proyecto Web*, con las categorías Backend y Frontend; *App Móvil*, con la categoría Bugs; y *Marketing*, del que `user@ua` no es miembro.
+- **22 tareas**: personales y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con comentario, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
+- **Categorías personales de `user@ua`**: Personal, Trámites y Salud.
+
+Como ya existe un administrador, la casilla *Registrar como administrador* no aparece en `/registro`.
 
 La consola de H2 está disponible en [http://localhost:8080/h2-console](http://localhost:8080/h2-console) con la URL JDBC `jdbc:h2:mem:dev`.
 
