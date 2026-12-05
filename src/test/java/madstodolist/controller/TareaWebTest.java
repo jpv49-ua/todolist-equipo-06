@@ -279,4 +279,112 @@ public class TareaWebTest {
                         containsString("Hecha")
                 )));
     }
+
+    @Test
+    public void destacarTareaLaMarcaYRedirigeAlListado() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas en la BD
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // al destacar la tarea se vuelve al listado y la tarea queda destacada,
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+
+        // y al quitarla deja de estarlo.
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "false"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(tareaId).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void destacarTareaConservaLosFiltrosDelListado() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas en la BD
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // si el listado estaba filtrado, se vuelve a él con los mismos filtros.
+        this.mockMvc.perform(post("/tareas/" + ids.get("tareaId") + "/destacada")
+                        .param("destacada", "false")
+                        .param("categoria", "7")
+                        .param("destacadas", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?categoria=7&destacadas=true"));
+    }
+
+    @Test
+    public void destacarTareaInexistenteDevuelveNotFound() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/999999/destacada")
+                        .param("destacada", "true"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void destacarTareaDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        // GIVEN
+        // Una tarea de un usuario y otro usuario logeado
+        Map<String, Long> ids = addUsuarioTareasBD();
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+
+        // WHEN, THEN
+        // no puede destacarla.
+        this.mockMvc.perform(post("/tareas/" + ids.get("tareaId") + "/destacada")
+                        .param("destacada", "true"))
+                .andExpect(status().isUnauthorized());
+        assertThat(tareaService.findById(ids.get("tareaId")).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void listaTareasMuestraLaEstrellaSegunEsteDestacada() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas, una de ellas destacada
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaDestacada(ids.get("tareaId"), true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el listado ofrece quitarla de destacadas y destacar la otra,
+        // y tiene la casilla para ver solo las destacadas.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("Quitar de destacadas"),
+                        containsString("Destacar tarea"),
+                        containsString("Solo destacadas"))));
+    }
+
+    @Test
+    public void listaTareasFiltraSoloLasDestacadas() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas, solo "Lavar coche" destacada
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaDestacada(ids.get("tareaId"), true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // con el filtro solo aparece la destacada.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("destacadas", "true"))
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI")))));
+    }
 }

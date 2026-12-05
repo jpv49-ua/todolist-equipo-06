@@ -240,4 +240,87 @@ public class TareaEquipoWebTest {
                         containsString("Renovar el DNI"),
                         not(containsString("Cortar la cebolla")))));
     }
+
+    @Test
+    public void destacarTareaEquipoLaMarcaYRedirigeAlEquipo() throws Exception {
+
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+
+        // Conserva los filtros al volver
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "false")
+                        .param("destacadas", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?destacadas=true"));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void destacarTareaEquipoDevuelve401AQuienNoEsMiembro() throws Exception {
+
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true"))
+                .andExpect(status().isUnauthorized());
+        assertThat(tareaService.findById(tareaId).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void destacarTareaDeOtroEquipoDevuelve404() throws Exception {
+
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipo1 = equipoService.crearEquipo("Piso compartido").getId();
+        Long equipo2 = equipoService.crearEquipo("Trabajo").getId();
+        equipoService.añadirUsuarioAEquipo(equipo1, anaId);
+        equipoService.añadirUsuarioAEquipo(equipo2, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipo1, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    public void detalleEquipoMuestraLaEstrellaYFiltraLasDestacadas() throws Exception {
+
+        // Un equipo con una tarea asignada destacada y otra sin asignar sin destacar
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long cebolla = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos");
+        tareaService.cambiaDestacada(cebolla, true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // Sin filtro: las dos, con su estrella, y la casilla del filtro
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Quitar de destacadas"),
+                        containsString("Destacar tarea"),
+                        containsString("Solo destacadas"),
+                        containsString("Limpiar los platos"))));
+
+        // Con el filtro: solo la destacada
+        this.mockMvc.perform(get("/equipos/" + equipoId).param("destacadas", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Cortar la cebolla"),
+                        not(containsString("Limpiar los platos")))));
+    }
 }
