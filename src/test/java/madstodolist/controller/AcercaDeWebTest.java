@@ -10,6 +10,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -58,5 +59,19 @@ public class AcercaDeWebTest {
         // el HTML devuelto contiene la versión actual de la aplicación.
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(containsString("Versión 1.4.0-SNAPSHOT")));
+    }
+
+    @Test
+    public void getAboutMuestraPerfilYBaseDatos() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        // Los tests no activan ningún perfil y usan H2 en memoria (jdbc:h2:mem:test)
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(allOf(
+                        containsString("Perfil: default"),
+                        containsString("Base de datos: H2 en memoria (test)"),
+                        containsString("class=\"etiqueta-entorno"),
+                        containsString(">default · H2<")
+                )));
     }
 }
