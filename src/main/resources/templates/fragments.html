@@ -22,6 +22,13 @@
     </script>
 </head>
 
+<!-- Etiqueta con el perfil activo y la base de datos (p.ej. "dev · H2"), para saber
+     en qué entorno se está. No se muestra en producción (perfil postgres-prod). -->
+<span th:fragment="etiquetaEntorno" th:unless="${@entornoInfo.produccion}"
+      class="etiqueta-entorno badge"
+      th:title="'Perfil: ' + ${@entornoInfo.perfil} + ' · Base de datos: ' + ${@entornoInfo.baseDatos}"
+      th:text="${@entornoInfo.etiqueta}"></span>
+
 <!-- Menú principal. En escritorio (>= lg) es una columna fija a la izquierda; en móvil, una barra
      superior con el logo, el botón de tema y el usuario, más una barra de pestañas fija abajo.
      El hueco para la columna y para la barra de abajo lo deja app.css en el contenido que va
@@ -31,6 +38,7 @@
 <nav th:fragment="menu (usuario, logeado)" class="menu-lateral" aria-label="Menú principal"
      th:with="ruta=${#httpServletRequest.requestURI}">
     <a class="menu-logo" th:href="@{/about}">ToDoList</a>
+    <span th:replace="fragments :: etiquetaEntorno"></span>
 
     <!-- Menú de usuario logeado -->
     <th:block th:if="${logeado}"

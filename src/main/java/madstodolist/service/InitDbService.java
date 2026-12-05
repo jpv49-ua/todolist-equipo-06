@@ -2,9 +2,12 @@ package madstodolist.service;
 
 import madstodolist.model.Categoria;
 import madstodolist.model.ColorCategoriaEnum;
+import madstodolist.model.Equipo;
+import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.CategoriaRepository;
+import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,7 +15,15 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
+import java.sql.Date;
 
+import static madstodolist.model.EstadoTareaEnum.DONE;
+import static madstodolist.model.EstadoTareaEnum.IN_PROGRESS;
+import static madstodolist.model.EstadoTareaEnum.TODO;
+
+// Datos de prueba para ver la aplicación funcionando. Son los mismos
+// que carga sql/datos-prueba-1.4.0.sql en PostgreSQL: si se cambian aquí,
+// hay que cambiarlos también allí.
 @Service
 // Se ejecuta solo si el perfil activo es 'dev'
 @Profile("dev")
@@ -24,30 +35,104 @@ public class InitDbService {
     private TareaRepository tareaRepository;
     @Autowired
     private CategoriaRepository categoriaRepository;
+    @Autowired
+    private EquipoRepository equipoRepository;
 
     // Se ejecuta tras crear el contexto de la aplicación
     // para inicializar la base de datos
     @PostConstruct
     public void initDatabase() {
-        Usuario usuario = new Usuario("user@ua");
-        usuario.setNombre("Usuario Ejemplo");
-        usuario.setPassword("123");
-        usuarioRepository.save(usuario);
+        // Usuarios
+        Usuario user = crearUsuario("user@ua", "Usuario Ejemplo", "123", "2001-03-15");
+        Usuario admin = crearUsuario("admin@ua", "Administrador", "admin", null);
+        admin.setAdmin(true);
+        usuarioRepository.save(admin);
+        Usuario ana = crearUsuario("ana@ua", "Ana García", "123", "2002-07-22");
+        Usuario luis = crearUsuario("luis@ua", "Luis Pérez", "123", "2000-11-05");
+        Usuario marta = crearUsuario("marta@ua", "Marta López", "123", null);
+        Usuario bloqueado = crearUsuario("bloqueado@ua", "Pepe Bloqueado", "123", null);
+        bloqueado.setBloqueado(true);
+        usuarioRepository.save(bloqueado);
 
-        Categoria personal = new Categoria(usuario, "Personal");
-        personal.setColor(ColorCategoriaEnum.AZUL);
-        categoriaRepository.save(personal);
-        Categoria tramites = new Categoria(usuario, "Trámites");
-        tramites.setColor(ColorCategoriaEnum.NARANJA);
-        categoriaRepository.save(tramites);
+        // Equipos
+        Equipo web = crearEquipo("Proyecto Web", user, ana, luis);
+        Equipo movil = crearEquipo("App Móvil", user, marta, ana);
+        Equipo marketing = crearEquipo("Marketing", luis, marta);
 
-        Tarea tarea1 = new Tarea(usuario, "Lavar coche");
-        tarea1.setCategoria(personal);
-        tareaRepository.save(tarea1);
+        // Categorías personales de user
+        Categoria personal = crearCategoria(new Categoria(user, "Personal"), ColorCategoriaEnum.AZUL);
+        Categoria tramites = crearCategoria(new Categoria(user, "Trámites"), ColorCategoriaEnum.NARANJA);
+        Categoria salud = crearCategoria(new Categoria(user, "Salud"), ColorCategoriaEnum.VERDE);
+        // Categorías de equipo
+        Categoria backend = crearCategoria(new Categoria(web, "Backend"), ColorCategoriaEnum.MORADO);
+        Categoria frontend = crearCategoria(new Categoria(web, "Frontend"), ColorCategoriaEnum.TURQUESA);
+        Categoria bugs = crearCategoria(new Categoria(movil, "Bugs"), ColorCategoriaEnum.ROJO);
 
-        Tarea tarea2 = new Tarea(usuario, "Renovar DNI");
-        tarea2.setCategoria(tramites);
-        tareaRepository.save(tarea2);
+        // Tareas personales de user
+        crearTarea(user, null, "Lavar coche", TODO, personal, false, null);
+        crearTarea(user, null, "Renovar DNI", TODO, tramites, true, "Pedir cita previa en la web de la policía");
+        crearTarea(user, null, "Pedir cita con el dentista", IN_PROGRESS, salud, false, null);
+        crearTarea(user, null, "Pagar la matrícula", DONE, tramites, false, null);
+        crearTarea(user, null, "Comprar regalo de cumpleaños", TODO, personal, true, "Para el sábado");
+        crearTarea(user, null, "Ir al gimnasio", DONE, null, false, null);
+        // Tareas personales de otros usuarios
+        crearTarea(ana, null, "Preparar el examen de MADS", IN_PROGRESS, null, true, null);
+        crearTarea(ana, null, "Devolver libros a la biblioteca", TODO, null, false, null);
+        crearTarea(luis, null, "Arreglar la bicicleta", TODO, null, false, null);
+
+        // Tareas del equipo Proyecto Web
+        crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null);
+        crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma");
+        crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null);
+        crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null);
+        crearTarea(null, web, "Configurar la integración continua", TODO, backend, false, null);
+        crearTarea(null, web, "Revisar la accesibilidad", TODO, frontend, false, null);
+
+        // Tareas del equipo App Móvil
+        crearTarea(marta, movil, "Corregir el cierre al girar la pantalla", IN_PROGRESS, bugs, true, null);
+        crearTarea(ana, movil, "Las notificaciones llegan duplicadas", TODO, bugs, false, null);
+        crearTarea(user, movil, "Publicar la beta en la tienda", DONE, null, false, null);
+        crearTarea(null, movil, "El botón de volver no responde", TODO, bugs, false, null);
+
+        // Tareas del equipo Marketing (user no es miembro)
+        crearTarea(luis, marketing, "Preparar la campaña de lanzamiento", IN_PROGRESS, null, false, null);
+        crearTarea(marta, marketing, "Escribir la nota de prensa", TODO, null, false, null);
+        crearTarea(null, marketing, "Diseñar los carteles", TODO, null, false, null);
     }
 
+    private Usuario crearUsuario(String email, String nombre, String password, String fechaNacimiento) {
+        Usuario usuario = new Usuario(email);
+        usuario.setNombre(nombre);
+        usuario.setPassword(password);
+        if (fechaNacimiento != null) {
+            usuario.setFechaNacimiento(Date.valueOf(fechaNacimiento));
+        }
+        return usuarioRepository.save(usuario);
+    }
+
+    private Equipo crearEquipo(String nombre, Usuario... miembros) {
+        Equipo equipo = new Equipo(nombre);
+        for (Usuario miembro : miembros) {
+            equipo.addUsuario(miembro);
+        }
+        return equipoRepository.save(equipo);
+    }
+
+    private Categoria crearCategoria(Categoria categoria, ColorCategoriaEnum color) {
+        categoria.setColor(color);
+        return categoriaRepository.save(categoria);
+    }
+
+    // Tarea personal (equipo null), de equipo asignada (los dos)
+    // o de equipo sin asignar (usuario null)
+    private void crearTarea(Usuario usuario, Equipo equipo, String titulo, EstadoTareaEnum estado,
+                            Categoria categoria, boolean destacada, String comentario) {
+        Tarea tarea = usuario != null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
+        tarea.setEquipo(equipo);
+        tarea.setEstado(estado);
+        tarea.setCategoria(categoria);
+        tarea.setDestacada(destacada);
+        tarea.setComentario(comentario);
+        tareaRepository.save(tarea);
+    }
 }

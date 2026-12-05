@@ -9,6 +9,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Registro, login y logout de usuarios.
 - Gestión de tareas propias: listar, crear, editar y borrar.
 - Menú común: en escritorio es una columna fija a la izquierda con enlaces a las tareas, las destacadas, los equipos, las categorías y (solo el administrador) los usuarios, más el botón de modo claro/oscuro y el desplegable del usuario al pie; el enlace de la sección actual aparece marcado. En móvil se convierte en una barra superior (logo, tema y usuario) y una barra de pestañas fija abajo con Tareas, Equipos, un botón + para crear una tarea, Categorías y Cuenta. El logo enlaza a la página "acerca de".
+- Perfil y base de datos: la página "acerca de" (`/about`) muestra el perfil activo y la base de datos a la que está conectada la aplicación (motor, host y nombre; nunca el usuario ni la contraseña). Fuera de producción, una etiqueta bajo el logo, en el menú, el login y el registro, lo resume, p.ej. «dev · H2» o «postgres · PostgreSQL». Con el perfil `postgres-prod` la etiqueta no aparece. Los datos los da el bean `EntornoInfo` (`config/EntornoInfo.java`).
 - Aspecto: Bootstrap 5.3 personalizado en `app.css` (acento verde azulado, botones redondeados, fuentes Inter y Space Grotesk servidas por la propia aplicación). En móvil, las tareas del listado se muestran como tarjetas.
 - Usuario administrador: se puede marcar al registrarse, pero solo puede existir uno.
 - Listado de usuarios registrados (`/registrados`) y descripción de cada usuario (`/registrados/{id}`), accesibles solo para el administrador.
@@ -40,6 +41,33 @@ $ cd todolist-equipo-06
 ```
 
 ## Puesta en marcha
+
+### Arranque rápido
+
+El script `arrancar.sh` arranca la aplicación con cada perfil y prepara antes lo que haga falta: contenedores, red, esquema de la base de datos y datos de prueba.
+
+```
+$ ./arrancar.sh dev                          # H2 en memoria con los datos de prueba
+$ ./arrancar.sh postgres [--datos] [--reset] # app en local + PostgreSQL en el contenedor postgres-develop
+$ ./arrancar.sh prod [--datos] [--reset]     # app y PostgreSQL en contenedores en la red network-equipo (perfil postgres-prod)
+$ ./arrancar.sh parar                        # para la app de prod y los contenedores de PostgreSQL
+```
+
+| Comando | Qué hace |
+|---|---|
+| `dev` | `./mvnw spring-boot:run`. H2 empieza vacío en cada arranque y `InitDbService` carga los datos de prueba. |
+| `postgres` | Crea el contenedor `postgres-develop` si no existe, o lo arranca si está parado. Espera a PostgreSQL y arranca la app en local con el perfil `postgres`. |
+| `prod` | Crea la red `network-equipo` y el contenedor `postgres-prod` si faltan, compila, construye la imagen `mads-todolist` y lanza la app en el contenedor `todolist-app` con el perfil `postgres-prod`. Si ya había uno, lo sustituye. |
+| `parar` | Quita el contenedor de la app de prod y para los de PostgreSQL. No borra datos. La app de `dev` o `postgres` se para con Ctrl+C. |
+
+En `postgres` y `prod`, si la base de datos está vacía se carga su esquema con `sql/cargar-bd.sh`. Si ya tiene tablas, se usa tal como está.
+
+- `--datos`: si la base de datos está vacía, carga también los [datos de prueba](#datos-de-prueba).
+- `--reset`: borra la base de datos y la vuelve a cargar, así que se pierden los datos. En `prod` pide confirmación; `--si` se la salta.
+
+La app queda en [http://localhost:8080](http://localhost:8080/login). Los nombres de contenedores, red, imagen y puertos se pueden cambiar con variables de entorno (`CONTENEDOR_DEV`, `PUERTO_DB`, `CONTENEDOR_PROD`, `RED`, `IMAGEN`, `CONTENEDOR_APP`, `PUERTO_APP`). Por ejemplo: `PUERTO_APP=8081 ./arrancar.sh dev`.
+
+Los apartados siguientes explican cómo hacer lo mismo a mano.
 
 ### Con Maven
 
@@ -73,9 +101,11 @@ Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
-Al activar uno de estos perfiles se sustituye el perfil `dev`, así que `InitDbService` no crea el usuario de ejemplo.
+Al activar uno de estos perfiles se sustituye el perfil `dev`, así que `InitDbService` no carga los datos de prueba. En PostgreSQL se cargan con `sql/cargar-bd.sh --datos` (ver abajo). Para comprobar con qué perfil y base de datos está la aplicación, mira la etiqueta bajo el logo o la página `/about`.
 
 #### A) App en local y base de datos en un contenedor
+
+Lo automatiza `./arrancar.sh postgres` (ver [Arranque rápido](#arranque-rápido)).
 
 ```
 $ docker run -d --name postgres-develop -p 5432:5432 -e POSTGRES_USER=mads -e POSTGRES_PASSWORD=mads -e POSTGRES_DB=mads postgres:13
@@ -83,14 +113,22 @@ $ docker run -d --name postgres-develop -p 5432:5432 -e POSTGRES_USER=mads -e PO
 # Perfil postgres (crea las tablas solo)
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres
 
-# O perfil postgres-prod (validate): antes hay que cargar el esquema o el backup
-$ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.2.0.sql
-$ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
-$ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
+# Perfil postgres-prod (validate): antes hay que cargar el esquema
+$ sql/cargar-bd.sh --reset --datos
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres-prod
 ```
 
+`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql` y `schema-1.3.0-1.4.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
+
+- `--reset` borra antes todo el esquema `public`, así que se pierden los datos. Sin `--reset` solo funciona con una base de datos vacía: si ya tiene tablas, avisa y no hace nada.
+- `--datos` carga al final los [datos de prueba](#datos-de-prueba) (`sql/datos-prueba-1.4.0.sql`).
+- El contenedor es `postgres-develop` por defecto. Para usar otro: `CONTENEDOR=postgres-prod sql/cargar-bd.sh --reset`.
+
+El orden de las migraciones está escrito en el propio script, en la lista `MIGRACIONES`, porque el orden alfabético pone `schema-1.2.0-1.3.0.sql` antes que `schema-1.2.0.sql`. **Al crear una migración nueva hay que añadirla al final de esa lista.**
+
 #### B) App y base de datos en contenedores en la misma red (como en producción)
+
+Lo automatiza `./arrancar.sh prod` (ver [Arranque rápido](#arranque-rápido)).
 
 ```
 $ docker network create network-equipo
@@ -99,12 +137,22 @@ $ docker exec -i postgres-prod psql -U mads mads < sql/backup11112026.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
 
+# O, en lugar del backup, esquema + datos de prueba (borra lo que haya)
+$ CONTENEDOR=postgres-prod sql/cargar-bd.sh --reset --datos
+
 $ ./mvnw clean package
 $ docker build -t mads-todolist .
 $ docker run --rm --network network-equipo -p 8080:8080 mads-todolist --spring.profiles.active=postgres-prod --POSTGRES_HOST=postgres-prod
 ```
 
 Dentro de la red, la app llega a la base de datos por el nombre del contenedor (`postgres-prod`), no por `localhost`. No hace falta publicar el puerto 5432 porque solo la app accede a la base de datos.
+
+Para tener en producción los [datos de prueba](#datos-de-prueba) se usa `sql/cargar-bd.sh` con `CONTENEDOR=postgres-prod`:
+
+- Se ejecuta en la máquina donde corren los contenedores, porque usa `docker exec`. No hace falta publicar el puerto 5432.
+- `--reset` borra todo lo que haya en la base de datos: solo vale para una base de datos de demo o de prácticas, nunca con datos reales.
+- Si la app ya está en marcha, es mejor pararla antes y arrancarla después. Cada migración va en su propia transacción, así que mientras se cargan la app vería tablas a medio crear.
+- Las contraseñas de prueba son triviales (`admin@ua`/`admin`, `123`): no las uses en una instalación a la que pueda acceder cualquiera.
 
 El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son `DROP`. En una base de datos vacía esas órdenes dan error, pero `psql` sigue con el resto y el volcado se carga bien.
 
@@ -151,17 +199,26 @@ Conviene ensayarlo antes en local: levantar los contenedores del apartado B, abr
 - Si con `postgres-prod` aparece el error `Schema-validation: missing table`, es que no se ha cargado el esquema.
 - Para limpiar: `docker rm -f postgres-prod postgres-develop && docker network rm network-equipo`.
 
-### Datos iniciales
+### Datos de prueba
 
-La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria, así que los datos se pierden al pararla.
+La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria, así que los datos se pierden al pararla. Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) carga unos datos de prueba. Los mismos datos están en `sql/datos-prueba-1.4.0.sql` para PostgreSQL, y se cargan con `sql/cargar-bd.sh --reset --datos`. Si se cambian en un sitio, hay que cambiarlos también en el otro.
 
-Al arrancar, la clase `InitDbService` (`src/main/java/madstodolist/service/InitDbService.java`) crea un usuario de ejemplo con dos categorías, "Personal" (azul) y "Trámites" (naranja), y dos tareas: "Lavar coche" (categoría Personal) y "Renovar DNI" (categoría Trámites).
+| Email | Contraseña | Nombre | Notas |
+|---|---|---|---|
+| `user@ua` | `123` | Usuario Ejemplo | Usuario principal: tiene tareas personales, categorías y destacadas, y es miembro de Proyecto Web y App Móvil |
+| `admin@ua` | `admin` | Administrador | Administrador |
+| `ana@ua` | `123` | Ana García | Miembro de Proyecto Web y App Móvil |
+| `luis@ua` | `123` | Luis Pérez | Miembro de Proyecto Web y Marketing |
+| `marta@ua` | `123` | Marta López | Miembro de App Móvil y Marketing |
+| `bloqueado@ua` | `123` | Pepe Bloqueado | Bloqueado: no puede iniciar sesión |
 
-| Email | Contraseña | Nombre |
-|---|---|---|
-| `user@ua` | `123` | Usuario Ejemplo |
+Además hay:
 
-No existe ningún administrador al arrancar. Para crearlo, regístrate en `/registro` marcando la casilla *Registrar como administrador*. La casilla solo aparece mientras no haya ningún administrador.
+- **3 equipos**: *Proyecto Web*, con las categorías Backend y Frontend; *App Móvil*, con la categoría Bugs; y *Marketing*, del que `user@ua` no es miembro.
+- **22 tareas**: personales y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con comentario, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
+- **Categorías personales de `user@ua`**: Personal, Trámites y Salud.
+
+Como ya existe un administrador, la casilla *Registrar como administrador* no aparece en `/registro`.
 
 La consola de H2 está disponible en [http://localhost:8080/h2-console](http://localhost:8080/h2-console) con la URL JDBC `jdbc:h2:mem:dev`.
 
@@ -191,10 +248,17 @@ Por defecto, los tests usan su propia base de datos H2 en memoria (`src/test/res
 
 ### Integración continua
 
-Hay dos workflows de GitHub Actions en `.github/workflows`, que se ejecutan en cada `push` con JDK 17 (Temurin):
+Hay dos workflows de GitHub Actions en `.github/workflows`, que se ejecutan en cada `push` con JDK 17 (Temurin). Entre los dos cubren los tres perfiles:
 
-- **Developer tests**: lanza `./mvnw test` con la base de datos H2.
-- **Integration tests**: levanta un contenedor PostgreSQL 13 y lanza los tests con el perfil `postgres`.
+| Workflow | Job | Perfil | Base de datos |
+|---|---|---|---|
+| Developer tests | `launch-tests` | ninguno | H2 en memoria |
+| Integration tests | `container-job` | `postgres` | PostgreSQL 13 (`mads_test`); Hibernate crea las tablas |
+| Integration tests | `container-job-prod` | `postgres-prod` | PostgreSQL 13 (`mads`); el esquema se carga antes con `sql/cargar-bd.sh` y Hibernate solo lo valida |
+
+`container-job-prod` es el que comprueba que las migraciones de `sql/` generan exactamente el esquema que esperan las entidades. **Al cambiar una entidad hay que añadir su migración a `sql/` y a la lista `MIGRACIONES` de `sql/cargar-bd.sh`**. Si no, este job falla con un error de `Schema-validation`.
+
+El perfil `dev` solo se diferencia de los tests sin perfil en que `InitDbService` carga los datos de prueba al arrancar. Por eso no tiene un job propio: lo comprueba `InitDbServiceTest`, que arranca con `@ActiveProfiles("dev")` (siempre con H2) y verifica los datos cargados. Se ejecuta en todos los jobs. Si los datos de prueba dejan de ser válidos, por ejemplo por un campo obligatorio nuevo, este test falla.
 
 ## Funcionamiento interno
 
