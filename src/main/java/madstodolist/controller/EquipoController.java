@@ -6,6 +6,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
+import madstodolist.dto.ColumnaReparto;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -25,8 +26,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Controller
@@ -429,5 +433,109 @@ public class EquipoController {
             redirect.addAttribute("destacadas", true);
         }
         return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Tablero de reparto: una columna por miembro (primero el usuario logeado) más «Sin asignar»,
+    // para reasignar las tareas del equipo arrastrándolas o con el menú «Mover a…».
+    // Con conTareas=true solo se muestran las columnas de los miembros que tienen alguna tarea.
+    @GetMapping("/equipos/{id}/reparto")
+    public String repartoEquipo(@PathVariable(value="id") Long idEquipo,
+                                @RequestParam(value="categoria", required=false) Long idCategoria,
+                                @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                @RequestParam(value="conTareas", defaultValue="false") boolean conTareas,
+                                Model model) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
+
+        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas);
+        Map<Long, List<TareaData>> porMiembro = tareas.stream()
+                .filter(t -> t.getUsuarioId() != null)
+                .collect(Collectors.groupingBy(TareaData::getUsuarioId));
+
+        List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
+        miembros.sort(Comparator.comparing((UsuarioData m) -> !m.getId().equals(usuario.getId()))
+                .thenComparing(m -> m.getNombre() != null ? m.getNombre() : m.getEmail(),
+                        String.CASE_INSENSITIVE_ORDER));
+
+        // Todos los miembros, para la tira de avatares y el menú «Mover a…»
+        List<ColumnaReparto> columnasMiembros = miembros.stream()
+                .map(m -> ColumnaReparto.deMiembro(m, m.getId().equals(usuario.getId()),
+                        porMiembro.getOrDefault(m.getId(), Collections.emptyList())))
+                .collect(Collectors.toList());
+
+        ColumnaReparto sinAsignar = ColumnaReparto.sinAsignar(tareas.stream()
+                .filter(t -> t.getUsuarioId() == null)
+                .collect(Collectors.toList()));
+
+        List<ColumnaReparto> columnas = new ArrayList<>();
+        columnas.add(sinAsignar);
+        columnasMiembros.stream()
+                .filter(c -> !conTareas || !c.getTareas().isEmpty())
+                .forEach(columnas::add);
+
+        List<ColumnaReparto> destinos = new ArrayList<>();
+        destinos.add(sinAsignar);
+        destinos.addAll(columnasMiembros);
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("logeado", true);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("columnas", columnas);
+        model.addAttribute("miembrosReparto", columnasMiembros);
+        model.addAttribute("destinos", destinos);
+        model.addAttribute("numTareas", tareas.size());
+        model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
+        model.addAttribute("categoriaSeleccionada", idCategoria);
+        model.addAttribute("soloDestacadas", soloDestacadas);
+        model.addAttribute("conTareas", conTareas);
+        return "repartoEquipo";
+    }
+
+    // Cambia el responsable de una tarea del equipo (sin usuarioId se queda sin asignar).
+    // Lo usan el arrastre, el menú «Mover a…» y el botón Deshacer del aviso, que recibe en el
+    // flash la tarea y el responsable anterior. Vuelve al reparto con los mismos filtros.
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/responsable")
+    public String cambiarResponsableTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                                @PathVariable(value="idTarea") Long idTarea,
+                                                @RequestParam(value="usuarioId", required=false) Long idResponsable,
+                                                @RequestParam(value="categoria", required=false) Long idCategoria,
+                                                @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                                @RequestParam(value="conTareas", defaultValue="false") boolean conTareas,
+                                                RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        Long anterior = tarea.getUsuarioId();
+        boolean cambia = idResponsable == null ? anterior != null : !idResponsable.equals(anterior);
+        if (cambia) {
+            try {
+                tareaService.modificaTareaEquipo(idTarea, tarea.getTitulo(), idResponsable);
+                String titulo = "«" + tarea.getTitulo() + "»";
+                if (idResponsable == null) {
+                    redirect.addFlashAttribute("mensaje", titulo + " queda sin asignar");
+                } else {
+                    UsuarioData responsable = usuarioService.findById(idResponsable);
+                    String nombre = responsable.getNombre() != null && !responsable.getNombre().isBlank()
+                            ? responsable.getNombre() : responsable.getEmail();
+                    redirect.addFlashAttribute("mensaje", titulo + " asignada a " + nombre);
+                }
+                redirect.addFlashAttribute("deshacerTareaId", idTarea);
+                redirect.addFlashAttribute("deshacerUsuarioId", anterior);
+            } catch (TareaServiceException e) {
+                redirect.addFlashAttribute("error", "No se ha podido reasignar la tarea: " + e.getMessage());
+            }
+        }
+
+        if (idCategoria != null) {
+            redirect.addAttribute("categoria", idCategoria);
+        }
+        if (soloDestacadas) {
+            redirect.addAttribute("destacadas", true);
+        }
+        if (conTareas) {
+            redirect.addAttribute("conTareas", true);
+        }
+        return "redirect:/equipos/" + idEquipo + "/reparto";
     }
 }

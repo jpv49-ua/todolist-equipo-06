@@ -25,6 +25,10 @@
         </div>
     </div>
 
+    <th:block th:if="${esMiembro}">
+        <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='miembros')"></nav>
+    </th:block>
+
     <div class="row mt-3" th:if="${!#strings.isEmpty(mensaje) or !#strings.isEmpty(error)}">
         <div class="col">
             <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
