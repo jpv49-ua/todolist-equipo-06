@@ -30,3 +30,10 @@ html[data-bs-theme="dark"] .boton-tema .icono-luna,
 html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     display: none;
 }
+
+/* Estrella de las tareas destacadas: sin subrayado y alineada con el título */
+.boton-destacada {
+    line-height: 1;
+    vertical-align: baseline;
+    text-decoration: none;
+}

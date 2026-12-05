@@ -71,16 +71,18 @@ public class TareaController {
     @GetMapping("/usuarios/{id}/tareas")
     public String listadoTareas(@PathVariable(value="id") Long idUsuario,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
+                                @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria);
+        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         model.addAttribute("categoriaSeleccionada", idCategoria);
+        model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("estados", EstadoTareaEnum.values());
         return "listaTareas";
     }
@@ -205,5 +207,29 @@ public class TareaController {
         flash.addFlashAttribute("mensaje", "Estado de la tarea modificado correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
-}
 
+    // Marca o desmarca la tarea como destacada (la estrella del listado). Vuelve al
+    // listado con los mismos filtros que tenía (categoría y solo destacadas).
+    @PostMapping("/tareas/{id}/destacada")
+    public String cambiaDestacadaTarea(@PathVariable(value="id") Long idTarea,
+                                       @RequestParam boolean destacada,
+                                       @RequestParam(value="categoria", required=false) Long idCategoria,
+                                       @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                       RedirectAttributes redirect, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        tareaService.cambiaDestacada(idTarea, destacada);
+        if (idCategoria != null) {
+            redirect.addAttribute("categoria", idCategoria);
+        }
+        if (soloDestacadas) {
+            redirect.addAttribute("destacadas", true);
+        }
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+}

@@ -118,6 +118,7 @@ public class EquipoController {
     @GetMapping("/equipos/{id}")
     public String detalleEquipo(@PathVariable(value="id") Long idEquipo,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
+                                @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
@@ -145,11 +146,12 @@ public class EquipoController {
 
         // Las tareas del equipo solo las ven sus miembros
         if (esMiembro) {
-            // Filtradas por categoría, si se ha elegido una
-            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria);
+            // Filtradas por categoría, si se ha elegido una, y solo las destacadas si se pide
+            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas);
             model.addAttribute("tareas", tareas);
             model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
             model.addAttribute("categoriaSeleccionada", idCategoria);
+            model.addAttribute("soloDestacadas", soloDestacadas);
 
             // Agrupadas por responsable, dejando fuera las que no tienen
             model.addAttribute("tareasPorMiembro", tareas.stream()
@@ -402,6 +404,29 @@ public class EquipoController {
             flash.addFlashAttribute("mensaje", "Te has asignado la tarea");
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Un miembro marca o desmarca una tarea del equipo como destacada. La estrella es
+    // de la tarea, así que la ven igual todos los miembros. Vuelve con los mismos filtros.
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/destacada")
+    public String cambiaDestacadaTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                             @PathVariable(value="idTarea") Long idTarea,
+                                             @RequestParam boolean destacada,
+                                             @RequestParam(value="categoria", required=false) Long idCategoria,
+                                             @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                             RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+        comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        tareaService.cambiaDestacada(idTarea, destacada);
+        if (idCategoria != null) {
+            redirect.addAttribute("categoria", idCategoria);
+        }
+        if (soloDestacadas) {
+            redirect.addAttribute("destacadas", true);
         }
         return "redirect:/equipos/" + idEquipo;
     }
