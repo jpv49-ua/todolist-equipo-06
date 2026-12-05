@@ -22,15 +22,22 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 
-    <!-- Filtros como chips: categoría (una o todas) y solo destacadas, que se combinan entre sí -->
+    <!-- Filtros: desplegable de categoría y chip de solo destacadas, que se combinan entre sí -->
     <nav class="chips" aria-label="Filtrar tareas">
-        <a class="chip" th:aria-current="${categoriaSeleccionada == null} ? 'true'" th:href="${soloDestacadas} ? @{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}
-                                      : @{/usuarios/{id}/tareas(id=${usuario.id})}">Todas</a>
-        <a class="chip" th:each="categoria : ${categorias}" th:aria-current="${categoria.id == categoriaSeleccionada} ? 'true'" th:href="${soloDestacadas} ? @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoria.id},destacadas=true)}
-                                      : @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoria.id})}"><span
-                class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}"></span><th:block
-                th:text="${categoria.nombre}"></th:block></a>
-        <span class="chip-separador" aria-hidden="true"></span>
+        <!-- Categoría: desplegable que filtra al cambiar; conserva el filtro de solo destacadas -->
+        <form class="filtro-categoria" method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+            <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
+                  th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
+            <label class="visually-hidden" for="filtroCategoria">Categoría</label>
+            <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
+                    th:classappend="${categoriaSeleccionada != null} ? 'activo'">
+                <option value="">Todas las categorías</option>
+                <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
+                        th:selected="${categoria.id == categoriaSeleccionada}"></option>
+            </select>
+            <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
+            <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
+        </form>
         <a class="chip icono-estrella" th:aria-current="${soloDestacadas} ? 'true'" th:href="${soloDestacadas}
                     ? (${categoriaSeleccionada != null} ? @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoriaSeleccionada})}
                                                         : @{/usuarios/{id}/tareas(id=${usuario.id})})
