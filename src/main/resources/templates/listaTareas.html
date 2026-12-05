@@ -9,104 +9,98 @@
 
 <div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2 th:text="'Listado de tareas de ' + (${usuario.nombre} ?: ${usuario.email})"></h2>
+    <div class="cabecera-pagina">
+        <div>
+            <h1>Mis tareas</h1>
+            <p th:text="'Listado de tareas de ' + (${usuario.nombre} ?: ${usuario.email})"></p>
         </div>
+        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
     </div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <!-- Filtro por categoría -->
-            <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
-                <label for="filtroCategoria">Categoría:</label>
-                <select class="form-select form-select-sm w-auto" id="filtroCategoria" name="categoria"
-                        onchange="this.form.submit()">
-                    <option value="">Todas</option>
-                    <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
-                            th:text="${categoria.nombre}"
-                            th:selected="${categoria.id == categoriaSeleccionada}"></option>
-                </select>
-                <div class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
-                           th:checked="${soloDestacadas}" onchange="this.form.submit()"/>
-                    <label class="form-check-label" for="filtroDestacadas">Solo destacadas</label>
-                </div>
-                <a class="btn btn-link btn-sm" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
-            </form>
-            <table class="table table-striped">
-                <thead>
-                <tr>
-                    <th>Id</th>
-                    <th>Tarea</th>
-                    <th>Categoría</th>
-                    <th>Comentario</th>
-                    <th>Estado</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="tarea: ${tareas}">
-                    <td th:text="${tarea.id}"></td>
-                    <td>
-                        <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/tareas/{id}/destacada(id=${tarea.id})})"></form>
-                        <span th:text="${tarea.titulo}"></span>
-                        <a class="btn btn-outline-primary btn-sm ms-2" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
-                           title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
-                        <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
-                                title="Borrar tarea" aria-label="Borrar tarea"
-                                th:onclick="'del(\'/tareas/' + ${tarea.id} + '\', \'la tarea\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
-                    </td>
-                    <td>
-                        <span class="badge text-white" th:if="${tarea.categoriaNombre != null}"
-                              th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
-                              th:text="${tarea.categoriaNombre}"></span>
-                        <span class="text-muted" th:unless="${tarea.categoriaNombre != null}">—</span>
-                    </td>
-                    <td>
-                        <!-- Sin comentario: solo se puede añadir -->
-                        <a th:if="${#strings.isEmpty(tarea.comentario)}" class="btn btn-outline-primary btn-sm"
-                           th:href="@{/tareas/{id}(id=${tarea.id})}">añadir comentario</a>
-                        <!-- Con comentario: se muestra y se puede editar o borrar -->
-                        <th:block th:unless="${#strings.isEmpty(tarea.comentario)}">
-                            <span th:text="${tarea.comentario}"></span>
-                            <a class="btn btn-outline-primary btn-sm ms-2" th:href="@{/tareas/{id}(id=${tarea.id})}"
-                               title="Editar comentario" aria-label="Editar comentario"><svg th:replace="fragments :: iconoEditar"></svg></a>
-                            <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
-                                    title="Borrar comentario" aria-label="Borrar comentario"
-                                    th:onclick="'del(\'/tareas/' + ${tarea.id} + '/comentario\', \'el comentario\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
-                        </th:block>
-                    </td>
-                    <td>
-                        <form method="post" th:action="@{/tareas/{id}/estado(id=${tarea.id})}">
-                            <select class="form-select form-select-sm w-auto" name="estado"
-                                    aria-label="Estado de la tarea" onchange="this.form.submit()"
-                                    th:classappend="${tarea.estado?.name() == 'DONE'} ? 'border-success text-success'
-                                        : (${tarea.estado?.name() == 'IN_PROGRESS'} ? 'border-primary text-primary'
-                                        : 'border-secondary text-secondary')">
-                                <option th:each="estado : ${estados}"
-                                        th:value="${estado}" th:text="${estado.descripcion}"
-                                        th:selected="${estado == tarea.estado}"></option>
-                            </select>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-            <p><a class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"> Nueva tarea</a>
-            <a class="btn btn-link" href="/logout">Salir</a></p>
-        </div>
+    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
-    <div class="row mt-2">
-        <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-            </div>
-        </div>
-    </div>
-</div>
 
+    <!-- Filtros como chips: categoría (una o todas) y solo destacadas, que se combinan entre sí -->
+    <nav class="chips" aria-label="Filtrar tareas">
+        <a class="chip" th:aria-current="${categoriaSeleccionada == null} ? 'true'" th:href="${soloDestacadas} ? @{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}
+                                      : @{/usuarios/{id}/tareas(id=${usuario.id})}">Todas</a>
+        <a class="chip" th:each="categoria : ${categorias}" th:aria-current="${categoria.id == categoriaSeleccionada} ? 'true'" th:href="${soloDestacadas} ? @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoria.id},destacadas=true)}
+                                      : @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoria.id})}"><span
+                class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}"></span><th:block
+                th:text="${categoria.nombre}"></th:block></a>
+        <span class="chip-separador" aria-hidden="true"></span>
+        <a class="chip icono-estrella" th:aria-current="${soloDestacadas} ? 'true'" th:href="${soloDestacadas}
+                    ? (${categoriaSeleccionada != null} ? @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoriaSeleccionada})}
+                                                        : @{/usuarios/{id}/tareas(id=${usuario.id})})
+                    : (${categoriaSeleccionada != null} ? @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoriaSeleccionada},destacadas=true)}
+                                                        : @{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)})">Solo destacadas</a>
+        <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
+    </nav>
 
+    <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas)}">No hay tareas que mostrar.</p>
+
+    <table class="table tabla-tareas" th:unless="${#lists.isEmpty(tareas)}">
+        <thead>
+        <tr>
+            <th>Tarea</th>
+            <th>Categoría</th>
+            <th>Comentario</th>
+            <th>Estado</th>
+            <th><span class="visually-hidden">Acciones</span></th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="tarea: ${tareas}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha'">
+            <td class="celda-titulo">
+                <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/tareas/{id}/destacada(id=${tarea.id})})"></form>
+                <span class="tarea-titulo" th:text="${tarea.titulo}"></span>
+            </td>
+            <td class="celda-categoria">
+                <span class="d-inline-flex align-items-center gap-2 small" th:if="${tarea.categoriaNombre != null}"><span
+                        class="punto-color" th:style="'background-color: ' + ${tarea.categoriaColor.hex}"></span><span
+                        th:text="${tarea.categoriaNombre}"></span></span>
+                <span class="text-body-secondary small" th:unless="${tarea.categoriaNombre != null}">Sin categoría</span>
+            </td>
+            <td class="celda-comentario small">
+                <!-- Sin comentario: solo se puede añadir -->
+                <a th:if="${#strings.isEmpty(tarea.comentario)}" class="text-decoration-none"
+                   th:href="@{/tareas/{id}(id=${tarea.id})}">+ añadir comentario</a>
+                <!-- Con comentario: se muestra y se puede editar o borrar -->
+                <th:block th:unless="${#strings.isEmpty(tarea.comentario)}">
+                    <span class="text-body-secondary" th:text="${tarea.comentario}"></span>
+                    <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id})}"
+                       title="Editar comentario" aria-label="Editar comentario"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                    <button class="boton-icono peligro" type="button"
+                            title="Borrar comentario" aria-label="Borrar comentario"
+                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '/comentario\', \'el comentario\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                </th:block>
+            </td>
+            <td class="celda-estado">
+                <form method="post" th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
+                      class="estado-tarea" th:classappend="'estado-' + ${tarea.estado?.name()}">
+                    <select class="form-select form-select-sm" name="estado"
+                            aria-label="Estado de la tarea" onchange="this.form.submit()">
+                        <option th:each="estado : ${estados}"
+                                th:value="${estado}" th:text="${estado.descripcion}"
+                                th:selected="${estado == tarea.estado}"></option>
+                    </select>
+                </form>
+            </td>
+            <td class="tarea-acciones">
+                <a class="boton-icono" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+                   title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                <button class="boton-icono peligro" type="button"
+                        title="Borrar tarea" aria-label="Borrar tarea"
+                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '\', \'la tarea\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <!-- En móvil la nueva tarea se crea con el botón + de la barra de abajo -->
+    <p class="d-lg-none"><a class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>

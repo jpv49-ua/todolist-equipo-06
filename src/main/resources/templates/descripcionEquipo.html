@@ -47,23 +47,22 @@
             </div>
 
             <!-- Filtro por categoría de las tareas del equipo -->
-            <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="get" th:if="${esMiembro}"
-                  th:action="@{/equipos/{id}(id=${equipo.id})}">
-                <label for="filtroCategoria">Categoría:</label>
-                <select class="form-select form-select-sm w-auto" id="filtroCategoria" name="categoria"
-                        onchange="this.form.submit()">
-                    <option value="">Todas</option>
-                    <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
-                            th:text="${categoria.nombre}"
-                            th:selected="${categoria.id == categoriaSeleccionada}"></option>
-                </select>
-                <div class="form-check mb-0">
-                    <input class="form-check-input" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
-                           th:checked="${soloDestacadas}" onchange="this.form.submit()"/>
-                    <label class="form-check-label" for="filtroDestacadas">Solo destacadas</label>
-                </div>
-                <a class="btn btn-link btn-sm" th:href="@{/equipos/{id}/categorias(id=${equipo.id})}">Categorías del equipo</a>
-            </form>
+            <!-- Filtros como chips (igual que en el listado de tareas personales) -->
+            <nav class="chips" aria-label="Filtrar tareas del equipo" th:if="${esMiembro}">
+                <a class="chip" th:aria-current="${categoriaSeleccionada == null} ? 'true'" th:href="${soloDestacadas} ? @{/equipos/{id}(id=${equipo.id},destacadas=true)}
+                                              : @{/equipos/{id}(id=${equipo.id})}">Todas</a>
+                <a class="chip" th:each="categoria : ${categorias}" th:aria-current="${categoria.id == categoriaSeleccionada} ? 'true'" th:href="${soloDestacadas} ? @{/equipos/{id}(id=${equipo.id},categoria=${categoria.id},destacadas=true)}
+                                              : @{/equipos/{id}(id=${equipo.id},categoria=${categoria.id})}"><span
+                        class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}"></span><th:block
+                        th:text="${categoria.nombre}"></th:block></a>
+                <span class="chip-separador" aria-hidden="true"></span>
+                <a class="chip icono-estrella" th:aria-current="${soloDestacadas} ? 'true'" th:href="${soloDestacadas}
+                            ? (${categoriaSeleccionada != null} ? @{/equipos/{id}(id=${equipo.id},categoria=${categoriaSeleccionada})}
+                                                                : @{/equipos/{id}(id=${equipo.id})})
+                            : (${categoriaSeleccionada != null} ? @{/equipos/{id}(id=${equipo.id},categoria=${categoriaSeleccionada},destacadas=true)}
+                                                                : @{/equipos/{id}(id=${equipo.id},destacadas=true)})">Solo destacadas</a>
+                <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id})}">Categorías del equipo</a>
+            </nav>
 
             <p th:if="${#lists.isEmpty(miembros)}">Este equipo todavía no tiene miembros.</p>
 
@@ -95,18 +94,18 @@
                                 <span class="me-2" style="word-break: break-word;">
                                     <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
                                     <span th:text="${tarea.titulo}"></span>
-                                    <span class="badge text-white ms-1" th:if="${tarea.categoriaNombre != null}"
+                                    <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
                                   th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                           th:text="${tarea.categoriaNombre}"></span>
                                 </span>
                                 <span class="flex-shrink-0 text-nowrap">
-                                    <a class="btn btn-outline-primary btn-sm"
+                                    <a class="boton-icono"
                                        th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                        title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                                     <form class="d-inline" method="post"
                                           th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}"
                                           onsubmit="return confirm('¿Seguro que quieres borrar la tarea?');">
-                                        <button class="btn btn-outline-danger btn-sm" type="submit"
+                                        <button class="boton-icono peligro" type="submit"
                                                 title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                                     </form>
                                 </span>
@@ -136,7 +135,7 @@
                         <span class="me-2" style="word-break: break-word;">
                             <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
                             <span th:text="${tarea.titulo}"></span>
-                            <span class="badge text-white ms-1" th:if="${tarea.categoriaNombre != null}"
+                            <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
                                   th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                   th:text="${tarea.categoriaNombre}"></span>
                         </span>
@@ -145,13 +144,13 @@
                                   th:action="@{/equipos/{id}/tareas/{idTarea}/asignarme(id=${equipo.id},idTarea=${tarea.id})}">
                                 <button class="btn btn-outline-success btn-sm" type="submit">Cogerla</button>
                             </form>
-                            <a class="btn btn-outline-primary btn-sm"
+                            <a class="boton-icono"
                                th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}"
                                   onsubmit="return confirm('¿Seguro que quieres borrar la tarea?');">
-                                <button class="btn btn-outline-danger btn-sm" type="submit"
+                                <button class="boton-icono peligro" type="submit"
                                         title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                             </form>
                         </span>
