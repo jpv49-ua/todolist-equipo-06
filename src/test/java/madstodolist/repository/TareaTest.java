@@ -295,4 +295,36 @@ public class TareaTest {
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
     }
+
+    @Test
+    public void unaTareaNuevaNoEstaDestacada() {
+        // GIVEN, WHEN
+        // una tarea nueva creada en memoria,
+        Tarea tarea = new Tarea(new Usuario("user@ua"), "Práctica 1 de MADS");
+
+        // THEN
+        // no está destacada.
+        assertThat(tarea.isDestacada()).isFalse();
+    }
+
+    @Test
+    @Transactional
+    public void guardarTareaDestacadaEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la base de datos y una tarea destacada.
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setDestacada(true);
+
+        // WHEN
+        // guardamos la tarea en la BD,
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla sigue destacada.
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.isDestacada()).isTrue();
+    }
 }

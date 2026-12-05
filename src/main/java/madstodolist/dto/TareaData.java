@@ -23,6 +23,7 @@ public class TareaData implements Serializable {
     private Long categoriaId;        // ID de la categoría (null si no tiene)
     private String categoriaNombre;  // Nombre de la categoría, para mostrarlo en las vistas
     private ColorCategoriaEnum categoriaColor;  // Color de la categoría, para mostrarlo en las vistas
+    private boolean destacada;       // Marcada con la estrella
 
     // Getters y setters
 
@@ -120,6 +121,14 @@ public class TareaData implements Serializable {
 
     public void setCategoriaColor(ColorCategoriaEnum categoriaColor) {
         this.categoriaColor = categoriaColor;
+    }
+
+    public boolean isDestacada() {
+        return destacada;
+    }
+
+    public void setDestacada(boolean destacada) {
+        this.destacada = destacada;
     }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales

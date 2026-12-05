@@ -312,4 +312,60 @@ public class TareaServiceTest {
         assertThat(filtradas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
         assertThat(todas).hasSize(2);
     }
+
+    @Test
+    public void laTareaRecuperadaDelServicioNoEstaDestacada() {
+        // GIVEN una tarea recién creada
+        Map<String, Long> ids = addUsuarioTareasBD();
+
+        // THEN no está destacada
+        assertThat(tareaService.findById(ids.get("tareaId")).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void cambiaDestacadaMarcaYDesmarcaLaTarea() {
+        // GIVEN una tarea
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN se destaca, THEN queda destacada
+        TareaData tarea = tareaService.cambiaDestacada(tareaId, true);
+        assertThat(tarea.isDestacada()).isTrue();
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+
+        // y si se vuelve a destacar sigue destacada
+        tareaService.cambiaDestacada(tareaId, true);
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+
+        // WHEN se quita, THEN deja de estar destacada
+        tareaService.cambiaDestacada(tareaId, false);
+        assertThat(tareaService.findById(tareaId).isDestacada()).isFalse();
+    }
+
+    @Test
+    public void cambiaDestacadaDeTareaInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaService.cambiaDestacada(999999L, true))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void allTareasUsuarioFiltraPorDestacadas() {
+        // GIVEN un usuario con dos tareas, la primera destacada y en la categoría Casa
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaDestacada(ids.get("tareaId"), true);
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+        Long otraCategoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trabajo").getId();
+
+        // WHEN, THEN
+        // solo destacadas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, true))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        // sin filtro de destacadas, todas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false)).hasSize(2);
+        // destacadas de una categoría
+        assertThat(tareaService.allTareasUsuario(usuarioId, categoriaId, true))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tareaService.allTareasUsuario(usuarioId, otraCategoriaId, true)).isEmpty();
+    }
 }

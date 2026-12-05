@@ -21,6 +21,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
 - Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
 - Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Cada categoría tiene un color, que se elige al crearla en un desplegable que se abre hacia abajo con las muestras de una paleta predefinida, una debajo de otra (por defecto, gris); el botón del desplegable muestra el color elegido. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría*, que muestra la categoría con su color, y un selector para ver solo las tareas de una categoría; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo filtro. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
+- Tareas destacadas: junto al título de cada tarea hay una estrella, como en Gmail, que al pulsarla marca la tarea como destacada (estrella amarilla y rellena) o le quita la marca. Está en el listado de tareas personales y en el detalle del equipo, tanto en las tareas de cada miembro como en las sin asignar. En las tareas de equipo la estrella es de la tarea, así que todos los miembros la ven igual. Los dos listados tienen una casilla *Solo destacadas*, que se combina con el filtro por categoría, y al pulsar una estrella se vuelve al listado con los mismos filtros.
 - Modo claro y oscuro: el botón con la luna / el sol de la barra de menú (a la derecha, antes del nombre del usuario) cambia toda la aplicación entre modo claro y oscuro. En login y registro, que no tienen barra, el botón está en la esquina superior derecha, y en pantallas pequeñas aparece dentro del menú desplegable como *Cambiar tema*. La elección se guarda en el navegador (`localStorage`), así que se mantiene al cambiar de página, al recargar y al volver a entrar; si nunca se ha elegido, se usa el modo del sistema operativo.
 
 ## Requisitos
@@ -66,7 +67,7 @@ En los tres casos la aplicación queda disponible en [http://localhost:8080/logi
 Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 - `postgres` (`application-postgres.properties`): usa `ddl-auto=update`, así que crea las tablas solo.
-- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias`, con su `color`, y añade `categoria_id` a `tareas`).
+- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias`, con su `color`, y añade `categoria_id` y `destacada` a `tareas`).
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
@@ -104,6 +105,42 @@ $ docker run --rm --network network-equipo -p 8080:8080 mads-todolist --spring.p
 Dentro de la red, la app llega a la base de datos por el nombre del contenedor (`postgres-prod`), no por `localhost`. No hace falta publicar el puerto 5432 porque solo la app accede a la base de datos.
 
 El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son `DROP`. En una base de datos vacía esas órdenes dan error, pero `psql` sigue con el resto y el volcado se carga bien.
+
+#### Cambiar la base de datos en caliente
+
+Con los dos contenedores del apartado B en marcha se puede cambiar la base de datos sin parar la app ni la base de datos. Los scripts se lanzan con `docker exec` desde la máquina donde corren los contenedores, así que no hace falta publicar el puerto 5432:
+
+```
+# Consola interactiva
+$ docker exec -it postgres-prod psql -U mads mads
+
+# Ejecutar un script
+$ docker exec -i postgres-prod psql -U mads mads -1 -v ON_ERROR_STOP=1 -f - < sql/fichero.sql
+```
+
+- `-f -` lee el script de la entrada estándar. Hace falta para que `-1` tenga efecto, porque `-1` solo se aplica a los scripts pasados con `-f` o `-c`.
+- `-1` ejecuta todo el script en una sola transacción: la app sigue viendo los datos viejos hasta que termina y después pasa a los nuevos de golpe.
+- `-v ON_ERROR_STOP=1` para en el primer error y, junto con `-1`, deshace todo: la base de datos queda como estaba.
+
+Si la app sigue funcionando sin reiniciarla depende del cambio:
+
+| Cambio | ¿La app sigue funcionando? |
+|---|---|
+| Datos (`INSERT`, `UPDATE`, `DELETE`) | Sí. Cada petición abre una sesión nueva (`open-in-view=false`), así que la siguiente petición ya ve los datos nuevos. |
+| Añadir una tabla, o una columna que admite nulos o tiene valor por defecto | Sí. La app no usa lo nuevo hasta que se despliegue código que lo necesite. |
+| Borrar o renombrar una tabla o columna que usa una entidad, o cambiar su tipo | No del todo. La app no se cae, porque `ddl-auto=validate` solo comprueba el esquema al arrancar, pero fallan las peticiones que tocan esas tablas hasta desplegar la versión nueva. |
+| Cargar un backup | Sí, en una sola transacción y con el esquema de la versión que está corriendo (ver abajo). |
+
+**Cargar un backup en caliente.** Los backups de `sql/` son de la versión 1.3.0 (no tienen la tabla `categorias` ni la columna `tareas.categoria_id`) y la app es la 1.4.0. Cargarlo tal cual no funciona: sus `DROP` fallan porque `categorias` depende de `usuarios` y `equipos`, y aunque se cargara, a `tareas` le faltaría `categoria_id`. Hay que borrar antes `categorias` y aplicar después la migración, todo en la misma transacción:
+
+```
+$ { echo 'DROP TABLE IF EXISTS public.categorias CASCADE;'; cat sql/backup03122026.sql sql/schema-1.3.0-1.4.0.sql; } \
+    | docker exec -i postgres-prod psql -U mads mads -1 -v ON_ERROR_STOP=1 -f -
+```
+
+Mientras se carga, las peticiones de la app que usan esas tablas esperan a que termine la transacción (un par de segundos) en lugar de dar error. Las categorías se pierden, porque el backup no las tiene. Este comando es para una base de datos que ya tiene las tablas; para una vacía, seguid los pasos del apartado B.
+
+Conviene ensayarlo antes en local: levantar los contenedores del apartado B, abrir la app en el navegador, lanzar el script y comprobar que la app sigue respondiendo y muestra los datos nuevos.
 
 #### Comprobación
 
@@ -170,7 +207,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 | Paquete | Responsabilidad |
 |---|---|
-| `model` | Entidades JPA `Usuario`, `Tarea`, `Equipo` y `Categoria`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` pertenece a un usuario (tarea personal) o a un equipo (con un responsable opcional), y tiene además un `comentario` opcional y un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`); `Usuario` y `Equipo`, una relación muchos a muchos. Una `Categoria` pertenece a un usuario o a un equipo, y cada `Tarea` puede tener una categoría. `Usuario` incluye los atributos `admin` y `bloqueado`. |
+| `model` | Entidades JPA `Usuario`, `Tarea`, `Equipo` y `Categoria`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` pertenece a un usuario (tarea personal) o a un equipo (con un responsable opcional), y tiene además un `comentario` opcional un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`) y el booleano `destacada` (por defecto `false`); `Usuario` y `Equipo`, una relación muchos a muchos. Una `Categoria` pertenece a un usuario o a un equipo, y cada `Tarea` puede tener una categoría. `Usuario` incluye los atributos `admin` y `bloqueado`. |
 | `repository` | Interfaces Spring Data (`UsuarioRepository`, `TareaRepository`, `EquipoRepository`, `CategoriaRepository`). |
 | `service` | Lógica de negocio y transacciones (`UsuarioService`, `TareaService`, `EquipoService`, `CategoriaService`). Devuelve DTOs, no entidades. Los errores se señalan con una excepción por servicio (`UsuarioServiceException`, `TareaServiceException`, `EquipoServiceException`, `CategoriaServiceException`). `InitDbService` carga los datos iniciales en el perfil `dev`. |
 | `dto` | Objetos de transferencia (`UsuarioData`, `TareaData`, `EquipoData`, `CategoriaData`) y de formularios (`LoginData`, `RegistroData`, `PerfilData`, `PasswordData`). La conversión entre entidades y DTOs se hace con ModelMapper (`config/ModelMapperConfig`). |
@@ -193,6 +230,14 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 - `TareaService.asignaCategoria` solo acepta categorías del mismo propietario que la tarea: del usuario si es personal, del equipo si es de equipo. Con `null` quita la categoría.
 - `TareaService.allTareasUsuario(idUsuario, idCategoria)` y `allTareasEquipo(idEquipo, idCategoria)` filtran por categoría; con `idCategoria` a `null` devuelven todas.
 
+### Tareas destacadas
+
+`Tarea` tiene el atributo `destacada` (columna `destacada boolean not null default false`; el `default` permite que `ddl-auto=update` añada la columna a una tabla que ya tiene filas). Es de la tarea y no de cada usuario, así que en un equipo todos los miembros ven la misma estrella.
+
+- `TareaService.cambiaDestacada(idTarea, destacada)` recibe el valor nuevo en lugar de alternarlo, así que repetir la petición no deshace el cambio.
+- `allTareasUsuario(idUsuario, idCategoria, soloDestacadas)` y `allTareasEquipo(idEquipo, idCategoria, soloDestacadas)` reutilizan el filtro por categoría y, si `soloDestacadas` es `true`, se quedan solo con las destacadas.
+- La estrella es el fragmento `botonDestacada` de `fragments.html`: un formulario POST que envía el valor contrario al actual y, como campos ocultos, los filtros activos del listado, para volver a él igual.
+
 ### Autenticación y autorización
 
 - Al hacer login, `UsuarioService.login` comprueba el email, la contraseña y si el usuario está bloqueado. Si todo es correcto, `ManagerUserSession` guarda el id del usuario en la sesión HTTP.
@@ -211,12 +256,13 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /login`, `GET /logout` | Login y logout |
 | `GET/POST /registro` | Registro de usuarios |
 | `GET /about` | Página "acerca de" (versión y fecha de release) |
-| `GET /usuarios/{id}/tareas?categoria={idCategoria}` | Listado de tareas del usuario, opcionalmente filtrado por categoría |
+| `GET /usuarios/{id}/tareas?categoria={idCategoria}&destacadas=true` | Listado de tareas del usuario, opcionalmente filtrado por categoría y solo con las destacadas |
 | `GET/POST /usuarios/{id}/tareas/nueva` | Crear tarea |
 | `GET/POST /tareas/{id}/editar`, `DELETE /tareas/{id}` | Editar y borrar tarea |
 | `GET /tareas/{id}` | Formulario para añadir o editar el comentario de la tarea |
 | `POST /tareas/{id}/comentario`, `DELETE /tareas/{id}/comentario` | Guardar (añadir o sustituir) y borrar el comentario de la tarea |
 | `POST /tareas/{id}/estado` | Cambiar el estado de la tarea |
+| `POST /tareas/{id}/destacada` | Destacar la tarea o quitarle la marca (`destacada=true/false`); con `categoria` y `destacadas` vuelve al listado con esos filtros |
 | `GET/POST /usuarios/{id}/categorias` | Listar y crear las categorías del usuario |
 | `GET/POST /equipos/{id}/categorias` | Listar y crear las categorías del equipo (solo miembros) |
 | `POST /categorias/{id}/borrar` | Borrar una categoría (sus tareas se quedan sin categoría) |
@@ -227,7 +273,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /cuenta/editar` | Editar el perfil del usuario logeado |
 | `GET/POST /cuenta/contrasena` | Cambiar la contraseña del usuario logeado |
 | `GET /equipos` | Listado de equipos |
-| `GET /equipos/{id}?categoria={idCategoria}` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría |
+| `GET /equipos/{id}?categoria={idCategoria}&destacadas=true` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría y solo con las destacadas |
 | `GET/POST /equipos/nuevo` | Crear equipo (el creador queda como miembro) |
 | `POST /equipos/{id}/unirse`, `POST /equipos/{id}/salir` | Unirse a un equipo o salir de él |
 | `GET/POST /equipos/{id}/editar` | Cambiar el nombre de un equipo (solo administrador) |
@@ -237,10 +283,11 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /equipos/{id}/tareas/{idTarea}/editar` | Editar el título, el responsable y la categoría de una tarea del equipo (solo miembros) |
 | `POST /equipos/{id}/tareas/{idTarea}/borrar` | Borrar una tarea del equipo (solo miembros) |
 | `POST /equipos/{id}/tareas/{idTarea}/asignarme` | Quedarse con una tarea del equipo sin asignar (solo miembros) |
+| `POST /equipos/{id}/tareas/{idTarea}/destacada` | Destacar una tarea del equipo o quitarle la marca, como en las tareas personales (solo miembros) |
 
 ### Vistas
 
-Las plantillas Thymeleaf están en `src/main/resources/templates`. `fragments.html` contiene los fragmentos comunes: la cabecera (que aplica el modo claro u oscuro guardado antes de pintar la página), la barra de menú de Bootstrap 5.3, el botón de modo claro/oscuro y los scripts. La interfaz usa Bootstrap 5.3.3 sin jQuery (`static/js/bootstrap.bundle.min.js`), cuyo modo oscuro se activa con el atributo `data-bs-theme` de `<html>`; `static/js/tema.js` gestiona el botón y `static/css/app.css` tiene los pocos ajustes propios. Los CSS y JS se sirven con un hash de su contenido en la URL (`spring.web.resources.chain.strategy.content` en `application.properties`), así que al cambiarlos el navegador descarga la versión nueva en vez de usar la de su caché. La barra cambia según haya o no un usuario logeado, y el enlace *Usuarios* solo se muestra al administrador. Los botones *Editar* y *Eliminar* de los equipos también son solo para el administrador. `listaCategorias.html` se usa tanto para *Mis categorías* como para las categorías de un equipo: el controlador le pasa el título y las URL de crear y de volver.
+Las plantillas Thymeleaf están en `src/main/resources/templates`. `fragments.html` contiene los fragmentos comunes: la cabecera (que aplica el modo claro u oscuro guardado antes de pintar la página), la barra de menú de Bootstrap 5.3, el botón de modo claro/oscuro y los scripts. La interfaz usa Bootstrap 5.3.3 sin jQuery (`static/js/bootstrap.bundle.min.js`), cuyo modo oscuro se activa con el atributo `data-bs-theme` de `<html>`; `static/js/tema.js` gestiona el botón y `static/css/app.css` tiene los pocos ajustes propios. Los CSS y JS se sirven con un hash de su contenido en la URL (`spring.web.resources.chain.strategy.content` en `application.properties`), así que al cambiarlos el navegador descarga la versión nueva en vez de usar la de su caché. La barra cambia según haya o no un usuario logeado, y el enlace *Usuarios* solo se muestra al administrador. Los botones *Editar* y *Eliminar* de los equipos también son solo para el administrador. La estrella de las tareas destacadas usa los iconos `star` y `star-fill` de Bootstrap Icons (fragmentos `iconoEstrella` e `iconoEstrellaLlena`). `listaCategorias.html` se usa tanto para *Mis categorías* como para las categorías de un equipo: el controlador le pasa el título y las URL de crear y de volver.
 
 ## Enlaces
 
