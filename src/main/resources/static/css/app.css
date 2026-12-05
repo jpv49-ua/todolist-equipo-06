@@ -532,9 +532,10 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     .chips {
         flex-wrap: nowrap;
         overflow-x: auto;
-        margin-left: calc(-1 * var(--bs-gutter-x, .75rem));
-        margin-right: calc(-1 * var(--bs-gutter-x, .75rem));
-        padding: 0 var(--bs-gutter-x, .75rem) .25rem;
+        /* Llega hasta los bordes de la pantalla: el relleno de .container-fluid es la mitad de --bs-gutter-x */
+        margin-left: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        margin-right: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        padding: 0 calc(.5 * var(--bs-gutter-x, 1.5rem)) .25rem;
     }
 }
 

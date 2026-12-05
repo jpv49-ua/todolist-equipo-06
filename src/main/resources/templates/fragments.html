@@ -3,6 +3,8 @@
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
+    <!-- Sin esto el móvil dibuja la página con ~980px de ancho y la reduce (se vería la versión de escritorio) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
     <title th:text="${titulo}"></title>
     <link rel="stylesheet" th:href="@{/css/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
