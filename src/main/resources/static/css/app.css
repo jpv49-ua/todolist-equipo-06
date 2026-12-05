@@ -772,3 +772,554 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     background-color: var(--bs-body-bg);
     box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
 }
+
+/* ---------- Pestañas del equipo (Miembros | Reparto) ---------- */
+
+.pestanas {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.pestana {
+    padding: .625rem 0;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+.pestana:hover {
+    color: var(--bs-body-color);
+}
+
+.pestana[aria-selected="true"] {
+    color: var(--bs-body-color);
+    box-shadow: inset 0 -2px 0 var(--acento);
+}
+
+.enlace-volver {
+    font-size: .8125rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+/* Casilla con forma de chip (filtro de solo destacadas del reparto) */
+.btn-check:checked + .chip {
+    background-color: var(--bs-body-color);
+    border-color: var(--bs-body-color);
+    color: var(--bs-body-bg);
+}
+
+.btn-check:focus-visible + .chip {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+}
+
+.pista-reparto {
+    margin-left: auto;
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- Avatares de los miembros: dos iniciales y un color fijo por persona ---------- */
+
+.avatar {
+    --av-fondo: #ccfbf1;
+    --av-texto: #115e59;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--av-fondo);
+    color: var(--av-texto);
+    font-size: .6875rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    line-height: 1;
+}
+
+.avatar-pequeno {
+    width: 24px;
+    height: 24px;
+    font-size: .5625rem;
+}
+
+.avatar-color-0 { --av-fondo: #ccfbf1; --av-texto: #115e59; }
+.avatar-color-1 { --av-fondo: #dbeafe; --av-texto: #1e40af; }
+.avatar-color-2 { --av-fondo: #ede9fe; --av-texto: #5b21b6; }
+.avatar-color-3 { --av-fondo: #fef3c7; --av-texto: #92400e; }
+.avatar-color-4 { --av-fondo: #ffe4e6; --av-texto: #9f1239; }
+.avatar-color-5 { --av-fondo: #dcfce7; --av-texto: #166534; }
+.avatar-color-6 { --av-fondo: #e0f2fe; --av-texto: #075985; }
+.avatar-color-7 { --av-fondo: #ffedd5; --av-texto: #9a3412; }
+.avatar-color-8 { --av-fondo: #fae8ff; --av-texto: #86198f; }
+.avatar-color-9 { --av-fondo: #e2e8f0; --av-texto: #334155; }
+.avatar-sin-asignar { --av-fondo: #e7e5e4; --av-texto: #57534e; }
+
+[data-bs-theme="dark"] .avatar-color-0 { --av-fondo: #134e4a; --av-texto: #99f6e4; }
+[data-bs-theme="dark"] .avatar-color-1 { --av-fondo: #1e3a8a; --av-texto: #bfdbfe; }
+[data-bs-theme="dark"] .avatar-color-2 { --av-fondo: #4c1d95; --av-texto: #ddd6fe; }
+[data-bs-theme="dark"] .avatar-color-3 { --av-fondo: #78350f; --av-texto: #fde68a; }
+[data-bs-theme="dark"] .avatar-color-4 { --av-fondo: #881337; --av-texto: #fecdd3; }
+[data-bs-theme="dark"] .avatar-color-5 { --av-fondo: #14532d; --av-texto: #bbf7d0; }
+[data-bs-theme="dark"] .avatar-color-6 { --av-fondo: #0c4a6e; --av-texto: #bae6fd; }
+[data-bs-theme="dark"] .avatar-color-7 { --av-fondo: #7c2d12; --av-texto: #fed7aa; }
+[data-bs-theme="dark"] .avatar-color-8 { --av-fondo: #701a75; --av-texto: #f5d0fe; }
+[data-bs-theme="dark"] .avatar-color-9 { --av-fondo: #334155; --av-texto: #e2e8f0; }
+[data-bs-theme="dark"] .avatar-sin-asignar { --av-fondo: #292524; --av-texto: #d6d3d1; }
+
+/* ---------- Tira de avatares del reparto: ir a la columna de alguien o soltarle una tarea ---------- */
+
+.tira-avatares {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+    padding: .5rem .625rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 14px;
+}
+
+.tira-avatares-titulo {
+    margin-right: .125rem;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.avatar-destino {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-body-color);
+}
+
+.avatar-destino .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: .75rem;
+    transition: transform .12s, box-shadow .12s;
+}
+
+.avatar-contador {
+    position: absolute;
+    top: 26px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: var(--bs-body-color);
+    color: var(--bs-body-bg);
+    font-size: .625rem;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+/* En escritorio el nombre sale en una etiqueta al pasar el ratón o al arrastrar encima */
+.avatar-nombre {
+    display: none;
+}
+
+.avatar-destino:hover .avatar,
+.avatar-destino:focus-visible .avatar,
+.avatar-destino.sobre .avatar {
+    box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 4px var(--acento);
+}
+
+.avatar-destino.sobre .avatar {
+    transform: scale(1.15);
+}
+
+@media (min-width: 992px) {
+    .avatar-destino:hover::after,
+    .avatar-destino:focus-visible::after,
+    .avatar-destino.sobre::after {
+        content: attr(aria-label);
+        position: absolute;
+        top: 50px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: .375rem .625rem;
+        border-radius: 8px;
+        background-color: var(--bs-body-color);
+        color: var(--bs-body-bg);
+        font-size: .75rem;
+        font-weight: 500;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+    }
+
+    .avatar-destino.sobre::after {
+        content: "Soltar en " attr(data-nombre);
+    }
+}
+
+/* En móvil no hay ratón: el nombre de pila va debajo y la tira se desliza en horizontal */
+@media (max-width: 991.98px) {
+    .tira-avatares {
+        overflow-x: auto;
+        gap: .625rem;
+        border: 0;
+        border-radius: 0;
+        margin-left: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        margin-right: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        padding: .25rem calc(.5 * var(--bs-gutter-x, 1.5rem));
+    }
+
+    .tira-avatares-titulo {
+        display: none;
+    }
+
+    .avatar-destino {
+        width: 54px;
+        gap: .25rem;
+    }
+
+    .avatar-nombre {
+        display: block;
+        max-width: 54px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: .6875rem;
+        font-weight: 500;
+    }
+}
+
+/* ---------- Tablero de reparto: una columna por miembro que nunca se estrecha ---------- */
+
+.tablero-contenedor {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.tablero-reparto {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    overflow-x: auto;
+    padding-bottom: .75rem;
+}
+
+.columna-reparto {
+    flex: 0 0 240px;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    min-height: 400px;
+    padding: .625rem;
+    border-radius: 14px;
+    background-color: var(--menu-fondo);
+    transition: background-color .12s;
+}
+
+/* «Sin asignar» se queda fija a la izquierda para poder soltar ahí aunque se haya desplazado */
+.columna-sin-asignar {
+    outline: 1.5px dashed var(--bs-border-color);
+    outline-offset: -1.5px;
+}
+
+@media (min-width: 992px) {
+    .columna-sin-asignar {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background-color: var(--bs-body-bg);
+        box-shadow: 6px 0 12px -6px rgba(0, 0, 0, .18);
+    }
+}
+
+.columna-reparto.sobre,
+.columna-reparto.resaltada {
+    background-color: var(--acento-suave);
+    outline: 2px solid var(--acento);
+    outline-offset: -2px;
+}
+
+.columna-reparto-cabecera {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    padding: .25rem .25rem .375rem;
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.columna-reparto-nombre {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.columna-reparto-contador {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background-color: var(--bs-body-bg);
+    font-size: .75rem;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+}
+
+.columna-reparto-vacia {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+    margin: 0;
+    padding: .5rem;
+    border: 1.5px dashed var(--bs-border-color);
+    border-radius: 10px;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.tarjeta-reparto {
+    padding: .625rem .375rem .375rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 10px;
+    background-color: var(--bs-body-bg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+    cursor: grab;
+}
+
+.tarjeta-reparto.arrastrando {
+    opacity: .4;
+}
+
+.tarjeta-reparto-cabecera {
+    display: flex;
+    gap: .375rem;
+    padding-right: .25rem;
+}
+
+.tarjeta-reparto-titulo {
+    flex: 1;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.estrella-destacada {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    background-color: var(--estrella);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.tarjeta-reparto-pie {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    margin-top: .25rem;
+    min-height: 32px;
+}
+
+.tarjeta-reparto-categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+.tarjeta-reparto .boton-icono {
+    width: 32px;
+    height: 32px;
+}
+
+/* Menú «Mover a…»: con muchos miembros se desplaza en vez de salirse de la pantalla */
+.menu-mover {
+    min-width: 240px;
+    max-height: min(420px, 70vh);
+    overflow-y: auto;
+}
+
+.menu-mover .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 40px;
+    font-size: .8125rem;
+}
+
+.menu-mover-nombre {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu-mover-contador {
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Bordes del tablero: difuminado si hay más columnas y flechas mientras se arrastra */
+.tablero-borde {
+    position: absolute;
+    top: 0;
+    bottom: .75rem;
+    display: none;
+    align-items: center;
+    pointer-events: none;
+    color: var(--acento);
+}
+
+.tablero-borde-derecho {
+    right: 0;
+    width: 56px;
+    justify-content: flex-end;
+    padding-right: .5rem;
+    background: linear-gradient(to left, var(--bs-body-bg), transparent);
+}
+
+.tablero-borde-izquierdo {
+    left: 252px;
+    width: 60px;
+    padding-left: .25rem;
+    background: linear-gradient(to right, rgba(var(--acento-rgb), .14), rgba(var(--acento-rgb), 0));
+}
+
+.tablero-contenedor.puede-derecha .tablero-borde-derecho {
+    display: flex;
+}
+
+.tablero-contenedor.arrastrando.puede-derecha .tablero-borde-derecho {
+    width: 80px;
+    border-radius: 0 14px 14px 0;
+    background: linear-gradient(to left, rgba(var(--acento-rgb), .2), rgba(var(--acento-rgb), 0));
+}
+
+@media (min-width: 992px) {
+    .tablero-contenedor.arrastrando.puede-izquierda .tablero-borde-izquierdo {
+        display: flex;
+    }
+}
+
+/* En móvil el tablero llega al borde de la pantalla y encaja columna a columna: sin difuminado */
+@media (max-width: 991.98px) {
+    .tablero-contenedor.puede-derecha .tablero-borde-derecho {
+        display: none;
+    }
+}
+
+.tablero-contenedor.arrastrando .tablero-borde::before {
+    content: "";
+    width: 22px;
+    height: 22px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.tablero-contenedor.arrastrando .tablero-borde-izquierdo::before {
+    transform: scaleX(-1);
+}
+
+/* En móvil las columnas son un poco más anchas y llegan hasta los bordes de la pantalla */
+@media (max-width: 991.98px) {
+    .tablero-reparto {
+        margin-left: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        margin-right: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        padding-left: calc(.5 * var(--bs-gutter-x, 1.5rem));
+        padding-right: calc(.5 * var(--bs-gutter-x, 1.5rem));
+        scroll-snap-type: x mandatory;
+        scroll-padding-left: calc(.5 * var(--bs-gutter-x, 1.5rem));
+    }
+
+    .columna-reparto {
+        flex-basis: 280px;
+        min-height: 240px;
+        scroll-snap-align: start;
+    }
+}
+
+/* ---------- Aviso tras reasignar, con Deshacer ---------- */
+
+.aviso-reparto {
+    position: fixed;
+    left: 50%;
+    bottom: 1.75rem;
+    z-index: 1080;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: calc(100vw - 1.5rem);
+    padding: .75rem .75rem .75rem 1rem;
+    border-radius: 12px;
+    background-color: #1c1917;
+    color: #ffffff;
+    font-size: .875rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+    transition: opacity .3s;
+}
+
+[data-bs-theme="dark"] .aviso-reparto {
+    background-color: #f5f5f4;
+    color: #1c1917;
+}
+
+.aviso-reparto form {
+    margin: 0;
+}
+
+.aviso-reparto-deshacer {
+    min-height: 36px;
+    padding: 0 .25rem;
+    border: 0;
+    background: none;
+    color: #5eead4;
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .aviso-reparto-deshacer {
+    color: #0f766e;
+}
+
+[data-bs-theme="dark"] .aviso-reparto .btn-close-white {
+    filter: none;
+}
+
+.aviso-reparto.oculto {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (min-width: 992px) {
+    .aviso-reparto {
+        left: calc(50% + 128px);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .aviso-reparto {
+        bottom: 6rem;
+    }
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Reparto del equipo')"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
+
+<div class="container-fluid">
+
+    <div class="cabecera-pagina">
+        <div>
+            <a class="enlace-volver" th:href="@{/equipos}">&larr; Equipos</a>
+            <h1 th:text="'Equipo ' + ${equipo.nombre}"></h1>
+            <p th:text="${#lists.size(miembrosReparto)} + (${#lists.size(miembrosReparto) == 1} ? ' miembro' : ' miembros')
+                        + ' · ' + ${numTareas} + (${numTareas == 1} ? ' tarea' : ' tareas')"></p>
+        </div>
+        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">+ Nueva tarea</a>
+    </div>
+
+    <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='reparto')"></nav>
+
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <!-- Filtros: categoría, solo destacadas y qué miembros se muestran. Se combinan entre sí. -->
+    <form class="chips" method="get" aria-label="Filtrar el reparto" th:action="@{/equipos/{id}/reparto(id=${equipo.id})}">
+        <div class="filtro-categoria">
+            <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
+                  th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
+            <label class="visually-hidden" for="filtroCategoria">Categoría</label>
+            <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
+                    th:classappend="${categoriaSeleccionada != null} ? 'activo'">
+                <option value="">Todas las categorías</option>
+                <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
+                        th:selected="${categoria.id == categoriaSeleccionada}"></option>
+            </select>
+        </div>
+        <!-- Casilla con forma de chip: al marcarla o desmarcarla se envía el formulario -->
+        <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
+               onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
+        <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
+        <label class="visually-hidden" for="filtroMiembros">Miembros que se muestran</label>
+        <select class="form-select chip-select" id="filtroMiembros" name="conTareas" onchange="this.form.submit()"
+                th:classappend="${conTareas} ? 'activo'">
+            <option value="false" th:text="'Todos los miembros (' + ${#lists.size(miembrosReparto)} + ')'"></option>
+            <option value="true" th:selected="${conTareas}">Solo con tareas</option>
+        </select>
+        <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
+        <span class="pista-reparto d-none d-lg-inline">Arrastra las tareas a una columna o a un avatar</span>
+    </form>
+
+    <!-- Tira de avatares: lleva a la columna de cada miembro y sirve para soltar tareas
+         en alguien cuya columna no se ve. El nombre completo sale al pasar el ratón. -->
+    <div class="tira-avatares" role="group" aria-label="Ir a un miembro">
+        <span class="tira-avatares-titulo">Ir a</span>
+        <button type="button" class="avatar-destino" th:each="m : ${miembrosReparto}"
+                th:data-usuario-id="${m.usuarioId}" th:data-nombre="${m.nombre}" th:aria-label="${m.resumen}" th:title="${m.resumen}">
+            <span class="avatar" th:classappend="${m.claseColor}" th:text="${m.iniciales}"></span>
+            <span class="avatar-contador" th:text="${#lists.size(m.tareas)}" aria-hidden="true"></span>
+            <span class="avatar-nombre" th:text="${m.nombreCorto}" aria-hidden="true"></span>
+        </button>
+    </div>
+
+    <div class="tablero-contenedor">
+        <div class="tablero-reparto" id="tableroReparto">
+            <section class="columna-reparto" data-usuario-id="" th:attrappend="data-usuario-id=${c.usuarioId}" th:each="c : ${columnas}"
+                     th:classappend="${c.sinAsignar} ? 'columna-sin-asignar'" th:aria-label="${c.resumen}">
+                <h2 class="columna-reparto-cabecera">
+                    <span class="avatar" th:classappend="${c.claseColor}" th:text="${c.iniciales}" aria-hidden="true"></span>
+                    <span class="columna-reparto-nombre" th:text="${c.etiqueta}"></span>
+                    <span class="columna-reparto-contador" th:text="${#lists.size(c.tareas)}"></span>
+                </h2>
+
+                <article class="tarjeta-reparto" draggable="true" th:each="tarea : ${c.tareas}"
+                         th:data-url="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
+                    <div class="tarjeta-reparto-cabecera">
+                        <span class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"></span>
+                        <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
+                    </div>
+                    <div class="tarjeta-reparto-pie">
+                        <span class="tarjeta-reparto-categoria" th:if="${tarea.categoriaNombre != null}">
+                            <span class="punto-color" th:style="'background-color: ' + ${tarea.categoriaColor.hex}" aria-hidden="true"></span>
+                            <span th:text="${tarea.categoriaNombre}"></span>
+                        </span>
+                        <!-- Menú «Mover a…»: la forma de reasignar con teclado, con lector de pantalla y en el móvil -->
+                        <div class="dropdown ms-auto">
+                            <button class="boton-icono" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                                    data-bs-popper-config='{"strategy":"fixed"}' title="Mover a…"
+                                    th:aria-label="'Mover «' + ${tarea.titulo} + '» a otro miembro'">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+                                </svg>
+                            </button>
+                            <form class="dropdown-menu dropdown-menu-end menu-mover" method="post"
+                                  th:action="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
+                                <h6 class="dropdown-header">Mover a…</h6>
+                                <th:block th:replace="fragments :: filtrosReparto"></th:block>
+                                <th:block th:each="d : ${destinos}">
+                                    <button class="dropdown-item" type="submit" name="usuarioId" th:value="${d.usuarioId} ?: ''"
+                                            th:unless="${d.usuarioId == tarea.usuarioId}">
+                                        <span class="avatar avatar-pequeno" th:classappend="${d.claseColor}" th:text="${d.iniciales}" aria-hidden="true"></span>
+                                        <span class="menu-mover-nombre" th:text="${d.etiqueta}"></span>
+                                        <span class="menu-mover-contador" th:unless="${d.sinAsignar}" th:text="${#lists.size(d.tareas)}"></span>
+                                    </button>
+                                </th:block>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+
+                <p class="columna-reparto-vacia" th:if="${#lists.isEmpty(c.tareas)}">Suelta aquí una tarea</p>
+            </section>
+        </div>
+        <!-- Flechas que aparecen al arrastrar: llevando la tarea hasta ellas, el tablero se desplaza solo -->
+        <div class="tablero-borde tablero-borde-izquierdo" aria-hidden="true"></div>
+        <div class="tablero-borde tablero-borde-derecho" aria-hidden="true"></div>
+    </div>
+
+    <!-- Formulario que envía reparto.js al soltar una tarea en una columna o en un avatar -->
+    <form id="formReasignar" method="post" hidden>
+        <input type="hidden" name="usuarioId" value=""/>
+        <th:block th:replace="fragments :: filtrosReparto"></th:block>
+    </form>
+
+    <!-- Aviso tras reasignar, con Deshacer: vuelve a poner al responsable anterior -->
+    <div class="aviso-reparto" role="status" th:if="${!#strings.isEmpty(mensaje)}">
+        <span th:text="${mensaje}"></span>
+        <form method="post" th:if="${deshacerTareaId != null}"
+              th:action="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${deshacerTareaId})}">
+            <th:block th:replace="fragments :: filtrosReparto"></th:block>
+            <button class="aviso-reparto-deshacer" type="submit" name="usuarioId" th:value="${deshacerUsuarioId} ?: ''">Deshacer</button>
+        </form>
+        <button type="button" class="btn-close btn-close-white" aria-label="Cerrar el aviso"></button>
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+<script th:src="@{/js/reparto.js}"></script>
+
+</body>
+</html>
