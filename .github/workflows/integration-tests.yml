@@ -34,3 +34,44 @@ jobs:
         run: ./mvnw test -D spring.profiles.active=postgres
         env:
           POSTGRES_HOST: localhost
+
+  # Tests con el perfil postgres-prod (ddl-auto=validate). El esquema no lo crea Hibernate:
+  # se carga con las migraciones de sql/ (sql/cargar-bd.sh), así que este job comprueba que
+  # las migraciones generan exactamente el esquema que esperan las entidades.
+  container-job-prod:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:13
+        env:
+          POSTGRES_USER: mads
+          POSTGRES_PASSWORD: mads
+          # Base de datos del perfil postgres-prod (application-postgres-prod.properties)
+          POSTGRES_DB: mads
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # cargar-bd.sh usa docker exec; se le pasa el id del contenedor del servicio
+      - name: Load database schema (migraciones de sql/)
+        run: sql/cargar-bd.sh
+        env:
+          CONTENEDOR: ${{ job.services.postgres.id }}
+
+      - name: Launch tests with Maven (perfil postgres-prod)
+        run: ./mvnw test -D spring.profiles.active=postgres-prod
+        env:
+          POSTGRES_HOST: localhost

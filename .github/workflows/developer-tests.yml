@@ -21,3 +21,23 @@ jobs:
 
       - name: Launch tests with Maven
         run: ./mvnw test
+
+  # Los mismos tests con el perfil dev: además, InitDbService carga los datos de prueba al arrancar
+  launch-tests-dev:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Make maven wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Launch tests with Maven (perfil dev)
+        run: ./mvnw test -D spring.profiles.active=dev
