@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -69,15 +70,18 @@ public class AcercaDeWebTest {
     public void getAboutMuestraPerfilYBaseDatos() throws Exception {
         when(managerUserSession.usuarioLogeado()).thenReturn(null);
 
-        // Los tests se ejecutan sin perfil (H2) o con el perfil postgres (integración
-        // continua), así que se compara con lo que da EntornoInfo en cada caso. Cómo se
-        // describe cada URL lo comprueba EntornoInfoTest.
+        // Los tests se pueden ejecutar con cualquier perfil (sin perfil o dev con H2, postgres
+        // en la integración continua, postgres-prod), así que se compara con lo que da
+        // EntornoInfo en cada caso. Cómo se describe cada URL lo comprueba EntornoInfoTest.
+        String etiqueta = ">" + entornoInfo.getEtiqueta() + "<";
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(allOf(
                         containsString("Perfil: " + entornoInfo.getPerfil()),
                         containsString("Base de datos: " + entornoInfo.getBaseDatos()),
-                        containsString("class=\"etiqueta-entorno"),
-                        containsString(">" + entornoInfo.getEtiqueta() + "<")
+                        // La etiqueta del menú solo se muestra fuera de producción
+                        entornoInfo.isProduccion()
+                                ? not(containsString("etiqueta-entorno"))
+                                : allOf(containsString("class=\"etiqueta-entorno"), containsString(etiqueta))
                 )));
     }
 }
