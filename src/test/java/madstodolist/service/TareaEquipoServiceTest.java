@@ -244,4 +244,19 @@ public class TareaEquipoServiceTest {
                 .extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");
         assertThat(tareaService.allTareasEquipo(equipoId, null)).hasSize(2);
     }
+
+    @Test
+    public void allTareasEquipoFiltraPorDestacadas() {
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long platos = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz");
+        tareaService.cambiaDestacada(platos, true);
+        Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
+
+        assertThat(tareaService.allTareasEquipo(equipoId, null, true))
+                .extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false)).hasSize(2);
+        // destacadas de una categoría que no tiene ninguna
+        assertThat(tareaService.allTareasEquipo(equipoId, categoriaId, true)).isEmpty();
+    }
 }
