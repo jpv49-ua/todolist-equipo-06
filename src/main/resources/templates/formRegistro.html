@@ -12,6 +12,7 @@
 <main class="pagina-acceso">
     <div class="tarjeta-acceso">
         <a class="menu-logo mb-4" th:href="@{/about}">ToDoList</a>
+        <span th:replace="fragments :: etiquetaEntorno"></span>
         <h1 class="h3 mb-4">Registro nuevo usuario</h1>
         <form method="post" th:action="@{/registro}" th:object="${registroData}">
             <div class="mb-3">

@@ -1323,3 +1323,35 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
         bottom: 6rem;
     }
 }
+
+/* ---------- Etiqueta con el perfil y la base de datos (fuera de producción) ---------- */
+
+.etiqueta-entorno {
+    align-self: center;
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--bs-warning-text-emphasis);
+    background-color: var(--bs-warning-bg-subtle);
+    border: 1px solid var(--bs-warning-border-subtle);
+    cursor: help;
+}
+
+/* En escritorio, bajo el logo de la columna del menú */
+@media (min-width: 992px) {
+    .menu-lateral .etiqueta-entorno {
+        align-self: flex-start;
+        max-width: 100%;
+        margin: -1rem 0 0 calc(.5rem + 30px + .625rem);
+    }
+}
+
+/* En el login y el registro, bajo el logo de la tarjeta */
+.tarjeta-acceso .etiqueta-entorno {
+    display: inline-block;
+    max-width: 100%;
+    margin: -1rem 0 1.5rem;
+}

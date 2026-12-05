@@ -13,6 +13,7 @@
 <main class="pagina-acceso">
     <div class="tarjeta-acceso">
         <a class="menu-logo mb-4" th:href="@{/about}">ToDoList</a>
+        <span th:replace="fragments :: etiquetaEntorno"></span>
         <h1 class="h3 mb-4">Login</h1>
 
         <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
