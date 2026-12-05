@@ -177,6 +177,34 @@ public class CategoriaWebTest {
     }
 
     @Test
+    public void listadoTareasTieneChipsParaFiltrarPorCategoriaYDestacadas() throws Exception {
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        String base = "/usuarios/" + usuarioId + "/tareas";
+
+        // Sin filtros: chip "Todas" marcado, un chip por categoría y el de solo destacadas
+        this.mockMvc.perform(get(base))
+                .andExpect(content().string(allOf(
+                        containsString("aria-current=\"true\" href=\"" + base + "\">Todas</a>"),
+                        containsString("href=\"" + base + "?categoria=" + categoriaId + "\""),
+                        containsString("Trámites</a>"),
+                        containsString("href=\"" + base + "?destacadas=true\""))));
+
+        // Con una categoría elegida: su chip está marcado y el de destacadas la conserva
+        this.mockMvc.perform(get(base).param("categoria", categoriaId.toString()))
+                .andExpect(content().string(allOf(
+                        containsString("aria-current=\"true\" href=\"" + base + "?categoria=" + categoriaId + "\""),
+                        containsString("href=\"" + base + "?categoria=" + categoriaId + "&amp;destacadas=true\""))));
+
+        // Con solo destacadas activo: el chip lo quita y los de categoría lo conservan
+        this.mockMvc.perform(get(base).param("destacadas", "true"))
+                .andExpect(content().string(allOf(
+                        containsString("aria-current=\"true\" href=\"" + base + "\">"),
+                        containsString("href=\"" + base + "?categoria=" + categoriaId + "&amp;destacadas=true\""))));
+    }
+
+    @Test
     public void nuevaTareaConCategoriaLaAsigna() throws Exception {
         Long usuarioId = addUsuarioBD("user@ua");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
