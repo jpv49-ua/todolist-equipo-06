@@ -105,6 +105,42 @@ Dentro de la red, la app llega a la base de datos por el nombre del contenedor (
 
 El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son `DROP`. En una base de datos vacía esas órdenes dan error, pero `psql` sigue con el resto y el volcado se carga bien.
 
+#### Cambiar la base de datos en caliente
+
+Con los dos contenedores del apartado B en marcha se puede cambiar la base de datos sin parar la app ni la base de datos. Los scripts se lanzan con `docker exec` desde la máquina donde corren los contenedores, así que no hace falta publicar el puerto 5432:
+
+```
+# Consola interactiva
+$ docker exec -it postgres-prod psql -U mads mads
+
+# Ejecutar un script
+$ docker exec -i postgres-prod psql -U mads mads -1 -v ON_ERROR_STOP=1 -f - < sql/fichero.sql
+```
+
+- `-f -` lee el script de la entrada estándar. Hace falta para que `-1` tenga efecto, porque `-1` solo se aplica a los scripts pasados con `-f` o `-c`.
+- `-1` ejecuta todo el script en una sola transacción: la app sigue viendo los datos viejos hasta que termina y después pasa a los nuevos de golpe.
+- `-v ON_ERROR_STOP=1` para en el primer error y, junto con `-1`, deshace todo: la base de datos queda como estaba.
+
+Si la app sigue funcionando sin reiniciarla depende del cambio:
+
+| Cambio | ¿La app sigue funcionando? |
+|---|---|
+| Datos (`INSERT`, `UPDATE`, `DELETE`) | Sí. Cada petición abre una sesión nueva (`open-in-view=false`), así que la siguiente petición ya ve los datos nuevos. |
+| Añadir una tabla, o una columna que admite nulos o tiene valor por defecto | Sí. La app no usa lo nuevo hasta que se despliegue código que lo necesite. |
+| Borrar o renombrar una tabla o columna que usa una entidad, o cambiar su tipo | No del todo. La app no se cae, porque `ddl-auto=validate` solo comprueba el esquema al arrancar, pero fallan las peticiones que tocan esas tablas hasta desplegar la versión nueva. |
+| Cargar un backup | Sí, en una sola transacción y con el esquema de la versión que está corriendo (ver abajo). |
+
+**Cargar un backup en caliente.** Los backups de `sql/` son de la versión 1.3.0 (no tienen la tabla `categorias` ni la columna `tareas.categoria_id`) y la app es la 1.4.0. Cargarlo tal cual no funciona: sus `DROP` fallan porque `categorias` depende de `usuarios` y `equipos`, y aunque se cargara, a `tareas` le faltaría `categoria_id`. Hay que borrar antes `categorias` y aplicar después la migración, todo en la misma transacción:
+
+```
+$ { echo 'DROP TABLE IF EXISTS public.categorias CASCADE;'; cat sql/backup03122026.sql sql/schema-1.3.0-1.4.0.sql; } \
+    | docker exec -i postgres-prod psql -U mads mads -1 -v ON_ERROR_STOP=1 -f -
+```
+
+Mientras se carga, las peticiones de la app que usan esas tablas esperan a que termine la transacción (un par de segundos) en lugar de dar error. Las categorías se pierden, porque el backup no las tiene. Este comando es para una base de datos que ya tiene las tablas; para una vacía, seguid los pasos del apartado B.
+
+Conviene ensayarlo antes en local: levantar los contenedores del apartado B, abrir la app en el navegador, lanzar el script y comprobar que la app sigue respondiendo y muestra los datos nuevos.
+
 #### Comprobación
 
 - Abre [http://localhost:8080/login](http://localhost:8080/login) y entra con un usuario del backup, o regístrate.
