@@ -42,6 +42,33 @@ $ cd todolist-equipo-06
 
 ## Puesta en marcha
 
+### Arranque rápido
+
+El script `arrancar.sh` arranca la aplicación con cada perfil y prepara antes lo que haga falta: contenedores, red, esquema de la base de datos y datos de prueba.
+
+```
+$ ./arrancar.sh dev                          # H2 en memoria con los datos de prueba
+$ ./arrancar.sh postgres [--datos] [--reset] # app en local + PostgreSQL en el contenedor postgres-develop
+$ ./arrancar.sh prod [--datos] [--reset]     # app y PostgreSQL en contenedores en la red network-equipo (perfil postgres-prod)
+$ ./arrancar.sh parar                        # para la app de prod y los contenedores de PostgreSQL
+```
+
+| Comando | Qué hace |
+|---|---|
+| `dev` | `./mvnw spring-boot:run`. H2 empieza vacío en cada arranque y `InitDbService` carga los datos de prueba. |
+| `postgres` | Crea el contenedor `postgres-develop` si no existe, o lo arranca si está parado. Espera a PostgreSQL y arranca la app en local con el perfil `postgres`. |
+| `prod` | Crea la red `network-equipo` y el contenedor `postgres-prod` si faltan, compila, construye la imagen `mads-todolist` y lanza la app en el contenedor `todolist-app` con el perfil `postgres-prod`. Si ya había uno, lo sustituye. |
+| `parar` | Quita el contenedor de la app de prod y para los de PostgreSQL. No borra datos. La app de `dev` o `postgres` se para con Ctrl+C. |
+
+En `postgres` y `prod`, si la base de datos está vacía se carga su esquema con `sql/cargar-bd.sh`. Si ya tiene tablas, se usa tal como está.
+
+- `--datos`: si la base de datos está vacía, carga también los [datos de prueba](#datos-de-prueba).
+- `--reset`: borra la base de datos y la vuelve a cargar, así que se pierden los datos. En `prod` pide confirmación; `--si` se la salta.
+
+La app queda en [http://localhost:8080](http://localhost:8080/login). Los nombres de contenedores, red, imagen y puertos se pueden cambiar con variables de entorno (`CONTENEDOR_DEV`, `PUERTO_DB`, `CONTENEDOR_PROD`, `RED`, `IMAGEN`, `CONTENEDOR_APP`, `PUERTO_APP`). Por ejemplo: `PUERTO_APP=8081 ./arrancar.sh dev`.
+
+Los apartados siguientes explican cómo hacer lo mismo a mano.
+
 ### Con Maven
 
 ```
@@ -78,6 +105,8 @@ Al activar uno de estos perfiles se sustituye el perfil `dev`, así que `InitDbS
 
 #### A) App en local y base de datos en un contenedor
 
+Lo automatiza `./arrancar.sh postgres` (ver [Arranque rápido](#arranque-rápido)).
+
 ```
 $ docker run -d --name postgres-develop -p 5432:5432 -e POSTGRES_USER=mads -e POSTGRES_PASSWORD=mads -e POSTGRES_DB=mads postgres:13
 
@@ -98,6 +127,8 @@ $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres-prod
 El orden de las migraciones está escrito en el propio script, en la lista `MIGRACIONES`, porque el orden alfabético pone `schema-1.2.0-1.3.0.sql` antes que `schema-1.2.0.sql`. **Al crear una migración nueva hay que añadirla al final de esa lista.**
 
 #### B) App y base de datos en contenedores en la misma red (como en producción)
+
+Lo automatiza `./arrancar.sh prod` (ver [Arranque rápido](#arranque-rápido)).
 
 ```
 $ docker network create network-equipo
