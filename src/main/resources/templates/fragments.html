@@ -206,6 +206,10 @@
     </button>
 </form>
 
+<!-- Etiqueta con la prioridad de una tarea: su descripción sobre su color -->
+<span th:fragment="insigniaPrioridad (prioridad)" class="badge"
+      th:style="'background-color: ' + ${prioridad.hex}" th:text="${prioridad.descripcion}"></span>
+
 <svg th:fragment="iconoBorrar" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
      viewBox="0 0 16 16" aria-hidden="true">
     <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>

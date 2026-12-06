@@ -7,6 +7,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
@@ -55,6 +56,11 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
+        model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
+        if (tareaData.getPrioridad() == null) {
+            tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
+        }
         return "formNuevaTarea";
     }
 
@@ -68,6 +74,9 @@ public class TareaController {
         TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
         if (tareaData.getCategoriaId() != null) {
             tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
+        }
+        if (tareaData.getPrioridad() != null) {
+            tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
         }
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
@@ -111,8 +120,10 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(tarea.getUsuarioId()));
+        model.addAttribute("prioridades", PrioridadTareaEnum.values());
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setCategoriaId(tarea.getCategoriaId());
+        tareaData.setPrioridad(tarea.getPrioridad());
         return "formEditarTarea";
     }
 
@@ -130,6 +141,9 @@ public class TareaController {
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo());
         tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
+        if (tareaData.getPrioridad() != null) {
+            tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
+        }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

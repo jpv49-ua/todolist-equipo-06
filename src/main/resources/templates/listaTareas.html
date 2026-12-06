@@ -60,6 +60,7 @@
         <tr>
             <th>Tarea</th>
             <th>Categoría</th>
+            <th>Prioridad</th>
             <th>Comentario</th>
             <th>Estado</th>
             <th><span class="visually-hidden">Acciones</span></th>
@@ -76,6 +77,9 @@
                         class="punto-color" th:style="'background-color: ' + ${tarea.categoriaColor.hex}"></span><span
                         th:text="${tarea.categoriaNombre}"></span></span>
                 <span class="text-body-secondary small" th:unless="${tarea.categoriaNombre != null}">Sin categoría</span>
+            </td>
+            <td class="celda-prioridad">
+                <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
             </td>
             <td class="celda-comentario small">
                 <!-- Sin comentario: solo se puede añadir -->

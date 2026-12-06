@@ -25,6 +25,13 @@
                         th:text="${categoria.nombre}"></option>
             </select>
         </div>
+        <div class="mb-3">
+            <label for="prioridad">Prioridad:</label>
+            <select class="form-select" id="prioridad" th:field="*{prioridad}">
+                <option th:each="prioridad : ${prioridades}" th:value="${prioridad}"
+                        th:text="${prioridad.descripcion}"></option>
+            </select>
+        </div>
         <button class="btn btn-outline-primary" type="submit">Modificar tarea</button>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
         </div>

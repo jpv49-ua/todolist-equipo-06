@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -545,5 +546,125 @@ public class TareaWebTest {
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/deshacer-borrado"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    //
+    // Prioridad de las tareas
+    //
+
+    @Test
+    public void listaTareasMuestraLaPrioridadConSuColor() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas en la BD, una de ellas con prioridad ALTA
+        // y la otra con la prioridad por defecto (MEDIA)
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaPrioridad(ids.get("tareaId"), PrioridadTareaEnum.ALTA);
+
+        // Ver el comentario en el primer test
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el listado tiene la columna Prioridad y cada tarea muestra la
+        // descripción de su prioridad en una etiqueta con su color.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        containsString("<th>Prioridad</th>"),
+                        containsString("style=\"background-color: " + PrioridadTareaEnum.ALTA.getHex() + "\">Alta</span>"),
+                        containsString("style=\"background-color: " + PrioridadTareaEnum.MEDIA.getHex() + "\">Media</span>")
+                )));
+    }
+
+    @Test
+    public void getNuevaTareaMuestraLasPrioridadesConMediaSeleccionada() throws Exception {
+        // GIVEN
+        // Un usuario en la BD
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // Ver el comentario en el primer test
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el formulario de nueva tarea tiene un selector con las tres
+        // prioridades y MEDIA sale seleccionada.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"prioridad\""),
+                        containsString("<option value=\"BAJA\">Baja</option>"),
+                        containsString("<option value=\"MEDIA\" selected=\"selected\">Media</option>"),
+                        containsString("<option value=\"ALTA\">Alta</option>")
+                )));
+    }
+
+    @Test
+    public void postNuevaTareaConPrioridadLaGuarda() throws Exception {
+        // GIVEN
+        // Un usuario en la BD
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // Ver el comentario en el primer test
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se crea una tarea con prioridad ALTA,
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar examen MADS")
+                        .param("prioridad", "ALTA"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea nueva queda guardada con esa prioridad.
+        TareaData nueva = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Estudiar examen MADS"))
+                .findFirst().orElseThrow();
+        assertThat(nueva.getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+    }
+
+    @Test
+    public void getEditarTareaMuestraLaPrioridadActualSeleccionada() throws Exception {
+        // GIVEN
+        // Un usuario con una tarea de prioridad BAJA
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaPrioridad(tareaId, PrioridadTareaEnum.BAJA);
+
+        // Ver el comentario en el primer test
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el formulario de edición tiene el selector de prioridad con BAJA seleccionada.
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andExpect(content().string(allOf(
+                        containsString("name=\"prioridad\""),
+                        containsString("<option value=\"BAJA\" selected=\"selected\">Baja</option>"),
+                        containsString("<option value=\"MEDIA\">Media</option>"),
+                        containsString("<option value=\"ALTA\">Alta</option>")
+                )));
+    }
+
+    @Test
+    public void editarTareaCambiaLaPrioridad() throws Exception {
+        // GIVEN
+        // Un usuario con una tarea con la prioridad por defecto (MEDIA)
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        // Ver el comentario en el primer test
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se edita la tarea eligiendo la prioridad ALTA,
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("prioridad", "ALTA"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN
+        // la tarea queda guardada con la nueva prioridad.
+        assertThat(tareaService.findById(tareaId).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
     }
 }
