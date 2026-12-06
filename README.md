@@ -235,15 +235,27 @@ El despliegue no cambia nada en local: los perfiles `dev`, `postgres` y `postgre
 ### 1. Base de datos en Supabase
 
 1. Crear un proyecto en [supabase.com](https://supabase.com):
-   - región *Central EU (Frankfurt)* y plan *Free*;
-   - guardar la contraseña de la base de datos.
-2. En **Connect → Session pooler** copiar el host (`aws-0-eu-central-1.pooler.supabase.com`) y el usuario (`postgres.<ref-del-proyecto>`). Hay que usar el *Session pooler*, porque la conexión directa solo funciona por IPv6 y Render usa IPv4.
-3. Con Docker arrancado, cargar el esquema y los datos de prueba:
+   - plan *Free*, sin conectar el repositorio de GitHub (no hace falta);
+   - región europea, mejor cerca de Frankfurt, que es donde va Render;
+   - desactivar *Enable Data API* y *Grant API access to new tables automatically*, y activar *Enable RLS on new tables automatically*: la app no usa la API de Supabase;
+   - guardar la contraseña de la base de datos. Conviene que sea **solo de letras y números**, porque `%`, `/`, `@`, `:`, `#` o `?` rompen la URL de conexión.
+2. En **Connect → Method: Session pooler → Type: URI** copiar la URI. Es de la forma `postgresql://postgres.<ref-del-proyecto>:[YOUR-PASSWORD]@<host-del-pooler>:5432/postgres`.
+   - El **usuario** es `postgres.<ref-del-proyecto>`.
+   - El **host del pooler** hay que copiarlo **tal cual**, porque depende de la región y del proyecto. Por ejemplo, `aws-0-eu-west-2.pooler.supabase.com` en Londres, o `aws-0-eu-central-1.pooler.supabase.com` / `aws-1-eu-central-1.pooler.supabase.com` en Frankfurt.
+   - Hay que usar el *Session pooler*, porque la conexión directa solo funciona por IPv6 y Render usa IPv4.
+3. Con Docker arrancado, cargar el esquema y los datos de prueba, cambiando `[YOUR-PASSWORD]` por la contraseña (sin corchetes) y añadiendo `?sslmode=require`:
 
    ```bash
-   BD_URL='postgresql://postgres.<ref>:<contraseña>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require' \
+   BD_URL='postgresql://postgres.<ref-del-proyecto>:<contraseña>@<host-del-pooler>:5432/postgres?sslmode=require' \
      sql/cargar-bd-remota.sh --datos
    ```
+
+   Ejecutarlo en una terminal propia: la contraseña va en el comando.
+
+   Errores frecuentes:
+   - `tenant/user ... not found`: el host no es el del proyecto (otra región). Copiarlo de nuevo de *Connect*.
+   - `password authentication failed`: la contraseña no es la actual. Tras cambiarla en *Project Settings → Database → Reset database password*, el pooler tarda uno o dos minutos en aceptarla.
+   - `invalid percent-encoded token`: la contraseña tiene `%`. Cambiarla por una solo de letras y números.
 
    - El script ejecuta `psql` en un contenedor temporal, así que no hace falta tenerlo instalado.
    - Quita al vuelo los `ALTER ... OWNER TO mads` de las migraciones, porque en Supabase no existe ese rol.
@@ -256,7 +268,7 @@ El despliegue no cambia nada en local: los perfiles `dev`, `postgres` y `postgre
    - **Branch**: `develop`
    - **Runtime**: Docker
    - **Dockerfile Path**: `./Dockerfile.render`
-   - **Region**: Frankfurt
+   - **Region**: Frankfurt (Render no tiene Londres; es la más cercana a las regiones europeas de Supabase)
    - **Instance Type**: Free
 2. Variables de entorno (*Environment*):
 
@@ -264,7 +276,7 @@ El despliegue no cambia nada en local: los perfiles `dev`, `postgres` y `postgre
    |---|---|
    | `SPRING_PROFILES_ACTIVE` | `postgres-prod` |
    | `PORT` | `8080` |
-   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require` |
+   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<host-del-pooler>:5432/postgres?sslmode=require` (la URI de Supabase con `jdbc:` delante y sin usuario ni contraseña) |
    | `SPRING_DATASOURCE_USERNAME` | `postgres.<ref-del-proyecto>` |
    | `SPRING_DATASOURCE_PASSWORD` | la contraseña de Supabase |
    | `LOGGING_LEVEL_ORG_HIBERNATE_SQL` | `info` |
