@@ -26,6 +26,7 @@ Versión actual: **1.5.0-SNAPSHOT**
 - Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
 - Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Cada categoría tiene un color, que se elige al crearla en un desplegable que se abre hacia abajo con las muestras de una paleta predefinida, una debajo de otra (por defecto, gris); el botón del desplegable muestra el color elegido. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría*, que muestra la categoría con su color, y un desplegable (*Todas las categorías* o una de ellas) que filtra en cuanto se elige y muestra el color de la categoría elegida; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo desplegable. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
 - Tareas destacadas: junto al título de cada tarea hay una estrella, como en Gmail, que al pulsarla marca la tarea como destacada (estrella amarilla y rellena) o le quita la marca. Está en el listado de tareas personales y en el detalle del equipo, tanto en las tareas de cada miembro como en las sin asignar. En las tareas de equipo la estrella es de la tarea, así que todos los miembros la ven igual. Los dos listados tienen un chip *Solo destacadas*, que se combina con el desplegable de categoría, y al pulsar una estrella se vuelve al listado con los mismos filtros.
+- Prioridad de las tareas: cada tarea tiene una prioridad (*Baja*, *Media* o *Alta*), que se elige en un desplegable al crearla y al editarla, tanto si es personal como de equipo. Una tarea nueva sale con *Media*, y las que ya existían también la tienen. El listado de tareas personales tiene una columna *Prioridad*, entre *Categoría* y *Comentario*, que la muestra en una etiqueta con su color (verde, naranja o rojo); el detalle del equipo muestra la misma etiqueta junto a cada tarea, tanto en las de cada miembro como en las sin asignar.
 - Modo claro y oscuro: el botón con la luna / el sol del menú (al pie de la columna, encima del usuario; en móvil, en la barra superior) cambia toda la aplicación entre modo claro y oscuro. En login y registro, que no tienen barra, el botón está en la esquina superior derecha. La elección se guarda en el navegador (`localStorage`), así que se mantiene al cambiar de página, al recargar y al volver a entrar; si nunca se ha elegido, se usa el modo del sistema operativo.
 
 ## Requisitos
@@ -376,7 +377,7 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-El esquema 1.5.0 añade `usuarios.github_login`. Para aplicarlo a una base de datos que ya tiene datos, sin borrarlos:
+El esquema 1.5.0 añade `usuarios.github_login` y `tareas.prioridad`. Para aplicarlo a una base de datos que ya tiene datos, sin borrarlos:
 
 ```bash
 # Supabase
@@ -386,7 +387,7 @@ docker exec -i postgres-develop psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
 docker exec -i postgres-prod psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
 ```
 
-Hay que aplicarlo **antes** de desplegar la versión 1.5.0: con `ddl-auto=validate`, la app no arranca si falta la columna.
+Hay que aplicarlo **antes** de desplegar la versión 1.5.0: con `ddl-auto=validate`, la app no arranca si falta alguna de las columnas.
 
 ## Tests
 
@@ -439,7 +440,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 | Paquete | Responsabilidad |
 |---|---|
-| `model` | Entidades JPA `Usuario`, `Tarea`, `Equipo` y `Categoria`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` pertenece a un usuario (tarea personal) o a un equipo (con un responsable opcional), y tiene además un `comentario` opcional un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`) y el booleano `destacada` (por defecto `false`); `Usuario` y `Equipo`, una relación muchos a muchos. Una `Categoria` pertenece a un usuario o a un equipo, y cada `Tarea` puede tener una categoría. `Usuario` incluye los atributos `admin` y `bloqueado`. |
+| `model` | Entidades JPA `Usuario`, `Tarea`, `Equipo` y `Categoria`. `Usuario` y `Tarea` tienen una relación uno a muchos; `Tarea` pertenece a un usuario (tarea personal) o a un equipo (con un responsable opcional), y tiene además un `comentario` opcional un `estado` (enum `EstadoTareaEnum`: `TODO`, `IN_PROGRESS`, `DONE`) el booleano `destacada` (por defecto `false`) y una `prioridad` (enum `PrioridadTareaEnum`: `BAJA`, `MEDIA`, `ALTA`; por defecto `MEDIA`); `Usuario` y `Equipo`, una relación muchos a muchos. Una `Categoria` pertenece a un usuario o a un equipo, y cada `Tarea` puede tener una categoría. `Usuario` incluye los atributos `admin` y `bloqueado`. |
 | `repository` | Interfaces Spring Data (`UsuarioRepository`, `TareaRepository`, `EquipoRepository`, `CategoriaRepository`). |
 | `service` | Lógica de negocio y transacciones (`UsuarioService`, `TareaService`, `EquipoService`, `CategoriaService`). Devuelve DTOs, no entidades. Los errores se señalan con una excepción por servicio (`UsuarioServiceException`, `TareaServiceException`, `EquipoServiceException`, `CategoriaServiceException`). `InitDbService` carga los datos iniciales en el perfil `dev`. |
 | `dto` | Objetos de transferencia (`UsuarioData`, `TareaData`, `EquipoData`, `CategoriaData`) y de formularios (`LoginData`, `RegistroData`, `PerfilData`, `PasswordData`). `ColumnaReparto` es una columna del tablero de reparto y `AvatarMiembro` calcula las iniciales, el nombre corto y el color del avatar de cada miembro. La conversión entre entidades y DTOs se hace con ModelMapper (`config/ModelMapperConfig`). |
@@ -468,6 +469,15 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 - `TareaService.cambiaDestacada(idTarea, destacada)` recibe el valor nuevo en lugar de alternarlo, así que repetir la petición no deshace el cambio.
 - `allTareasUsuario(idUsuario, idCategoria, soloDestacadas)` y `allTareasEquipo(idEquipo, idCategoria, soloDestacadas)` reutilizan el filtro por categoría y, si `soloDestacadas` es `true`, se quedan solo con las destacadas.
+
+### Prioridad de las tareas
+
+`Tarea` tiene el atributo `prioridad` (enum `PrioridadTareaEnum`, guardado como texto; columna `prioridad varchar(255) not null default 'MEDIA'`). Como en `destacada`, el `default` permite que `ddl-auto=update` añada la columna a una tabla que ya tiene filas, que quedan con `MEDIA`. Igual que `ColorCategoriaEnum`, cada valor tiene su descripción y su código hexadecimal, con contraste suficiente para escribir encima en blanco: `BAJA` (verde, `#1e7e34`), `MEDIA` (naranja, `#c35400`) y `ALTA` (rojo, `#c82333`).
+
+- `TareaService.asignaPrioridad(idTarea, prioridad)` lanza `TareaServiceException` si la tarea no existe o si la prioridad es `null`: toda tarea tiene prioridad.
+- `TareaService.restauraTarea` conserva la prioridad al deshacer el borrado de una tarea.
+- Al crear y al editar una tarea (personal o de equipo), los controladores llaman a `asignaPrioridad` si el formulario trae una prioridad. Los formularios reciben `prioridades` en el modelo; al crear, sale seleccionada `MEDIA`, y al editar, la actual.
+- La etiqueta es el fragmento `insigniaPrioridad (prioridad)` de `fragments.html`, que usan el listado de tareas personales y el detalle del equipo.
 
 ### Reparto de tareas del equipo
 
