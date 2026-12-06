@@ -504,4 +504,23 @@ public class TareaEquipoWebTest {
                         containsString("En progreso"),
                         containsString("Hecha"))));
     }
+
+    @Test
+    public void detalleEquipoMuestraSelectorDeEstadoEnTareasSinAsignar() throws Exception {
+
+        // Una tarea sin asignar y en progreso, sin ninguna tarea asignada a un miembro
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // El selector de la tarea sin asignar envía el cambio al endpoint de la tarea
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Sacar la basura"),
+                        containsString("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"))));
+    }
 }
