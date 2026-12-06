@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.PrioridadTareaEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -443,5 +444,72 @@ public class TareaServiceTest {
 
         // WHEN, THEN se recupera sin categoría
         assertThat(tareaService.restauraTarea(copia).getCategoriaId()).isNull();
+    }
+
+    //
+    // Prioridad de las tareas
+    //
+
+    @Test
+    public void laTareaRecuperadaDelServicioTienePrioridadMedia() {
+        // GIVEN
+        // Una tarea nueva en la BD,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN
+        // la recuperamos con el servicio,
+        TareaData tarea = tareaService.findById(tareaId);
+
+        // THEN
+        // el DTO incluye la prioridad por defecto.
+        assertThat(tarea.getPrioridad()).isEqualTo(PrioridadTareaEnum.MEDIA);
+    }
+
+    @Test
+    public void asignaPrioridadCambiaLaPrioridadDeLaTarea() {
+        // GIVEN
+        // Una tarea en la BD con la prioridad por defecto,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN
+        // se le asigna la prioridad ALTA,
+        TareaData tareaModificada = tareaService.asignaPrioridad(tareaId, PrioridadTareaEnum.ALTA);
+
+        // THEN
+        // el DTO devuelto y la tarea guardada tienen la nueva prioridad.
+        assertThat(tareaModificada.getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+        assertThat(tareaService.findById(tareaId).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+    }
+
+    @Test
+    public void asignaPrioridadATareaInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaService.asignaPrioridad(999999L, PrioridadTareaEnum.ALTA))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void asignaPrioridadNulaLanzaExcepcion() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        assertThatThrownBy(() -> tareaService.asignaPrioridad(tareaId, null))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void restauraTareaConservaLaPrioridad() {
+        // GIVEN
+        // Una tarea con prioridad ALTA que se ha borrado,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.asignaPrioridad(tareaId, PrioridadTareaEnum.ALTA);
+        TareaData copia = tareaService.borraTarea(tareaId);
+
+        // WHEN
+        // se restaura la copia,
+        TareaData recuperada = tareaService.restauraTarea(copia);
+
+        // THEN
+        // la tarea recuperada mantiene la prioridad ALTA.
+        assertThat(recuperada.getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+        assertThat(tareaService.findById(recuperada.getId()).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
     }
 }

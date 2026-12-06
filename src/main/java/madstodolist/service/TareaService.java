@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.model.Tarea;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
@@ -169,7 +170,7 @@ public class TareaService {
     }
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
-    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado y destacada.
+    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado, destacada y prioridad.
     // Si su categoría ya no existe, vuelve sin categoría; si era de un equipo y el responsable
     // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
@@ -201,6 +202,9 @@ public class TareaService {
             tarea.setEstado(copia.getEstado());
         }
         tarea.setDestacada(copia.isDestacada());
+        if (copia.getPrioridad() != null) {
+            tarea.setPrioridad(copia.getPrioridad());
+        }
         if (copia.getCategoriaId() != null) {
             categoriaRepository.findById(copia.getCategoriaId()).ifPresent(tarea::setCategoria);
         }
@@ -366,6 +370,22 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         tarea.setDestacada(destacada);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Cambia la prioridad de la tarea. Toda tarea tiene prioridad, así que no puede ser null.
+    @Transactional
+    public TareaData asignaPrioridad(Long idTarea, PrioridadTareaEnum prioridad) {
+        logger.debug("Asignando la prioridad " + prioridad + " a la tarea " + idTarea);
+        if (prioridad == null) {
+            throw new TareaServiceException("La prioridad de la tarea no puede ser nula");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setPrioridad(prioridad);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
