@@ -507,6 +507,7 @@ public class EquipoController {
                                           RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
+        comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
         añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
