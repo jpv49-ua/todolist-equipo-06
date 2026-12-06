@@ -123,6 +123,7 @@ public class EquipoController {
     public String detalleEquipo(@PathVariable(value="id") Long idEquipo,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
@@ -150,12 +151,14 @@ public class EquipoController {
 
         // Las tareas del equipo solo las ven sus miembros
         if (esMiembro) {
-            // Filtradas por categoría, si se ha elegido una, y solo las destacadas si se pide
-            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas);
+            // Filtradas por categoría, si se ha elegido una, solo las destacadas si se pide
+            // y sin las completadas salvo que se pida verlas
+            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas);
             model.addAttribute("tareas", tareas);
             model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
             model.addAttribute("categoriaSeleccionada", idCategoria);
             model.addAttribute("soloDestacadas", soloDestacadas);
+            model.addAttribute("verCompletadas", verCompletadas);
 
             // Agrupadas por responsable, dejando fuera las que no tienen
             model.addAttribute("tareasPorMiembro", tareas.stream()
@@ -420,6 +423,7 @@ public class EquipoController {
                                              @RequestParam boolean destacada,
                                              @RequestParam(value="categoria", required=false) Long idCategoria,
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                             @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -432,22 +436,27 @@ public class EquipoController {
         if (soloDestacadas) {
             redirect.addAttribute("destacadas", true);
         }
+        if (verCompletadas) {
+            redirect.addAttribute("completadas", true);
+        }
         return "redirect:/equipos/" + idEquipo;
     }
 
     // Tablero de reparto: una columna por miembro (primero el usuario logeado) más «Sin asignar»,
     // para reasignar las tareas del equipo arrastrándolas o con el menú «Mover a…».
     // Con conTareas=true solo se muestran las columnas de los miembros que tienen alguna tarea.
+    // Las tareas completadas no salen salvo con completadas=true.
     @GetMapping("/equipos/{id}/reparto")
     public String repartoEquipo(@PathVariable(value="id") Long idEquipo,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="conTareas", defaultValue="false") boolean conTareas,
+                                @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
-        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas);
+        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas);
         Map<Long, List<TareaData>> porMiembro = tareas.stream()
                 .filter(t -> t.getUsuarioId() != null)
                 .collect(Collectors.groupingBy(TareaData::getUsuarioId));
@@ -488,6 +497,7 @@ public class EquipoController {
         model.addAttribute("categoriaSeleccionada", idCategoria);
         model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("conTareas", conTareas);
+        model.addAttribute("verCompletadas", verCompletadas);
         return "repartoEquipo";
     }
 
@@ -501,6 +511,7 @@ public class EquipoController {
                                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                                 @RequestParam(value="conTareas", defaultValue="false") boolean conTareas,
+                                                @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                                 RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -535,6 +546,9 @@ public class EquipoController {
         }
         if (conTareas) {
             redirect.addAttribute("conTareas", true);
+        }
+        if (verCompletadas) {
+            redirect.addAttribute("completadas", true);
         }
         return "redirect:/equipos/" + idEquipo + "/reparto";
     }

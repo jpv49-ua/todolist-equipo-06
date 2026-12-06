@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.AvatarMiembro;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -245,5 +246,35 @@ public class RepartoEquipoWebTest {
                         containsString("«Actualizar el README» asignada a Lucía Martín"),
                         containsString("Deshacer"),
                         containsString("name=\"usuarioId\" value=\"" + e.luisId + "\""))));
+    }
+
+    @Test
+    public void elRepartoOcultaLasCompletadasSalvoQueSePidanVer() throws Exception {
+        Escenario e = new Escenario();
+        tareaService.cambiaEstadoTarea(e.tareaLuis, EstadoTareaEnum.DONE);
+
+        this.mockMvc.perform(get("/equipos/" + e.equipoId + "/reparto"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("Actualizar el README")),
+                        containsString("Revisar la PR"),
+                        containsString("Mostrar completadas"))));
+
+        this.mockMvc.perform(get("/equipos/" + e.equipoId + "/reparto").param("completadas", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Actualizar el README"),
+                        containsString("Revisar la PR"),
+                        containsString("name=\"completadas\" value=\"true\""))));
+    }
+
+    @Test
+    public void cambiarElResponsableConservaElFiltroDeCompletadas() throws Exception {
+        Escenario e = new Escenario();
+
+        this.mockMvc.perform(post("/equipos/" + e.equipoId + "/tareas/" + e.tareaSinAsignar + "/responsable")
+                        .param("usuarioId", e.luisId.toString())
+                        .param("completadas", "true"))
+                .andExpect(redirectedUrl("/equipos/" + e.equipoId + "/reparto?completadas=true"));
     }
 }

@@ -2,6 +2,7 @@ package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -322,5 +323,40 @@ public class TareaEquipoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("Cortar la cebolla"),
                         not(containsString("Limpiar los platos")))));
+    }
+
+    @Test
+    public void detalleEquipoOcultaLasCompletadasSalvoQueSePidanVer() throws Exception {
+
+        // Un equipo con una tarea hecha y otra pendiente
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long cebolla = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos");
+        tareaService.cambiaEstadoTarea(cebolla, EstadoTareaEnum.DONE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // Por defecto solo la pendiente, y la casilla para ver las completadas
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("Cortar la cebolla")),
+                        containsString("Limpiar los platos"),
+                        containsString("Mostrar completadas"))));
+
+        // Marcando la casilla, las dos
+        this.mockMvc.perform(get("/equipos/" + equipoId).param("completadas", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Cortar la cebolla"),
+                        containsString("Limpiar los platos"))));
+
+        // Destacar conserva el filtro al volver
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + cebolla + "/destacada")
+                        .param("destacada", "true")
+                        .param("completadas", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?completadas=true"));
     }
 }

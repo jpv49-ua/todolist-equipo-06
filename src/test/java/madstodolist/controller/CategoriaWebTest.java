@@ -177,33 +177,34 @@ public class CategoriaWebTest {
     }
 
     @Test
-    public void listadoTareasFiltraPorCategoriaConUnDesplegableYDestacadasConUnChip() throws Exception {
+    public void listadoTareasFiltraPorCategoriaConUnDesplegableYCasillasDeDestacadasYCompletadas() throws Exception {
         Long usuarioId = addUsuarioBD("user@ua");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites").getId();
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
         String base = "/usuarios/" + usuarioId + "/tareas";
 
-        // Sin filtros: desplegable con "Todas las categorías" y una opción por categoría
-        // (no hay un botón por categoría) y el chip de solo destacadas
+        // Sin filtros: un único formulario con el desplegable ("Todas las categorías" y una opción
+        // por categoría, sin un botón por categoría) y las casillas de destacadas y completadas desmarcadas
         String html = this.mockMvc.perform(get(base)).andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<form class=\"chips\" method=\"get\"[^>]*action=\"" + base + "\"");
         assertThat(html).containsPattern("<select[^>]*name=\"categoria\"");
         assertThat(html).contains("<option value=\"\">Todas las categorías</option>");
         assertThat(html).contains("<option value=\"" + categoriaId + "\">Trámites</option>");
         assertThat(html).doesNotContain("href=\"" + base + "?categoria=");
-        assertThat(html).contains("href=\"" + base + "?destacadas=true\"");
-        assertThat(html).doesNotContainPattern("<input[^>]*name=\"destacadas\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"checkbox\"[^>]*name=\"destacadas\"[^>]*value=\"true\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"checkbox\"[^>]*name=\"completadas\"[^>]*value=\"true\"");
+        assertThat(html).doesNotContain("checked=\"checked\"");
 
-        // Con una categoría elegida: aparece seleccionada y el chip de destacadas la conserva
+        // Con una categoría elegida: aparece seleccionada
         html = this.mockMvc.perform(get(base).param("categoria", categoriaId.toString()))
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains("<option value=\"" + categoriaId + "\" selected=\"selected\">Trámites</option>");
-        assertThat(html).contains("href=\"" + base + "?categoria=" + categoriaId + "&amp;destacadas=true\"");
 
-        // Con solo destacadas activo: el chip está marcado y lo quita, y el desplegable lo conserva al cambiar de categoría
-        html = this.mockMvc.perform(get(base).param("destacadas", "true"))
+        // Con solo destacadas y completadas activos: las dos casillas están marcadas
+        html = this.mockMvc.perform(get(base).param("destacadas", "true").param("completadas", "true"))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(html).contains("aria-current=\"true\" href=\"" + base + "\">");
-        assertThat(html).containsPattern("<input[^>]*type=\"hidden\"[^>]*name=\"destacadas\"[^>]*value=\"true\"");
+        assertThat(html).containsPattern("name=\"destacadas\"[^>]*checked=\"checked\"");
+        assertThat(html).containsPattern("name=\"completadas\"[^>]*checked=\"checked\"");
     }
 
     @Test

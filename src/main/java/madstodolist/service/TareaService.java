@@ -283,6 +283,29 @@ public class TareaService {
         return filtraDestacadas(allTareasUsuario(idUsuario, idCategoria), soloDestacadas);
     }
 
+    // Como la anterior, y además sin las tareas completadas (estado DONE)
+    // salvo que verCompletadas sea true.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasEquipo(Long idEquipo, Long idCategoria, boolean soloDestacadas,
+                                           boolean verCompletadas) {
+        return filtraCompletadas(allTareasEquipo(idEquipo, idCategoria, soloDestacadas), verCompletadas);
+    }
+
+    // Como la anterior, y además sin las tareas completadas (estado DONE)
+    // salvo que verCompletadas sea true.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuario(Long idUsuario, Long idCategoria, boolean soloDestacadas,
+                                            boolean verCompletadas) {
+        return filtraCompletadas(allTareasUsuario(idUsuario, idCategoria, soloDestacadas), verCompletadas);
+    }
+
+    private List<TareaData> filtraCompletadas(List<TareaData> tareas, boolean verCompletadas) {
+        if (verCompletadas) {
+            return tareas;
+        }
+        return tareas.stream().filter(t -> t.getEstado() != EstadoTareaEnum.DONE).collect(Collectors.toList());
+    }
+
     private List<TareaData> filtraDestacadas(List<TareaData> tareas, boolean soloDestacadas) {
         if (!soloDestacadas) {
             return tareas;

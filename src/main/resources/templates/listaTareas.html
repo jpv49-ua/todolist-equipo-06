@@ -22,10 +22,10 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 
-    <!-- Filtros: desplegable de categoría y chip de solo destacadas, que se combinan entre sí -->
-    <nav class="chips" aria-label="Filtrar tareas">
-        <!-- Categoría: desplegable que filtra al cambiar; conserva el filtro de solo destacadas -->
-        <form class="filtro-categoria" method="get" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+    <!-- Filtros: categoría, solo destacadas y mostrar completadas. Se combinan entre sí:
+         al cambiar cualquiera se envía el formulario con los tres. -->
+    <form class="chips" method="get" aria-label="Filtrar tareas" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+        <div class="filtro-categoria">
             <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
                   th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
             <label class="visually-hidden" for="filtroCategoria">Categoría</label>
@@ -35,18 +35,21 @@
                 <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
                         th:selected="${categoria.id == categoriaSeleccionada}"></option>
             </select>
-            <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
-            <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
-        </form>
-        <a class="chip icono-estrella" th:aria-current="${soloDestacadas} ? 'true'" th:href="${soloDestacadas}
-                    ? (${categoriaSeleccionada != null} ? @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoriaSeleccionada})}
-                                                        : @{/usuarios/{id}/tareas(id=${usuario.id})})
-                    : (${categoriaSeleccionada != null} ? @{/usuarios/{id}/tareas(id=${usuario.id},categoria=${categoriaSeleccionada},destacadas=true)}
-                                                        : @{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)})">Solo destacadas</a>
+        </div>
+        <!-- Casillas con forma de chip: al marcarlas o desmarcarlas se envía el formulario -->
+        <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
+               onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
+        <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
+        <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
+        <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
+               onchange="this.form.submit()" th:checked="${verCompletadas}"/>
+        <label class="chip" for="filtroCompletadas">Mostrar completadas</label>
+        <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
         <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
-    </nav>
+    </form>
 
-    <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas)}">No hay tareas que mostrar.</p>
+    <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas)}"
+       th:text="${verCompletadas} ? 'No hay tareas que mostrar.' : 'No hay tareas pendientes.'">No hay tareas que mostrar.</p>
 
     <table class="table tabla-tareas" th:unless="${#lists.isEmpty(tareas)}">
         <thead>
@@ -87,6 +90,10 @@
             <td class="celda-estado">
                 <form method="post" th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
                       class="estado-tarea" th:classappend="'estado-' + ${tarea.estado?.name()}">
+                    <!-- Para volver al listado con los mismos filtros -->
+                    <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
+                    <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
+                    <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
                     <select class="form-select form-select-sm" name="estado"
                             aria-label="Estado de la tarea" onchange="this.form.submit()">
                         <option th:each="estado : ${estados}"
