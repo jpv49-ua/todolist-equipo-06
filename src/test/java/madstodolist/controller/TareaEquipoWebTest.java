@@ -413,4 +413,23 @@ public class TareaEquipoWebTest {
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/deshacer-borrado"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    public void cambiarEstadoDeTareaEquipoLoGuardaYRedirigeAlEquipo() throws Exception {
+
+        // Una tarea asignada a Luis; quien la cambia es Ana, que no es la responsable
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long luisId = addUsuarioBD("luis.perez@gmail.com", "Luis Pérez");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, luisId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
+    }
 }
