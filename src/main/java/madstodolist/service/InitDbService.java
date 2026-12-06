@@ -43,7 +43,7 @@ public class InitDbService {
     @PostConstruct
     public void initDatabase() {
         // Usuarios
-        Usuario user = crearUsuario("user@ua", "Usuario Ejemplo", "123", "2001-03-15");
+        Usuario user = crearUsuario("user@ua", "Carlos Sánchez", "123", "2001-03-15");
         Usuario admin = crearUsuario("admin@ua", "Administrador", "admin", null);
         admin.setAdmin(true);
         usuarioRepository.save(admin);
@@ -98,6 +98,11 @@ public class InitDbService {
         crearTarea(luis, marketing, "Preparar la campaña de lanzamiento", IN_PROGRESS, null, false, null);
         crearTarea(marta, marketing, "Escribir la nota de prensa", TODO, null, false, null);
         crearTarea(null, marketing, "Diseñar los carteles", TODO, null, false, null);
+
+        // Tareas personales del administrador (no es miembro de ningún equipo)
+        crearTarea(admin, null, "Revisar los usuarios bloqueados", TODO, null, true, null);
+        crearTarea(admin, null, "Preparar la copia de seguridad", IN_PROGRESS, null, false, "Antes del viernes");
+        crearTarea(admin, null, "Actualizar la página Acerca de", DONE, null, false, null);
     }
 
     private Usuario crearUsuario(String email, String nombre, String password, String fechaNacimiento) {

@@ -40,13 +40,13 @@ public class InitDbServiceTest {
         assertThat(contar("SELECT COUNT(*) FROM equipos")).isEqualTo(3);
         assertThat(contar("SELECT COUNT(*) FROM equipo_usuario")).isEqualTo(8);
         assertThat(contar("SELECT COUNT(*) FROM categorias")).isEqualTo(6);
-        assertThat(contar("SELECT COUNT(*) FROM tareas")).isEqualTo(22);
+        assertThat(contar("SELECT COUNT(*) FROM tareas")).isEqualTo(25);
 
         // Tareas de equipo sin asignar (para la columna «Sin asignar» del reparto)
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NULL")).isEqualTo(4);
         // Tareas en los tres estados y destacadas
         assertThat(contar("SELECT COUNT(DISTINCT estado) FROM tareas")).isEqualTo(3);
-        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE destacada = TRUE")).isEqualTo(5);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE destacada = TRUE")).isEqualTo(6);
 
         // Usuarios con los que se entra en la aplicación
         Usuario user = usuarioRepository.findByEmail("user@ua").orElseThrow();
@@ -56,6 +56,9 @@ public class InitDbServiceTest {
         Usuario admin = usuarioRepository.findByEmail("admin@ua").orElseThrow();
         assertThat(admin.getPassword()).isEqualTo("admin");
         assertThat(admin.isAdmin()).isTrue();
+        // El administrador también tiene tareas personales
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE usuario_id = " + admin.getId() + " AND equipo_id IS NULL"))
+                .isEqualTo(3);
 
         assertThat(usuarioRepository.findByEmail("bloqueado@ua").orElseThrow().isBloqueado()).isTrue();
     }

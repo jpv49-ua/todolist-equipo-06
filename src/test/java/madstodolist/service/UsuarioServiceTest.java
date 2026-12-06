@@ -26,7 +26,7 @@ public class UsuarioServiceTest {
     Long addUsuarioBD() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("user@ua");
-        usuario.setNombre("Usuario Ejemplo");
+        usuario.setNombre("Carlos Sánchez");
         usuario.setPassword("123");
         UsuarioData nuevoUsuario = usuarioService.registrar(usuario);
         return nuevoUsuario.getId();
@@ -156,7 +156,7 @@ public class UsuarioServiceTest {
 
         assertThat(usuario.getId()).isEqualTo(usuarioId);
         assertThat(usuario.getEmail()).isEqualTo("user@ua");
-        assertThat(usuario.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(usuario.getNombre()).isEqualTo("Carlos Sánchez");
     }
 
     @Test
@@ -202,7 +202,7 @@ public class UsuarioServiceTest {
 
         assertThat(usuario.getId()).isEqualTo(usuarioId);
         assertThat(usuario.getEmail()).isEqualTo("user@ua");
-        assertThat(usuario.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(usuario.getNombre()).isEqualTo("Carlos Sánchez");
     }
 
     @Test
@@ -499,7 +499,7 @@ public class UsuarioServiceTest {
 
         UsuarioData usuario = usuarioService.findById(usuarioId);
         assertThat(usuario.getEmail()).isEqualTo("user@ua");
-        assertThat(usuario.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(usuario.getNombre()).isEqualTo("Carlos Sánchez");
         assertThat(usuario.isAdmin()).isFalse();
         assertThat(usuario.isBloqueado()).isFalse();
     }

@@ -205,8 +205,8 @@ La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria
 
 | Email | Contraseña | Nombre | Notas |
 |---|---|---|---|
-| `user@ua` | `123` | Usuario Ejemplo | Usuario principal: tiene tareas personales, categorías y destacadas, y es miembro de Proyecto Web y App Móvil |
-| `admin@ua` | `admin` | Administrador | Administrador |
+| `user@ua` | `123` | Carlos Sánchez | Usuario principal: tiene tareas personales, categorías y destacadas, y es miembro de Proyecto Web y App Móvil |
+| `admin@ua` | `admin` | Administrador | Administrador: tiene 3 tareas personales y no es miembro de ningún equipo |
 | `ana@ua` | `123` | Ana García | Miembro de Proyecto Web y App Móvil |
 | `luis@ua` | `123` | Luis Pérez | Miembro de Proyecto Web y Marketing |
 | `marta@ua` | `123` | Marta López | Miembro de App Móvil y Marketing |
@@ -215,7 +215,7 @@ La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria
 Además hay:
 
 - **3 equipos**: *Proyecto Web*, con las categorías Backend y Frontend; *App Móvil*, con la categoría Bugs; y *Marketing*, del que `user@ua` no es miembro.
-- **22 tareas**: personales y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con comentario, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
+- **25 tareas**: personales (también del administrador) y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con comentario, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
 - **Categorías personales de `user@ua`**: Personal, Trámites y Salud.
 
 Como ya existe un administrador, la casilla *Registrar como administrador* no aparece en `/registro`.

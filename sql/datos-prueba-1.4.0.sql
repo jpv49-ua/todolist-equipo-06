@@ -12,7 +12,7 @@
 
 -- Usuarios (contraseña 123, salvo admin@ua/admin)
 INSERT INTO public.usuarios (id, admin, bloqueado, email, fecha_nacimiento, nombre, password) VALUES
-    (1, false, false, 'user@ua',      '2001-03-15', 'Usuario Ejemplo', '123'),
+    (1, false, false, 'user@ua',      '2001-03-15', 'Carlos Sánchez',  '123'),
     (2, true,  false, 'admin@ua',     NULL,         'Administrador',   'admin'),
     (3, false, false, 'ana@ua',       '2002-07-22', 'Ana García',      '123'),
     (4, false, false, 'luis@ua',      '2000-11-05', 'Luis Pérez',      '123'),
@@ -69,7 +69,11 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_
     -- Equipo Marketing
     (20, 'Preparar la campaña de lanzamiento',      4,    3,    'IN_PROGRESS', NULL, false, NULL),
     (21, 'Escribir la nota de prensa',              5,    3,    'TODO',        NULL, false, NULL),
-    (22, 'Diseñar los carteles',                    NULL, 3,    'TODO',        NULL, false, NULL);
+    (22, 'Diseñar los carteles',                    NULL, 3,    'TODO',        NULL, false, NULL),
+    -- Personales del administrador (no es miembro de ningún equipo)
+    (23, 'Revisar los usuarios bloqueados',         2,    NULL, 'TODO',        NULL, true,  NULL),
+    (24, 'Preparar la copia de seguridad',          2,    NULL, 'IN_PROGRESS', NULL, false, 'Antes del viernes'),
+    (25, 'Actualizar la página Acerca de',          2,    NULL, 'DONE',        NULL, false, NULL);
 
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
 SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios));
