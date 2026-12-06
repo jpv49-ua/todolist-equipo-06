@@ -26,6 +26,10 @@ public class Usuario implements Serializable {
     private Date fechaNacimiento;
     private boolean admin = false;
     private boolean bloqueado = false;
+    // Usuario de GitHub con el que se entra con «Entrar con GitHub» (opcional y único).
+    // Los usuarios que se crean al entrar con GitHub o Google no tienen contraseña
+    @Column(name = "github_login", length = 39, unique = true)
+    private String githubLogin;
 
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de tareas para que se carguen
@@ -100,6 +104,14 @@ public class Usuario implements Serializable {
 
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
+    }
+
+    public String getGithubLogin() {
+        return githubLogin;
+    }
+
+    public void setGithubLogin(String githubLogin) {
+        this.githubLogin = githubLogin;
     }
 
     // Getters y setters de la relación

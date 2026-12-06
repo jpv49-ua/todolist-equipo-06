@@ -37,6 +37,11 @@
                     <th>Nombre</th>
                     <td th:text="${usuario.nombre}"></td>
                 </tr>
+                <tr th:if="${usuario.githubLogin != null}">
+                    <th>GitHub</th>
+                    <td><a th:href="|https://github.com/${usuario.githubLogin}|" th:text="|@${usuario.githubLogin}|"
+                           target="_blank" rel="noopener">@usuario</a></td>
+                </tr>
                 <tr>
                     <th>Fecha de nacimiento</th>
                     <td th:text="${usuario.fechaNacimiento != null} ? ${#dates.format(usuario.fechaNacimiento, 'dd/MM/yyyy')} : '-'"></td>
@@ -45,7 +50,11 @@
             </table>
 
             <a class="btn btn-outline-primary" th:href="@{/cuenta/editar}">Editar perfil</a>
-            <a class="btn btn-outline-primary" th:href="@{/cuenta/contrasena}">Cambiar contraseña</a>
+            <a class="btn btn-outline-primary" th:href="@{/cuenta/contrasena}"
+               th:text="${usuario.tienePassword} ? 'Cambiar contraseña' : 'Crear contraseña'">Cambiar contraseña</a>
+            <p class="form-text mt-2" th:unless="${usuario.tienePassword}">
+                Entras con GitHub o Google. Si creas una contraseña, también podrás entrar con tu correo.
+            </p>
         </div>
     </div>
 </div>

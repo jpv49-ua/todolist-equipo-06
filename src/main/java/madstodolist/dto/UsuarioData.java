@@ -13,6 +13,7 @@ public class UsuarioData {
     private Date fechaNacimiento;
     private boolean admin;
     private boolean bloqueado;
+    private String githubLogin;
 
     // Getters y setters
 
@@ -66,6 +67,20 @@ public class UsuarioData {
 
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
+    }
+
+    public String getGithubLogin() {
+        return githubLogin;
+    }
+
+    public void setGithubLogin(String githubLogin) {
+        this.githubLogin = githubLogin;
+    }
+
+    // Los usuarios creados al entrar con GitHub o Google no tienen contraseña
+    // hasta que crean una desde su cuenta
+    public boolean isTienePassword() {
+        return password != null;
     }
 
     // Sobreescribimos equals y hashCode para que dos usuarios sean iguales

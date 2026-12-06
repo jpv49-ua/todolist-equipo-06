@@ -6,9 +6,13 @@
 #
 # Uso: BD_URL='postgresql://usuario:contraseña@host:5432/postgres?sslmode=require' \
 #        sql/cargar-bd-remota.sh [--reset] [--datos] [--si]
-#   --reset  borra antes las tablas de la app (se pierden sus datos); pide confirmación
-#   --datos  carga al final los datos de prueba (datos-prueba-1.4.0.sql)
-#   --si     con --reset, no pide confirmación
+#      o sql/cargar-bd-remota.sh --migracion schema-1.4.0-1.5.0.sql
+#   --reset      borra antes las tablas de la app (se pierden sus datos); pide confirmación
+#   --datos      carga al final los datos de prueba (datos-prueba-1.4.0.sql, válidos
+#                también para el esquema 1.5.0)
+#   --si         con --reset, no pide confirmación
+#   --migracion  aplica solo esa migración a una base de datos ya cargada, sin borrar
+#                nada (p.ej. al sacar una versión nueva con cambios en el esquema)
 #
 # Necesita Docker: psql se ejecuta en un contenedor temporal, así no hace falta
 # tenerlo instalado. La contraseña va dentro de BD_URL y no se muestra.
@@ -32,6 +36,7 @@ MIGRACIONES=(
     schema-1.2.0.sql
     schema-1.2.0-1.3.0.sql
     schema-1.3.0-1.4.0.sql
+    schema-1.4.0-1.5.0.sql
 )
 DATOS=datos-prueba-1.4.0.sql
 TABLAS=(equipo_usuario tareas categorias equipos usuarios)
@@ -40,15 +45,27 @@ IMAGEN_PSQL=postgres:17
 RESET=false
 CARGAR_DATOS=false
 SI=false
-for opcion in "$@"; do
+MIGRACION=""
+while [[ $# -gt 0 ]]; do
+    opcion="$1"
+    shift
     case "$opcion" in
         --reset) RESET=true ;;
         --datos) CARGAR_DATOS=true ;;
         --si) SI=true ;;
-        -h|--help) sed -n '3,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-        *) echo "Opción desconocida: $opcion (usa --reset, --datos, --si o --help)" >&2; exit 2 ;;
+        --migracion)
+            [[ $# -gt 0 ]] || { echo "Error: --migracion necesita el nombre del fichero, p.ej. --migracion schema-1.4.0-1.5.0.sql" >&2; exit 2; }
+            MIGRACION="$(basename "$1")"
+            shift ;;
+        -h|--help) sed -n '3,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "Opción desconocida: $opcion (usa --reset, --datos, --si, --migracion o --help)" >&2; exit 2 ;;
     esac
 done
+
+if [[ -n "$MIGRACION" ]]; then
+    { $RESET || $CARGAR_DATOS; } && { echo "Error: --migracion no se combina con --reset ni --datos." >&2; exit 2; }
+    [[ " ${MIGRACIONES[*]} " == *" $MIGRACION "* ]] || { echo "Error: $MIGRACION no está en la lista de migraciones: ${MIGRACIONES[*]}" >&2; exit 2; }
+fi
 
 [[ -n "${BD_URL:-}" ]] || { echo "Error: falta la variable BD_URL con la URL de conexión (ver --help)." >&2; exit 2; }
 docker info > /dev/null 2>&1 || { echo "Error: Docker no está en marcha. Arráncalo y vuelve a probar." >&2; exit 1; }
@@ -73,6 +90,19 @@ docker image inspect "$IMAGEN_PSQL" > /dev/null 2>&1 || { echo "Descargando la i
 
 echo "Conectando con $HOST..."
 HAY_TABLAS="$(echo "SELECT to_regclass('public.usuarios') IS NOT NULL;" | psql_remoto -tA)"
+
+# Solo una migración, sobre una base de datos que ya tiene las tablas de la app
+if [[ -n "$MIGRACION" ]]; then
+    [[ "$HAY_TABLAS" == "t" ]] || { echo "Error: la base de datos está vacía; cárgala entera sin --migracion." >&2; exit 1; }
+    echo "Aplicando $MIGRACION"
+    sed -E '/^ALTER .* OWNER TO /d' "$DIR/$MIGRACION" | ejecutar
+    echo "Activando Row Level Security en las tablas de la app"
+    for tabla in "${TABLAS[@]}"; do
+        echo "ALTER TABLE public.$tabla ENABLE ROW LEVEL SECURITY;"
+    done | ejecutar
+    echo "Listo: $MIGRACION aplicada en $HOST."
+    exit 0
+fi
 
 if $RESET; then
     if ! $SI; then
@@ -101,4 +131,4 @@ for tabla in "${TABLAS[@]}"; do
     echo "ALTER TABLE public.$tabla ENABLE ROW LEVEL SECURITY;"
 done | ejecutar
 
-echo "Listo: base de datos de $HOST en la versión 1.4.0$($CARGAR_DATOS && echo ' con datos de prueba')."
+echo "Listo: base de datos de $HOST en la versión 1.5.0$($CARGAR_DATOS && echo ' con datos de prueba')."

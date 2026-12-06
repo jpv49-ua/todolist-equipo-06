@@ -14,6 +14,7 @@
         <a class="menu-logo mb-4" th:href="@{/about}">ToDoList</a>
         <span th:replace="fragments :: etiquetaEntorno"></span>
         <h1 class="h3 mb-4">Registro nuevo usuario</h1>
+        <th:block th:replace="fragments :: botonesOAuth ('o regístrate con tu correo')"></th:block>
         <form method="post" th:action="@{/registro}" th:object="${registroData}">
             <div class="mb-3">
                 <label class="form-label" for="eMail">Correo electrónico</label>
