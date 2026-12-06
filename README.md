@@ -222,6 +222,75 @@ Como ya existe un administrador, la casilla *Registrar como administrador* no ap
 
 La consola de H2 está disponible en [http://localhost:8080/h2-console](http://localhost:8080/h2-console) con la URL JDBC `jdbc:h2:mem:dev`.
 
+## Despliegue en Render y Supabase
+
+La app se puede usar desde Internet con dos servicios gratuitos:
+- **Render** ejecuta la app. Cada push a `develop`, es decir, cada PR mergeada, la vuelve a desplegar.
+- **Supabase** guarda la base de datos PostgreSQL.
+
+El despliegue no cambia nada en local: los perfiles `dev`, `postgres` y `postgres-prod` se arrancan igual con `arrancar.sh`. Lo único propio de Render está en dos ficheros nuevos y en sus variables de entorno:
+- `Dockerfile.render`: compila la app dentro de la imagen, porque Render construye desde el repositorio limpio, sin `target/`. El `Dockerfile` de siempre sigue siendo el que usa `./arrancar.sh prod`.
+- `sql/cargar-bd-remota.sh`: carga el esquema y los datos de prueba en una base de datos remota.
+
+### 1. Base de datos en Supabase
+
+1. Crear un proyecto en [supabase.com](https://supabase.com):
+   - región *Central EU (Frankfurt)* y plan *Free*;
+   - guardar la contraseña de la base de datos.
+2. En **Connect → Session pooler** copiar el host (`aws-0-eu-central-1.pooler.supabase.com`) y el usuario (`postgres.<ref-del-proyecto>`). Hay que usar el *Session pooler*, porque la conexión directa solo funciona por IPv6 y Render usa IPv4.
+3. Con Docker arrancado, cargar el esquema y los datos de prueba:
+
+   ```bash
+   BD_URL='postgresql://postgres.<ref>:<contraseña>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require' \
+     sql/cargar-bd-remota.sh --datos
+   ```
+
+   - El script ejecuta `psql` en un contenedor temporal, así que no hace falta tenerlo instalado.
+   - Quita al vuelo los `ALTER ... OWNER TO mads` de las migraciones, porque en Supabase no existe ese rol.
+   - Al terminar activa *Row Level Security* en las tablas. Así la API REST que Supabase publica sobre el esquema `public` no devuelve nada; la app entra como dueña de las tablas y no le afecta.
+   - Con `--reset` borra antes las tablas de la app, pidiendo confirmación, y las vuelve a cargar. Solo borra esas tablas, no el esquema `public`.
+
+### 2. App en Render
+
+1. En [render.com](https://render.com): *New → Web Service*, elegir este repositorio y configurar:
+   - **Branch**: `develop`
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./Dockerfile.render`
+   - **Region**: Frankfurt
+   - **Instance Type**: Free
+2. Variables de entorno (*Environment*):
+
+   | Variable | Valor |
+   |---|---|
+   | `SPRING_PROFILES_ACTIVE` | `postgres-prod` |
+   | `PORT` | `8080` |
+   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=require` |
+   | `SPRING_DATASOURCE_USERNAME` | `postgres.<ref-del-proyecto>` |
+   | `SPRING_DATASOURCE_PASSWORD` | la contraseña de Supabase |
+   | `LOGGING_LEVEL_ORG_HIBERNATE_SQL` | `info` |
+   | `LOGGING_LEVEL_MADSTODOLIST` | `info` |
+
+   - Las variables `SPRING_DATASOURCE_*` tienen prioridad sobre `application-postgres-prod.properties`, que en local sigue apuntando a `postgres-prod`.
+   - `PORT` le dice a Render en qué puerto escucha la app.
+   - Las dos `LOGGING_LEVEL_*` quitan del log el SQL que en local sale en modo *debug*.
+3. En *Settings*:
+   - **Health Check Path**: `/login`.
+   - **Auto-Deploy**: *After CI Checks Pass*, para que solo despliegue si pasan los tests de GitHub Actions.
+
+La app queda en `https://<nombre-del-servicio>.onrender.com`.
+
+### Avisos
+
+- **La app se duerme** tras 15 minutos sin visitas, y la siguiente tarda cerca de un minuto en cargar.
+- **Supabase pausa la base de datos** si pasa una semana sin actividad. Avisa antes por correo y se reactiva desde su panel.
+- **Contraseñas de prueba**: con los datos de prueba cargados, cualquiera que conozca la URL puede entrar como `admin@ua`/`admin` o `user@ua`/`123`. Conviene cambiarlas desde la app al desplegar.
+
+Para probar la imagen de Render en local:
+
+```bash
+docker build -f Dockerfile.render -t mads-todolist-render .
+```
+
 ## Tests
 
 ```
