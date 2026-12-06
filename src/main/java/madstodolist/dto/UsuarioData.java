@@ -83,6 +83,22 @@ public class UsuarioData {
         return password != null;
     }
 
+    // Datos del avatar. Se calculan a partir del nombre, el email y el id: no se guardan en la base de datos ni se mapean desde la entidad.
+    public String getIniciales(){
+
+        return AvatarMiembro.iniciales(nombre, email);
+    }
+
+    public String getNombreCorto(){
+
+        return AvatarMiembro.nombreCorto(nombre, email);
+    }
+
+    public String getClaseColor(){
+
+        return "avatar-color-" + AvatarMiembro.color(id);
+    }
+
     // Sobreescribimos equals y hashCode para que dos usuarios sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)
 
