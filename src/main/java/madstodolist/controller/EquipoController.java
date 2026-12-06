@@ -11,6 +11,7 @@ import madstodolist.dto.ColumnaReparto;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
@@ -491,6 +492,15 @@ public class EquipoController {
         if (verCompletadas) {
             redirect.addAttribute("completadas", true);
         }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Cambia el estado de una tarea del equipo y vuelve a la ficha del equipo
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/estado")
+    public String cambiaEstadoTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                          @PathVariable(value="idTarea") Long idTarea,
+                                          @RequestParam EstadoTareaEnum estado) {
+        tareaService.cambiaEstadoTarea(idTarea, estado);
         return "redirect:/equipos/" + idEquipo;
     }
 
