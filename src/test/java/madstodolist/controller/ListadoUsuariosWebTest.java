@@ -40,7 +40,7 @@ public class ListadoUsuariosWebTest {
     Long addUsuariosBD() {
         UsuarioData usuario1 = new UsuarioData();
         usuario1.setEmail("user@ua");
-        usuario1.setNombre("Usuario Ejemplo");
+        usuario1.setNombre("Carlos Sánchez");
         usuario1.setPassword("123");
         usuario1.setAdmin(true);
         usuario1 = usuarioService.registrar(usuario1);

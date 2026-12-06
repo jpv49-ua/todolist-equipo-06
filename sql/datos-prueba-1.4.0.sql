@@ -12,7 +12,7 @@
 
 -- Usuarios (contraseña 123, salvo admin@ua/admin)
 INSERT INTO public.usuarios (id, admin, bloqueado, email, fecha_nacimiento, nombre, password) VALUES
-    (1, false, false, 'user@ua',      '2001-03-15', 'Usuario Ejemplo', '123'),
+    (1, false, false, 'user@ua',      '2001-03-15', 'Carlos Sánchez',  '123'),
     (2, true,  false, 'admin@ua',     NULL,         'Administrador',   'admin'),
     (3, false, false, 'ana@ua',       '2002-07-22', 'Ana García',      '123'),
     (4, false, false, 'luis@ua',      '2000-11-05', 'Luis Pérez',      '123'),
@@ -32,14 +32,17 @@ INSERT INTO public.equipo_usuario (fk_equipo, fk_usuario) VALUES
     (2, 1), (2, 5), (2, 3),
     (3, 4), (3, 5);
 
--- Categorías: personales de user y de los equipos Proyecto Web y App Móvil
+-- Categorías: personales de user, Ana, Luis y Marta, y de los equipos Proyecto Web y App Móvil
 INSERT INTO public.categorias (id, nombre, color, usuario_id, equipo_id) VALUES
     (1, 'Personal', 'AZUL',     1,    NULL),
     (2, 'Trámites', 'NARANJA',  1,    NULL),
     (3, 'Salud',    'VERDE',    1,    NULL),
     (4, 'Backend',  'MORADO',   NULL, 1),
     (5, 'Frontend', 'TURQUESA', NULL, 1),
-    (6, 'Bugs',     'ROJO',     NULL, 2);
+    (6, 'Bugs',     'ROJO',     NULL, 2),
+    (7, 'Universidad', 'MORADO',  3,    NULL),
+    (8, 'Deporte',     'VERDE',   4,    NULL),
+    (9, 'Casa',        'NARANJA', 5,    NULL);
 
 -- Tareas. usuario_id NULL con equipo_id = tarea de equipo sin asignar
 INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_id, destacada, comentario) VALUES
@@ -69,7 +72,36 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_
     -- Equipo Marketing
     (20, 'Preparar la campaña de lanzamiento',      4,    3,    'IN_PROGRESS', NULL, false, NULL),
     (21, 'Escribir la nota de prensa',              5,    3,    'TODO',        NULL, false, NULL),
-    (22, 'Diseñar los carteles',                    NULL, 3,    'TODO',        NULL, false, NULL);
+    (22, 'Diseñar los carteles',                    NULL, 3,    'TODO',        NULL, false, NULL),
+    -- Personales del administrador (no es miembro de ningún equipo)
+    (23, 'Revisar los usuarios bloqueados',         2,    NULL, 'TODO',        NULL, true,  NULL),
+    (24, 'Preparar la copia de seguridad',          2,    NULL, 'IN_PROGRESS', NULL, false, 'Antes del viernes'),
+    (25, 'Actualizar la página Acerca de',          2,    NULL, 'DONE',        NULL, false, NULL),
+    -- Más tareas personales de user
+    (26, 'Llamar al fontanero',                     1,    NULL, 'TODO',        1,    false, NULL),
+    (27, 'Hacer la declaración de la renta',        1,    NULL, 'IN_PROGRESS', 2,    true,  'Plazo hasta el 30 de junio'),
+    -- Más tareas personales del administrador
+    (28, 'Revisar el registro de nuevos usuarios',  2,    NULL, 'TODO',        NULL, false, NULL),
+    (29, 'Eliminar los equipos sin miembros',       2,    NULL, 'DONE',        NULL, false, NULL),
+    -- Más tareas personales de Ana
+    (30, 'Entregar la práctica de MADS',            3,    NULL, 'IN_PROGRESS', 7,    false, 'Falta la memoria'),
+    (31, 'Comprar los billetes de tren',            3,    NULL, 'TODO',        NULL, true,  NULL),
+    (32, 'Renovar el carné de la biblioteca',       3,    NULL, 'DONE',        7,    false, NULL),
+    -- Más tareas personales de Luis
+    (33, 'Preparar la presentación del TFG',        4,    NULL, 'IN_PROGRESS', NULL, true,  NULL),
+    (34, 'Apuntarse a pádel',                       4,    NULL, 'TODO',        8,    false, NULL),
+    (35, 'Pagar el alquiler',                       4,    NULL, 'DONE',        NULL, false, NULL),
+    -- Tareas personales de Marta
+    (36, 'Organizar la cena del equipo',            5,    NULL, 'TODO',        NULL, true,  NULL),
+    (37, 'Pedir las vacaciones',                    5,    NULL, 'IN_PROGRESS', NULL, false, 'Del 1 al 15 de agosto'),
+    (38, 'Revisar el contrato de la luz',           5,    NULL, 'TODO',        9,    false, NULL),
+    (39, 'Enviar el currículum',                    5,    NULL, 'DONE',        NULL, false, NULL),
+    -- Tarea personal de Pepe (bloqueado): la ve si el administrador lo desbloquea
+    (40, 'Recuperar la contraseña',                 6,    NULL, 'TODO',        NULL, false, NULL),
+    -- Más tareas de equipo
+    (41, 'Escribir los tests de la API',            4,    1,    'TODO',        4,    false, NULL),
+    (42, 'Añadir el modo oscuro',                   5,    2,    'IN_PROGRESS', NULL, false, NULL),
+    (43, 'Publicar el anuncio en redes sociales',   4,    3,    'DONE',        NULL, false, NULL);
 
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
 SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios));

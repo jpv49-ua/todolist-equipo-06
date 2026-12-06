@@ -103,6 +103,29 @@
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
 </th:block>
 
+<!-- Deshacer el borrado de tareas. El formulario está siempre que haya tareas borradas que
+     recuperar en esta pantalla, para que funcione Ctrl+Z / ⌘+Z (static/js/deshacer.js) aunque ya
+     no se vea el aviso. El aviso con el botón Deshacer sale justo después de borrar. -->
+<th:block th:fragment="deshacerBorrado (url)">
+    <form id="formDeshacerBorrado" method="post" th:action="${url}" th:if="${hayTareasBorradas}" hidden>
+        <th:block th:replace="fragments :: filtrosListado"></th:block>
+    </form>
+    <div class="aviso-reparto aviso-deshacer" role="status" th:if="${!#strings.isEmpty(tareaBorrada) and hayTareasBorradas}">
+        <span th:text="'Tarea «' + ${tareaBorrada} + '» borrada'"></span>
+        <button class="aviso-reparto-deshacer" type="submit" form="formDeshacerBorrado">Deshacer
+            <kbd class="atajo-deshacer">Ctrl+Z</kbd></button>
+        <button type="button" class="btn-close btn-close-white" aria-label="Cerrar el aviso"></button>
+    </div>
+    <script th:src="@{/js/deshacer.js}"></script>
+</th:block>
+
+<!-- Campos ocultos con los filtros activos del listado, para que los formularios vuelvan a él igual -->
+<th:block th:fragment="filtrosListado">
+    <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
+    <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
+    <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+</th:block>
+
 <div th:fragment="javascript">
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/js/tema.js}"></script>

@@ -50,7 +50,7 @@ public class BarraMenuWebTest {
     Map<String, Long> addUsuarioTareaBD() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("user@ua");
-        usuario.setNombre("Usuario Ejemplo");
+        usuario.setNombre("Carlos Sánchez");
         usuario.setPassword("123");
         usuario = usuarioService.registrar(usuario);
 
@@ -77,9 +77,9 @@ public class BarraMenuWebTest {
                         containsString("class=\"menu-lateral"),
                         containsString("href=\"/about\">ToDoList</a>"),
                         containsString("href=\"/usuarios/" + ids.get("usuarioId") + "/tareas\">Tareas</a>"),
-                        containsString(">Usuario Ejemplo</a>"),
+                        containsString(">Carlos Sánchez</a>"),
                         containsString(">Cuenta</a>"),
-                        containsString("href=\"/logout\">Cerrar sesión Usuario Ejemplo</a>"),
+                        containsString("href=\"/logout\">Cerrar sesión Carlos Sánchez</a>"),
                         not(containsString("href=\"/login\""))
                 )));
     }
@@ -134,7 +134,7 @@ public class BarraMenuWebTest {
             this.mockMvc.perform(get(url))
                     .andExpect(content().string(allOf(
                             containsString("class=\"menu-lateral"),
-                            containsString("href=\"/logout\">Cerrar sesión Usuario Ejemplo</a>")
+                            containsString("href=\"/logout\">Cerrar sesión Carlos Sánchez</a>")
                     )));
         }
     }

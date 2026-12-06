@@ -259,4 +259,48 @@ public class TareaEquipoServiceTest {
         // destacadas de una categoría que no tiene ninguna
         assertThat(tareaService.allTareasEquipo(equipoId, categoriaId, true)).isEmpty();
     }
+
+    @Test
+    public void restauraTareaRecuperaUnaTareaDeEquipoConSuResponsable() {
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Cortar la cebolla").getId();
+
+        TareaData recuperada = tareaService.restauraTarea(tareaService.borraTarea(tareaId));
+
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipoId);
+        assertThat(recuperada.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(tareaService.allTareasEquipo(equipoId)).extracting(TareaData::getTitulo)
+                .containsExactly("Cortar la cebolla");
+    }
+
+    @Test
+    public void restauraTareaDeEquipoSinAsignarSiElResponsableYaNoEsMiembro() {
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Cortar la cebolla").getId();
+        TareaData copia = tareaService.borraTarea(tareaId);
+        equipoService.eliminarUsuarioDeEquipo(equipoId, usuarioId);
+
+        TareaData recuperada = tareaService.restauraTarea(copia);
+
+        assertThat(recuperada.getEquipoId()).isEqualTo(equipoId);
+        assertThat(recuperada.getUsuarioId()).isNull();
+    }
+
+    @Test
+    public void restauraTareaDeUnEquipoEliminadoLanzaExcepcion() {
+
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        TareaData copia = tareaService.borraTarea(tareaId);
+        equipoService.eliminarEquipo(equipoId);
+
+        assertThatThrownBy(() -> tareaService.restauraTarea(copia))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }

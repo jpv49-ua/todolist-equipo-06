@@ -12,7 +12,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -464,5 +466,84 @@ public class TareaWebTest {
                         .param("completadas", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?completadas=true"));
+    }
+
+    @Test
+    public void borrarTareaDesdeElListadoMuestraElAvisoYSePuedeDeshacer() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas, "Lavar coche" destacada
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaDestacada(tareaId, true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        MockHttpSession sesion = new MockHttpSession();
+        String listado = "/usuarios/" + usuarioId + "/tareas";
+
+        // WHEN, THEN
+        // al borrarla se vuelve al listado con los mismos filtros y el aviso para deshacer,
+        MvcResult borrado = this.mockMvc.perform(post("/tareas/" + tareaId + "/borrar").session(sesion)
+                        .param("completadas", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(listado + "?completadas=true"))
+                .andExpect(flash().attribute("tareaBorrada", "Lavar coche"))
+                .andReturn();
+        assertThat(tareaService.findById(tareaId)).isNull();
+
+        this.mockMvc.perform(get(listado).session(sesion)
+                        .flashAttrs(borrado.getFlashMap()))
+                .andExpect(content().string(allOf(
+                        not(containsString("<span class=\"tarea-titulo\">Lavar coche</span>")),
+                        containsString("Tarea «Lavar coche» borrada"),
+                        containsString("Deshacer"),
+                        containsString("id=\"formDeshacerBorrado\""),
+                        containsString("action=\"" + listado + "/deshacer-borrado\""))));
+
+        // y al deshacer vuelve, destacada.
+        this.mockMvc.perform(post(listado + "/deshacer-borrado").session(sesion))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(listado))
+                .andExpect(flash().attribute("mensaje", "Tarea «Lavar coche» recuperada"));
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .filteredOn(t -> t.getTitulo().equals("Lavar coche"))
+                .singleElement().extracting(TareaData::isDestacada).isEqualTo(true);
+
+        // Ya no queda nada que deshacer: no está el formulario.
+        this.mockMvc.perform(get(listado).session(sesion))
+                .andExpect(content().string(not(containsString("formDeshacerBorrado"))));
+    }
+
+    @Test
+    public void deshacerVariasVecesRecuperaLasTareasEnOrdenInverso() throws Exception {
+        // GIVEN
+        // Un usuario que borra sus dos tareas, primero "Lavar coche" y después "Renovar DNI"
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        MockHttpSession sesion = new MockHttpSession();
+        Long otraId = tareaService.allTareasUsuario(usuarioId).get(1).getId();
+        this.mockMvc.perform(post("/tareas/" + ids.get("tareaId") + "/borrar").session(sesion));
+        // El borrado con DELETE también se puede deshacer
+        this.mockMvc.perform(delete("/tareas/" + otraId).session(sesion));
+        assertThat(tareaService.allTareasUsuario(usuarioId)).isEmpty();
+
+        // WHEN, THEN
+        String deshacer = "/usuarios/" + usuarioId + "/tareas/deshacer-borrado";
+        this.mockMvc.perform(post(deshacer).session(sesion))
+                .andExpect(flash().attribute("mensaje", "Tarea «Renovar DNI» recuperada"));
+        this.mockMvc.perform(post(deshacer).session(sesion))
+                .andExpect(flash().attribute("mensaje", "Tarea «Lavar coche» recuperada"));
+        this.mockMvc.perform(post(deshacer).session(sesion))
+                .andExpect(flash().attribute("error", "No hay ninguna tarea borrada que recuperar"));
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(2);
+    }
+
+    @Test
+    public void deshacerBorradoDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId + 1000);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/deshacer-borrado"))
+                .andExpect(status().isUnauthorized());
     }
 }

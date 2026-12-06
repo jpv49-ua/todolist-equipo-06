@@ -155,14 +155,57 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Borra la tarea y devuelve una copia de cómo estaba, para poder deshacer el borrado con restauraTarea
     @Transactional
-    public void borraTarea(Long idTarea) {
+    public TareaData borraTarea(Long idTarea) {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
+        TareaData copia = modelMapper.map(tarea, TareaData.class);
         tareaRepository.delete(tarea);
+        return copia;
+    }
+
+    // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
+    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado y destacada.
+    // Si su categoría ya no existe, vuelve sin categoría; si era de un equipo y el responsable
+    // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
+    @Transactional
+    public TareaData restauraTarea(TareaData copia) {
+        logger.debug("Recuperando la tarea borrada " + copia.getTitulo());
+        Tarea tarea;
+        if (copia.getEquipoId() == null) {
+            Usuario usuario = copia.getUsuarioId() == null ? null
+                    : usuarioRepository.findById(copia.getUsuarioId()).orElse(null);
+            if (usuario == null) {
+                throw new TareaServiceException("El usuario de la tarea " + copia.getTitulo() + " ya no existe");
+            }
+            tarea = new Tarea(usuario, copia.getTitulo());
+        } else {
+            Equipo equipo = equipoRepository.findById(copia.getEquipoId()).orElse(null);
+            if (equipo == null) {
+                throw new TareaServiceException("El equipo de la tarea " + copia.getTitulo() + " ya no existe");
+            }
+            tarea = new Tarea(equipo, copia.getTitulo());
+            if (copia.getUsuarioId() != null) {
+                equipo.getUsuarios().stream()
+                        .filter(u -> u.getId().equals(copia.getUsuarioId()))
+                        .findFirst()
+                        .ifPresent(tarea::setUsuario);
+            }
+        }
+        tarea.setComentario(copia.getComentario());
+        if (copia.getEstado() != null) {
+            tarea.setEstado(copia.getEstado());
+        }
+        tarea.setDestacada(copia.isDestacada());
+        if (copia.getCategoriaId() != null) {
+            categoriaRepository.findById(copia.getCategoriaId()).ifPresent(tarea::setCategoria);
+        }
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional

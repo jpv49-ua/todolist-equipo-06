@@ -43,7 +43,7 @@ public class InitDbService {
     @PostConstruct
     public void initDatabase() {
         // Usuarios
-        Usuario user = crearUsuario("user@ua", "Usuario Ejemplo", "123", "2001-03-15");
+        Usuario user = crearUsuario("user@ua", "Carlos Sánchez", "123", "2001-03-15");
         Usuario admin = crearUsuario("admin@ua", "Administrador", "admin", null);
         admin.setAdmin(true);
         usuarioRepository.save(admin);
@@ -67,6 +67,10 @@ public class InitDbService {
         Categoria backend = crearCategoria(new Categoria(web, "Backend"), ColorCategoriaEnum.MORADO);
         Categoria frontend = crearCategoria(new Categoria(web, "Frontend"), ColorCategoriaEnum.TURQUESA);
         Categoria bugs = crearCategoria(new Categoria(movil, "Bugs"), ColorCategoriaEnum.ROJO);
+        // Categorías personales de Ana, Luis y Marta
+        Categoria universidad = crearCategoria(new Categoria(ana, "Universidad"), ColorCategoriaEnum.MORADO);
+        Categoria deporte = crearCategoria(new Categoria(luis, "Deporte"), ColorCategoriaEnum.VERDE);
+        Categoria casa = crearCategoria(new Categoria(marta, "Casa"), ColorCategoriaEnum.NARANJA);
 
         // Tareas personales de user
         crearTarea(user, null, "Lavar coche", TODO, personal, false, null);
@@ -98,6 +102,37 @@ public class InitDbService {
         crearTarea(luis, marketing, "Preparar la campaña de lanzamiento", IN_PROGRESS, null, false, null);
         crearTarea(marta, marketing, "Escribir la nota de prensa", TODO, null, false, null);
         crearTarea(null, marketing, "Diseñar los carteles", TODO, null, false, null);
+
+        // Tareas personales del administrador (no es miembro de ningún equipo)
+        crearTarea(admin, null, "Revisar los usuarios bloqueados", TODO, null, true, null);
+        crearTarea(admin, null, "Preparar la copia de seguridad", IN_PROGRESS, null, false, "Antes del viernes");
+        crearTarea(admin, null, "Actualizar la página Acerca de", DONE, null, false, null);
+
+        // Más tareas personales de user
+        crearTarea(user, null, "Llamar al fontanero", TODO, personal, false, null);
+        crearTarea(user, null, "Hacer la declaración de la renta", IN_PROGRESS, tramites, true, "Plazo hasta el 30 de junio");
+        // Más tareas personales del administrador
+        crearTarea(admin, null, "Revisar el registro de nuevos usuarios", TODO, null, false, null);
+        crearTarea(admin, null, "Eliminar los equipos sin miembros", DONE, null, false, null);
+        // Más tareas personales de Ana
+        crearTarea(ana, null, "Entregar la práctica de MADS", IN_PROGRESS, universidad, false, "Falta la memoria");
+        crearTarea(ana, null, "Comprar los billetes de tren", TODO, null, true, null);
+        crearTarea(ana, null, "Renovar el carné de la biblioteca", DONE, universidad, false, null);
+        // Más tareas personales de Luis
+        crearTarea(luis, null, "Preparar la presentación del TFG", IN_PROGRESS, null, true, null);
+        crearTarea(luis, null, "Apuntarse a pádel", TODO, deporte, false, null);
+        crearTarea(luis, null, "Pagar el alquiler", DONE, null, false, null);
+        // Tareas personales de Marta
+        crearTarea(marta, null, "Organizar la cena del equipo", TODO, null, true, null);
+        crearTarea(marta, null, "Pedir las vacaciones", IN_PROGRESS, null, false, "Del 1 al 15 de agosto");
+        crearTarea(marta, null, "Revisar el contrato de la luz", TODO, casa, false, null);
+        crearTarea(marta, null, "Enviar el currículum", DONE, null, false, null);
+        // Tarea personal de Pepe (bloqueado): la ve si el administrador lo desbloquea
+        crearTarea(bloqueado, null, "Recuperar la contraseña", TODO, null, false, null);
+        // Más tareas de equipo
+        crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null);
+        crearTarea(marta, movil, "Añadir el modo oscuro", IN_PROGRESS, null, false, null);
+        crearTarea(luis, marketing, "Publicar el anuncio en redes sociales", DONE, null, false, null);
     }
 
     private Usuario crearUsuario(String email, String nombre, String password, String fechaNacimiento) {
