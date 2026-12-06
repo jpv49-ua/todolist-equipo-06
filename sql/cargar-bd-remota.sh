@@ -6,10 +6,9 @@
 #
 # Uso: BD_URL='postgresql://usuario:contraseña@host:5432/postgres?sslmode=require' \
 #        sql/cargar-bd-remota.sh [--reset] [--datos] [--si]
-#      o sql/cargar-bd-remota.sh --migracion schema-1.4.0-1.5.0.sql
+#      o sql/cargar-bd-remota.sh --migracion schema-X-Y.sql
 #   --reset      borra antes las tablas de la app (se pierden sus datos); pide confirmación
-#   --datos      carga al final los datos de prueba (datos-prueba-1.4.0.sql, válidos
-#                también para el esquema 1.5.0)
+#   --datos      carga al final los datos de prueba (datos-prueba-1.4.0.sql)
 #   --si         con --reset, no pide confirmación
 #   --migracion  aplica solo esa migración a una base de datos ya cargada, sin borrar
 #                nada (p.ej. al sacar una versión nueva con cambios en el esquema)
@@ -36,7 +35,6 @@ MIGRACIONES=(
     schema-1.2.0.sql
     schema-1.2.0-1.3.0.sql
     schema-1.3.0-1.4.0.sql
-    schema-1.4.0-1.5.0.sql
 )
 DATOS=datos-prueba-1.4.0.sql
 TABLAS=(equipo_usuario tareas categorias equipos usuarios)
@@ -54,10 +52,10 @@ while [[ $# -gt 0 ]]; do
         --datos) CARGAR_DATOS=true ;;
         --si) SI=true ;;
         --migracion)
-            [[ $# -gt 0 ]] || { echo "Error: --migracion necesita el nombre del fichero, p.ej. --migracion schema-1.4.0-1.5.0.sql" >&2; exit 2; }
+            [[ $# -gt 0 ]] || { echo "Error: --migracion necesita el nombre del fichero, p.ej. --migracion schema-X-Y.sql" >&2; exit 2; }
             MIGRACION="$(basename "$1")"
             shift ;;
-        -h|--help) sed -n '3,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '3,26p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "Opción desconocida: $opcion (usa --reset, --datos, --si, --migracion o --help)" >&2; exit 2 ;;
     esac
 done
@@ -131,4 +129,4 @@ for tabla in "${TABLAS[@]}"; do
     echo "ALTER TABLE public.$tabla ENABLE ROW LEVEL SECURITY;"
 done | ejecutar
 
-echo "Listo: base de datos de $HOST en la versión 1.5.0$($CARGAR_DATOS && echo ' con datos de prueba')."
+echo "Listo: base de datos de $HOST en la versión 1.4.0$($CARGAR_DATOS && echo ' con datos de prueba')."
