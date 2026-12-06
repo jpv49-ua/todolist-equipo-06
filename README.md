@@ -343,13 +343,7 @@ La dirección de vuelta que se registra en cada proveedor es `APP_URL` + `/login
 2. Copiar el *Client ID* y generar un *Client secret* (*Generate a new client secret*; solo se ve una vez).
 3. Ponerlos en Render (*Environment*) como `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`, junto con `APP_URL=https://todolist-equipo-06.onrender.com`.
 
-Para probar en local, con las mismas claves (en la terminal, no en ficheros del repositorio):
-
-```bash
-GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... ./arrancar.sh dev
-```
-
-Hay que abrir la app con `localhost`, no con `127.0.0.1`: si no, la dirección de vuelta no coincide.
+Para probar en local, ver [En local](#en-local).
 
 ### Google (Gmail)
 
@@ -358,7 +352,27 @@ Hay que abrir la app con `localhost`, no con `127.0.0.1`: si no, la dirección d
 3. *Credenciales → Crear credenciales → ID de cliente de OAuth*, tipo **Aplicación web**, con dos *URI de redireccionamiento autorizados*:
    - `https://todolist-equipo-06.onrender.com/login/google/callback`
    - `http://localhost:8080/login/google/callback`
-4. Poner el *ID de cliente* y el *Secreto del cliente* en Render como `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. En local, igual que con GitHub.
+4. Poner el *ID de cliente* y el *Secreto del cliente* en Render como `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Para probar en local, ver [En local](#en-local).
+
+### En local
+
+`arrancar.sh` lee las claves del fichero `.env.local`, si existe. Está en `.gitignore`, así que no se sube a GitHub.
+
+1. Copiar la plantilla:
+
+   ```bash
+   cp .env.local.example .env.local
+   ```
+
+2. Rellenar en `.env.local` las claves de GitHub y de Google. Las de un proveedor que se dejen vacías dejan su botón sin mostrar.
+3. Arrancar como siempre: `./arrancar.sh dev`, `./arrancar.sh postgres` o `./arrancar.sh prod`. Al empezar sale «==> Cargando claves de .env.local».
+   - En `prod`, `arrancar.sh` pasa las claves al contenedor de la app.
+   - `APP_URL` toma el puerto de `PUERTO_APP`; por defecto, `http://localhost:8080`.
+
+Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. También se pueden poner las variables delante del comando, p.ej. `GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... ./arrancar.sh dev`.
+
+- Hay que abrir la app con `localhost`, no con `127.0.0.1`, y con el puerto registrado en GitHub y Google (8080). Si no, la dirección de vuelta no coincide.
+- Las claves se pasan entre compañeros por privado. Nunca en el repositorio, en una issue o en el chat.
 
 ### Base de datos
 
