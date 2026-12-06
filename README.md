@@ -335,16 +335,21 @@ La dirección de vuelta que se registra en cada proveedor es `APP_URL` + `/login
 ### GitHub
 
 1. En GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*. No hace falta ser administrador del repositorio.
-   - **Homepage URL**: la de la app.
-   - **Authorization callback URL**: `https://todolist-equipo-06.onrender.com/login/github/callback`.
+   - **Homepage URL**: la de la app (es solo informativa).
+   - **Redirect URIs**: una para local y otra para Render (con *Add redirect URI*), así la misma app sirve para las dos:
+     - `http://localhost:8080/login/github/callback`
+     - `https://todolist-equipo-06.onrender.com/login/github/callback`
+   - Sin marcar *Allow wildcard matching* ni *Enable Device Flow*. *Expire user access tokens* da igual: la app usa el token una sola vez al entrar.
 2. Copiar el *Client ID* y generar un *Client secret* (*Generate a new client secret*; solo se ve una vez).
 3. Ponerlos en Render (*Environment*) como `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`, junto con `APP_URL=https://todolist-equipo-06.onrender.com`.
 
-Una OAuth App admite una sola dirección de vuelta, así que para probar en local hace falta **otra** con `http://localhost:8080/login/github/callback`:
+Para probar en local, con las mismas claves (en la terminal, no en ficheros del repositorio):
 
 ```bash
 GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... ./arrancar.sh dev
 ```
+
+Hay que abrir la app con `localhost`, no con `127.0.0.1`: si no, la dirección de vuelta no coincide.
 
 ### Google (Gmail)
 
