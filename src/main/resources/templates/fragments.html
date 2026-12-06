@@ -212,4 +212,15 @@
     <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
 </svg>
 
+<!-- Avatar de una persona: sus iniciales sobre su color fijo.
+     'clases' permite añadir modificadores, por ejemplo 'avatar-pequeno'. -->
+<span th:fragment="avatarUsuario (persona, clases)" class="avatar"
+      th:classappend="${persona.claseColor} + ' ' + (${clases} ?: '')"
+      th:title="${persona.nombre} ?: ${persona.email}"
+      th:text="${persona.iniciales}"></span>
+
+<!-- Avatar neutro para las tareas que todavía no tiene nadie -->
+<span th:fragment="avatarSinAsignar (clases)" class="avatar avatar-sin-asignar"
+      th:classappend="${clases} ?: ''" title="Sin asignar">?</span>
+
 </html>
