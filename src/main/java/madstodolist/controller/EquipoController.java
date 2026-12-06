@@ -11,6 +11,7 @@ import madstodolist.dto.ColumnaReparto;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
@@ -333,6 +334,11 @@ public class EquipoController {
         model.addAttribute("equipo", equipo);
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
+        model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
+        if (tareaData.getPrioridad() == null) {
+            tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
+        }
         return "formNuevaTareaEquipo";
     }
 
@@ -346,6 +352,9 @@ public class EquipoController {
             TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo());
             if (tareaData.getCategoriaId() != null) {
                 tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
+            }
+            if (tareaData.getPrioridad() != null) {
+                tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -367,6 +376,7 @@ public class EquipoController {
         model.addAttribute("equipo", equipo);
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
+        model.addAttribute("prioridades", PrioridadTareaEnum.values());
         model.addAttribute("tareaData", tarea);
         return "formEditarTareaEquipo";
     }
@@ -382,6 +392,9 @@ public class EquipoController {
         try {
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getUsuarioId());
             tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
+            if (tareaData.getPrioridad() != null) {
+                tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
+            }
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";
