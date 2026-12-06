@@ -387,4 +387,82 @@ public class TareaWebTest {
                         containsString("Lavar coche"),
                         not(containsString("Renovar DNI")))));
     }
+
+    @Test
+    public void listaTareasPorDefectoOcultaLasCompletadas() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas: "Lavar coche" hecha y "Renovar DNI" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DONE);
+        Long otraId = tareaService.allTareasUsuario(usuarioId).get(1).getId();
+        tareaService.cambiaEstadoTarea(otraId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // sin el filtro solo sale la pendiente, y está la casilla para ver las completadas.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(allOf(
+                        not(containsString("Lavar coche")),
+                        containsString("Renovar DNI"),
+                        containsString("Mostrar completadas"))));
+    }
+
+    @Test
+    public void listaTareasConCompletadasMuestraTodas() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas, "Lavar coche" hecha
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DONE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // marcando la casilla salen las dos.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("completadas", "true"))
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI"))));
+    }
+
+    @Test
+    public void listaTareasSinPendientesLoIndica() throws Exception {
+        // GIVEN
+        // Un usuario con sus dos tareas hechas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        tareaService.allTareasUsuario(usuarioId)
+                .forEach(t -> tareaService.cambiaEstadoTarea(t.getId(), EstadoTareaEnum.DONE));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(containsString("No hay tareas pendientes.")));
+    }
+
+    @Test
+    public void cambiarEstadoYDestacarConservanElFiltroDeCompletadas() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas en la BD
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // al cambiar el estado o destacar se vuelve al listado con los mismos filtros.
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE")
+                        .param("categoria", "7")
+                        .param("destacadas", "true")
+                        .param("completadas", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?categoria=7&destacadas=true&completadas=true"));
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true")
+                        .param("completadas", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?completadas=true"));
+    }
 }

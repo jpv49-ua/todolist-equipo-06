@@ -30,6 +30,9 @@ public class TareaServiceTest {
     @Autowired
     TareaService tareaService;
 
+    @Autowired
+    EquipoService equipoService;
+
     // Método para inicializar los datos de prueba en la BD
     // Devuelve un mapa con los identificadores del usuario y de la primera tarea añadida
     Map<String, Long> addUsuarioTareasBD() {
@@ -367,5 +370,35 @@ public class TareaServiceTest {
         assertThat(tareaService.allTareasUsuario(usuarioId, categoriaId, true))
                 .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
         assertThat(tareaService.allTareasUsuario(usuarioId, otraCategoriaId, true)).isEmpty();
+    }
+
+    @Test
+    public void allTareasFiltraLasCompletadasSalvoQueSePidanVer() {
+        // GIVEN un usuario con dos tareas, la primera hecha y destacada,
+        // y un equipo con una tarea hecha y otra en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DONE);
+        tareaService.cambiaDestacada(ids.get("tareaId"), true);
+
+        Long equipoId = equipoService.crearEquipo("MADS").getId();
+        Long hecha = tareaService.nuevaTareaEquipo(equipoId, null, "Hecha").getId();
+        Long enProgreso = tareaService.nuevaTareaEquipo(equipoId, null, "En progreso").getId();
+        tareaService.cambiaEstadoTarea(hecha, EstadoTareaEnum.DONE);
+        tareaService.cambiaEstadoTarea(enProgreso, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN, THEN
+        // por defecto solo las pendientes (por hacer y en progreso)
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false))
+                .extracting(TareaData::getTitulo).containsExactly("En progreso");
+        // pidiendo verlas, todas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, true)).hasSize(2);
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, true)).hasSize(2);
+        // se combina con el filtro de destacadas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, true, false)).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, true, true))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
     }
 }

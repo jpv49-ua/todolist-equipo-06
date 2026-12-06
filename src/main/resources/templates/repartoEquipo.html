@@ -26,7 +26,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
 
-    <!-- Filtros: categoría, solo destacadas y qué miembros se muestran. Se combinan entre sí. -->
+    <!-- Filtros: categoría, solo destacadas, completadas y qué miembros se muestran. Se combinan entre sí. -->
     <form class="chips" method="get" aria-label="Filtrar el reparto" th:action="@{/equipos/{id}/reparto(id=${equipo.id})}">
         <div class="filtro-categoria">
             <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
@@ -43,6 +43,10 @@
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
         <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
+        <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
+        <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
+               onchange="this.form.submit()" th:checked="${verCompletadas}"/>
+        <label class="chip" for="filtroCompletadas">Mostrar completadas</label>
         <label class="visually-hidden" for="filtroMiembros">Miembros que se muestran</label>
         <select class="form-select chip-select" id="filtroMiembros" name="conTareas" onchange="this.form.submit()"
                 th:classappend="${conTareas} ? 'activo'">
