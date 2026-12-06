@@ -495,12 +495,17 @@ public class EquipoController {
         return "redirect:/equipos/" + idEquipo;
     }
 
-    // Cambia el estado de una tarea del equipo y vuelve a la ficha del equipo
+    // Cambia el estado de una tarea del equipo y vuelve a la ficha del equipo con los mismos filtros
     @PostMapping("/equipos/{id}/tareas/{idTarea}/estado")
     public String cambiaEstadoTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                           @PathVariable(value="idTarea") Long idTarea,
-                                          @RequestParam EstadoTareaEnum estado) {
+                                          @RequestParam EstadoTareaEnum estado,
+                                          @RequestParam(value="categoria", required=false) Long idCategoria,
+                                          @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                          @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          RedirectAttributes redirect) {
         tareaService.cambiaEstadoTarea(idTarea, estado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
         return "redirect:/equipos/" + idEquipo;
     }
 
