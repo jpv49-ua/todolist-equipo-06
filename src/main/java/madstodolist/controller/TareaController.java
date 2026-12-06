@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
@@ -18,6 +19,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.util.List;
+import java.util.Optional;
 
 @Controller
 public class TareaController {
@@ -33,6 +35,9 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    PapeleraTareas papeleraTareas;
 
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
@@ -85,6 +90,8 @@ public class TareaController {
         model.addAttribute("categoriaSeleccionada", idCategoria);
         model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("verCompletadas", verCompletadas);
+        // Si hay tareas personales borradas, se pueden recuperar con Deshacer o Ctrl+Z
+        model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
         return "listaTareas";
     }
@@ -191,8 +198,53 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        tareaService.borraTarea(idTarea);
+        papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         return "";
+    }
+
+    // Borra la tarea desde el listado y vuelve a él, con los mismos filtros, mostrando el
+    // aviso para deshacer el borrado. La copia de la tarea queda en la papelera de la sesión.
+    @PostMapping("/tareas/{id}/borrar")
+    public String borrarTareaDesdeListado(@PathVariable(value="id") Long idTarea,
+                                          @RequestParam(value="categoria", required=false) Long idCategoria,
+                                  @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                  @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          RedirectAttributes redirect, HttpSession session) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        papeleraTareas.guarda(tareaService.borraTarea(idTarea));
+        redirect.addFlashAttribute("tareaBorrada", tarea.getTitulo());
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    // Deshace el último borrado de una tarea personal del usuario (botón Deshacer o Ctrl+Z / ⌘+Z)
+    @PostMapping("/usuarios/{id}/tareas/deshacer-borrado")
+    public String deshacerBorradoTarea(@PathVariable(value="id") Long idUsuario,
+                                       @RequestParam(value="categoria", required=false) Long idCategoria,
+                                  @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                  @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                       RedirectAttributes redirect, HttpSession session) {
+        comprobarUsuarioLogeado(idUsuario);
+
+        Optional<TareaData> borrada = papeleraTareas.sacaUltimaPersonal(idUsuario);
+        if (borrada.isEmpty()) {
+            redirect.addFlashAttribute("error", "No hay ninguna tarea borrada que recuperar");
+        } else {
+            try {
+                tareaService.restauraTarea(borrada.get());
+                redirect.addFlashAttribute("mensaje", "Tarea «" + borrada.get().getTitulo() + "» recuperada");
+            } catch (TareaServiceException e) {
+                redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
+            }
+        }
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
     // Cambia el estado de la tarea y vuelve al listado con los mismos filtros que tenía

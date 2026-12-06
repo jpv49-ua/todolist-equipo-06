@@ -1307,6 +1307,19 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     filter: none;
 }
 
+/* Tecla del atajo para deshacer el borrado de una tarea, dentro del botón Deshacer */
+.atajo-deshacer {
+    margin-left: .375rem;
+    padding: .0625rem .375rem;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-size: .75rem;
+    font-weight: 500;
+    opacity: .8;
+}
+
 .aviso-reparto.oculto {
     opacity: 0;
     pointer-events: none;

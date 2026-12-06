@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.EquipoService;
@@ -12,7 +13,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
@@ -22,6 +25,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -358,5 +362,55 @@ public class TareaEquipoWebTest {
                         .param("completadas", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/equipos/" + equipoId + "?completadas=true"));
+    }
+
+    @Test
+    public void borrarTareaDeEquipoSePuedeDeshacerSoloDesdeEseEquipo() throws Exception {
+
+        // Ana es miembro de dos equipos y borra una tarea del primero
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipo1 = equipoService.crearEquipo("Piso compartido").getId();
+        Long equipo2 = equipoService.crearEquipo("Trabajo").getId();
+        equipoService.añadirUsuarioAEquipo(equipo1, anaId);
+        equipoService.añadirUsuarioAEquipo(equipo2, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipo1, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+        MockHttpSession sesion = new MockHttpSession();
+
+        MvcResult borrado = this.mockMvc.perform(post("/equipos/" + equipo1 + "/tareas/" + tareaId + "/borrar")
+                        .session(sesion).param("destacadas", "true"))
+                .andExpect(redirectedUrl("/equipos/" + equipo1 + "?destacadas=true"))
+                .andExpect(flash().attribute("tareaBorrada", "Cortar la cebolla"))
+                .andReturn();
+
+        // El detalle muestra el aviso para deshacer
+        this.mockMvc.perform(get("/equipos/" + equipo1).session(sesion).flashAttrs(borrado.getFlashMap()))
+                .andExpect(content().string(allOf(
+                        containsString("Tarea «Cortar la cebolla» borrada"),
+                        containsString("action=\"/equipos/" + equipo1 + "/tareas/deshacer-borrado\""))));
+
+        // Desde el otro equipo y desde el listado personal no se recupera
+        this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/deshacer-borrado").session(sesion))
+                .andExpect(flash().attribute("error", "No hay ninguna tarea borrada que recuperar"));
+        this.mockMvc.perform(post("/usuarios/" + anaId + "/tareas/deshacer-borrado").session(sesion))
+                .andExpect(flash().attribute("error", "No hay ninguna tarea borrada que recuperar"));
+
+        // Desde su equipo sí, con su responsable
+        this.mockMvc.perform(post("/equipos/" + equipo1 + "/tareas/deshacer-borrado").session(sesion))
+                .andExpect(redirectedUrl("/equipos/" + equipo1))
+                .andExpect(flash().attribute("mensaje", "Tarea «Cortar la cebolla» recuperada"));
+        assertThat(tareaService.allTareasEquipo(equipo1)).singleElement()
+                .extracting(TareaData::getUsuarioId).isEqualTo(anaId);
+    }
+
+    @Test
+    public void deshacerBorradoEnEquipoDevuelve401AQuienNoEsMiembro() throws Exception {
+
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/deshacer-borrado"))
+                .andExpect(status().isUnauthorized());
     }
 }

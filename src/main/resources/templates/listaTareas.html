@@ -21,6 +21,10 @@
         <span th:text="${mensaje}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
     </div>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
 
     <!-- Filtros: categoría, solo destacadas y mostrar completadas. Se combinan entre sí:
          al cambiar cualquiera se envía el formulario con los tres. -->
@@ -91,9 +95,7 @@
                 <form method="post" th:action="@{/tareas/{id}/estado(id=${tarea.id})}"
                       class="estado-tarea" th:classappend="'estado-' + ${tarea.estado?.name()}">
                     <!-- Para volver al listado con los mismos filtros -->
-                    <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
-                    <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
-                    <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+                    <th:block th:replace="fragments :: filtrosListado"></th:block>
                     <select class="form-select form-select-sm" name="estado"
                             aria-label="Estado de la tarea" onchange="this.form.submit()">
                         <option th:each="estado : ${estados}"
@@ -105,9 +107,12 @@
             <td class="tarea-acciones">
                 <a class="boton-icono" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
                    title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
-                <button class="boton-icono peligro" type="button"
-                        title="Borrar tarea" aria-label="Borrar tarea"
-                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '\', \'la tarea\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                <!-- Sin confirmación: el borrado se puede deshacer con el aviso o con Ctrl+Z / ⌘+Z -->
+                <form class="d-inline" method="post" th:action="@{/tareas/{id}/borrar(id=${tarea.id})}">
+                    <th:block th:replace="fragments :: filtrosListado"></th:block>
+                    <button class="boton-icono peligro" type="submit"
+                            title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                </form>
             </td>
         </tr>
         </tbody>
@@ -119,7 +124,9 @@
 
 <div th:replace="fragments::javascript"/>
 
-<!-- Lanzamos una petición DELETE por JavaScript para borrar una tarea o su comentario -->
+<th:block th:replace="fragments :: deshacerBorrado (url=@{/usuarios/{id}/tareas/deshacer-borrado(id=${usuario.id})})"></th:block>
+
+<!-- Lanzamos una petición DELETE por JavaScript para borrar el comentario de una tarea -->
 <script type="text/javascript">
     function del(urlBorrar, elemento) {
         if (confirm('¿Estás seguro/a de que quieres borrar ' + elemento + '?')) {

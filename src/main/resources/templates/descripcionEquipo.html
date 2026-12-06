@@ -115,8 +115,8 @@
                                        th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                        title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                                     <form class="d-inline" method="post"
-                                          th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}"
-                                          onsubmit="return confirm('¿Seguro que quieres borrar la tarea?');">
+                                          th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
+                                        <th:block th:replace="fragments :: filtrosListado"></th:block>
                                         <button class="boton-icono peligro" type="submit"
                                                 title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                                     </form>
@@ -160,8 +160,8 @@
                                th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
                                title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                             <form class="d-inline" method="post"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}"
-                                  onsubmit="return confirm('¿Seguro que quieres borrar la tarea?');">
+                                  th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
+                                <th:block th:replace="fragments :: filtrosListado"></th:block>
                                 <button class="boton-icono peligro" type="submit"
                                         title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                             </form>
@@ -191,6 +191,10 @@
 </div>
 
 <div th:replace="fragments::javascript"/>
+
+<th:block th:if="${esMiembro}">
+    <th:block th:replace="fragments :: deshacerBorrado (url=@{/equipos/{id}/tareas/deshacer-borrado(id=${equipo.id})})"></th:block>
+</th:block>
 
 </body>
 </html>

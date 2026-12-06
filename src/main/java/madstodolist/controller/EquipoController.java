@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
@@ -31,6 +32,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -44,6 +46,9 @@ public class EquipoController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    PapeleraTareas papeleraTareas;
 
     @Autowired
     TareaService tareaService;
@@ -159,6 +164,8 @@ public class EquipoController {
             model.addAttribute("categoriaSeleccionada", idCategoria);
             model.addAttribute("soloDestacadas", soloDestacadas);
             model.addAttribute("verCompletadas", verCompletadas);
+            // Si hay tareas del equipo borradas, se pueden recuperar con Deshacer o Ctrl+Z
+            model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
 
             // Agrupadas por responsable, dejando fuera las que no tienen
             model.addAttribute("tareasPorMiembro", tareas.stream()
@@ -383,18 +390,63 @@ public class EquipoController {
         return "redirect:/equipos/" + idEquipo;
     }
 
-    // Borra una tarea del equipo. Solo puede hacerlo un miembro del equipo.
+    // Borra una tarea del equipo. Solo puede hacerlo un miembro del equipo. Vuelve al detalle,
+    // con los mismos filtros, mostrando el aviso para deshacer el borrado.
     @PostMapping("/equipos/{id}/tareas/{idTarea}/borrar")
     public String borrarTareaDeEquipo(@PathVariable(value="id") Long idEquipo,
                                       @PathVariable(value="idTarea") Long idTarea,
+                                      @RequestParam(value="categoria", required=false) Long idCategoria,
+                                      @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                      @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                       RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
-        comprobarTareaDeEquipo(idEquipo, idTarea);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
 
-        tareaService.borraTarea(idTarea);
-        flash.addFlashAttribute("mensaje", "Tarea borrada correctamente");
+        papeleraTareas.guarda(tareaService.borraTarea(idTarea));
+        flash.addFlashAttribute("tareaBorrada", tarea.getTitulo());
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas);
         return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Deshace el último borrado de una tarea de este equipo (botón Deshacer o Ctrl+Z / ⌘+Z).
+    // Solo puede hacerlo un miembro del equipo.
+    @PostMapping("/equipos/{id}/tareas/deshacer-borrado")
+    public String deshacerBorradoTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                             @RequestParam(value="categoria", required=false) Long idCategoria,
+                                             @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                             @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                             RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+
+        Optional<TareaData> borrada = papeleraTareas.sacaUltimaDeEquipo(idEquipo);
+        if (borrada.isEmpty()) {
+            redirect.addFlashAttribute("error", "No hay ninguna tarea borrada que recuperar");
+        } else {
+            try {
+                tareaService.restauraTarea(borrada.get());
+                redirect.addFlashAttribute("mensaje", "Tarea «" + borrada.get().getTitulo() + "» recuperada");
+            } catch (TareaServiceException e) {
+                redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
+            }
+        }
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Añade a la redirección los filtros activos del detalle, para volver a él tal como estaba
+    private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
+                              boolean verCompletadas) {
+        if (idCategoria != null) {
+            redirect.addAttribute("categoria", idCategoria);
+        }
+        if (soloDestacadas) {
+            redirect.addAttribute("destacadas", true);
+        }
+        if (verCompletadas) {
+            redirect.addAttribute("completadas", true);
+        }
     }
 
     // Un miembro se asigna a sí mismo una tarea del equipo que estaba sin asignar

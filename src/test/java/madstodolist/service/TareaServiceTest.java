@@ -401,4 +401,47 @@ public class TareaServiceTest {
         assertThat(tareaService.allTareasUsuario(usuarioId, null, true, true))
                 .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
     }
+
+    @Test
+    public void restauraTareaRecuperaUnaTareaPersonalBorradaConTodosSusDatos() {
+        // GIVEN una tarea personal con comentario, en progreso, destacada y con categoría
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        tareaService.guardaComentario(tareaId, "Con agua caliente");
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        tareaService.cambiaDestacada(tareaId, true);
+        tareaService.asignaCategoria(tareaId, categoriaId);
+
+        // WHEN se borra y se restaura la copia
+        TareaData copia = tareaService.borraTarea(tareaId);
+        assertThat(tareaService.findById(tareaId)).isNull();
+        TareaData recuperada = tareaService.restauraTarea(copia);
+
+        // THEN vuelve a estar en las tareas del usuario con todos sus datos
+        assertThat(recuperada.getId()).isNotNull();
+        assertThat(recuperada.getTitulo()).isEqualTo("Lavar coche");
+        assertThat(recuperada.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(recuperada.getEquipoId()).isNull();
+        assertThat(recuperada.getComentario()).isEqualTo("Con agua caliente");
+        assertThat(recuperada.getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
+        assertThat(recuperada.isDestacada()).isTrue();
+        assertThat(recuperada.getCategoriaId()).isEqualTo(categoriaId);
+        assertThat(tareaService.allTareasUsuario(usuarioId)).extracting(TareaData::getTitulo)
+                .containsExactlyInAnyOrder("Lavar coche", "Renovar DNI");
+    }
+
+    @Test
+    public void restauraTareaSinSuCategoriaSiSeHaBorrado() {
+        // GIVEN una tarea borrada cuya categoría se ha borrado después
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long categoriaId = categoriaService.nuevaCategoriaUsuario(ids.get("usuarioId"), "Casa").getId();
+        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+        TareaData copia = tareaService.borraTarea(ids.get("tareaId"));
+        categoriaService.borraCategoria(categoriaId);
+
+        // WHEN, THEN se recupera sin categoría
+        assertThat(tareaService.restauraTarea(copia).getCategoriaId()).isNull();
+    }
 }
