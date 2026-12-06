@@ -119,6 +119,18 @@
     <script th:src="@{/js/deshacer.js}"></script>
 </th:block>
 
+<!-- Selector de estado de una tarea: envía el cambio a la url recibida y conserva los filtros del listado -->
+<form th:fragment="selectorEstado (tarea, url)" method="post" th:action="${url}"
+      class="estado-tarea" th:classappend="'estado-' + ${tarea.estado?.name()}">
+    <th:block th:replace="fragments :: filtrosListado"></th:block>
+    <select class="form-select form-select-sm" name="estado"
+            aria-label="Estado de la tarea" onchange="this.form.submit()">
+        <option th:each="estado : ${estados}"
+                th:value="${estado}" th:text="${estado.descripcion}"
+                th:selected="${estado == tarea.estado}"></option>
+    </select>
+</form>
+
 <!-- Campos ocultos con los filtros activos del listado, para que los formularios vuelvan a él igual -->
 <th:block th:fragment="filtrosListado">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
