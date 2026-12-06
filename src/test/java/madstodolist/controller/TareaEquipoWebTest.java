@@ -483,4 +483,25 @@ public class TareaEquipoWebTest {
                 .andExpect(status().isNotFound());
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.TODO);
     }
+
+    @Test
+    public void detalleEquipoMuestraSelectorDeEstadoEnTareasAsignadas() throws Exception {
+
+        // Una tarea asignada a Ana y en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // El selector envía el cambio al endpoint de la tarea y ofrece los tres estados en español
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"),
+                        containsString("Por hacer"),
+                        containsString("En progreso"),
+                        containsString("Hecha"))));
+    }
 }
