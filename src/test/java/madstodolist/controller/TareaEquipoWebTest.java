@@ -415,7 +415,7 @@ public class TareaEquipoWebTest {
     }
 
     @Test
-    public void cambiarEstadoDeTareaEquipoLoGuardaYRedirigeAlEquipo() throws Exception {
+    public void cambiarEstadoTareaEquipoGuardaYRedirigeAlEquipo() throws Exception {
 
         // Una tarea asignada a Luis; quien la cambia es Ana, que no es la responsable
         Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
@@ -434,7 +434,7 @@ public class TareaEquipoWebTest {
     }
 
     @Test
-    public void cambiarEstadoDeTareaEquipoSinAsignarConservaFiltros() throws Exception {
+    public void cambiarEstadoTareaEquipoSinAsignarConservaFiltros() throws Exception {
 
         Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
         Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
