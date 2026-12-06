@@ -465,4 +465,22 @@ public class TareaEquipoWebTest {
                 .andExpect(status().isUnauthorized());
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.TODO);
     }
+
+    @Test
+    public void cambiarEstadoTareaDeOtroEquipoDevuelve404() throws Exception {
+
+        // Ana es miembro de los dos equipos, pero la tarea es del primero y la pide por el segundo
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipo1 = equipoService.crearEquipo("Piso compartido").getId();
+        Long equipo2 = equipoService.crearEquipo("Trabajo").getId();
+        equipoService.añadirUsuarioAEquipo(equipo1, anaId);
+        equipoService.añadirUsuarioAEquipo(equipo2, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipo1, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().isNotFound());
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+    }
 }
