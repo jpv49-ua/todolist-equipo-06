@@ -1,0 +1,32 @@
+# Imagen para desplegar en Render (ver «Despliegue en Render y Supabase» en el README).
+#
+# A diferencia del Dockerfile normal, que usa arrancar.sh prod y copia el .jar ya
+# compilado en target/, esta imagen compila la app dentro: Render construye desde el
+# repositorio limpio, sin target/. El Dockerfile normal no cambia, para que en local
+# todo siga igual.
+#
+# Construir y probar en local:
+#   docker build -f Dockerfile.render -t mads-todolist-render .
+
+# ---------- Etapa 1: compilar ----------
+FROM eclipse-temurin:17-jdk-jammy AS compilacion
+WORKDIR /app
+
+# Primero solo lo necesario para descargar las dependencias, para que Docker
+# reutilice esta capa mientras no cambie el pom.xml
+COPY mvnw pom.xml ./
+COPY .mvn .mvn
+RUN chmod +x mvnw && ./mvnw -q -B dependency:go-offline
+
+COPY src src
+RUN ./mvnw -q -B package -DskipTests
+
+# ---------- Etapa 2: ejecutar ----------
+FROM eclipse-temurin:17-jre-jammy
+COPY --from=compilacion /app/target/*.jar /app.jar
+
+# Igual que el Dockerfile normal, más MaxRAMPercentage para que Java no pase de la
+# memoria de la instancia gratuita de Render (512 MB).
+# java.security.egd evita que el servidor se cuelgue al iniciar la HttpSession
+# esperando a /dev/random (ver el comentario del Dockerfile normal).
+ENTRYPOINT ["sh","-c","java -XX:MaxRAMPercentage=75 -Djava.security.egd=file:/dev/urandom -jar /app.jar ${0} ${@}"]

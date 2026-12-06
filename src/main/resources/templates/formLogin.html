@@ -18,6 +18,8 @@
 
         <div class="alert alert-danger" th:if="${error != null}" th:text="${error}"></div>
 
+        <th:block th:replace="fragments :: botonesOAuth ('o con tu correo')"></th:block>
+
         <form method="post" th:action="@{/login}" th:object="${loginData}">
             <div class="mb-3">
                 <label class="form-label" for="eMail">Usuario</label>

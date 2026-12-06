@@ -2,11 +2,12 @@
 
 Aplicación ToDoList de la asignatura [MADS](https://cvnet.cpd.ua.es/Guia-Docente/GuiaDocente/Index?wlengua=es&wcodasi=34037&scaca=2026-27) desarrollada con Spring Boot y plantillas Thymeleaf.
 
-Versión actual: **1.4.0-SNAPSHOT**
+Versión actual: **1.5.0-SNAPSHOT**
 
 ## Funcionalidades
 
 - Registro, login y logout de usuarios.
+- Inicio de sesión con GitHub y con Google (Gmail), además de con email y contraseña. Los botones solo salen si se han configurado las claves de cada proveedor; ver [Iniciar sesión con GitHub y Google](#iniciar-sesión-con-github-y-google).
 - Gestión de tareas propias: listar, crear, editar y borrar.
 - Menú común: en escritorio es una columna fija a la izquierda con enlaces a las tareas, las destacadas, los equipos, las categorías y (solo el administrador) los usuarios, más el botón de modo claro/oscuro y el desplegable del usuario al pie; el enlace de la sección actual aparece marcado. En móvil se convierte en una barra superior (logo, tema y usuario) y una barra de pestañas fija abajo con Tareas, Equipos, un botón + para crear una tarea, Categorías y Cuenta. El logo enlaza a la página "acerca de".
 - Perfil y base de datos: la página "acerca de" (`/about`) muestra el perfil activo y la base de datos a la que está conectada la aplicación (motor, host y nombre; nunca el usuario ni la contraseña). Fuera de producción, una etiqueta bajo el logo, en el menú, el login y el registro, lo resume, p.ej. «dev · H2» o «postgres · PostgreSQL». Con el perfil `postgres-prod` la etiqueta no aparece. Los datos los da el bean `EntornoInfo` (`config/EntornoInfo.java`).
@@ -17,7 +18,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Tras registrarse, el usuario entra directamente en la aplicación sin tener que hacer login.
 - Página de cuenta (`/cuenta`) con los datos del usuario logeado, accesible desde el desplegable del usuario.
 - Edición del perfil (`/cuenta/editar`): desde su página de cuenta, cada usuario puede modificar su email, su nombre y su fecha de nacimiento. No se puede dejar el email vacío ni usar uno que ya pertenezca a otro usuario; la contraseña y los atributos `admin` y `bloqueado` no se modifican.
-- Cambio de contraseña (`/cuenta/contrasena`): desde su página de cuenta, cada usuario puede cambiar su contraseña indicando la actual y escribiendo dos veces la nueva. La actual tiene que ser correcta, la nueva no puede estar vacía ni ser igual a la actual, y las dos nuevas tienen que coincidir. Los campos del formulario nunca vienen rellenos. El resto de datos del usuario no se modifica.
+- Cambio de contraseña (`/cuenta/contrasena`): desde su página de cuenta, cada usuario puede cambiar su contraseña indicando la actual y escribiendo dos veces la nueva. Quien entró con GitHub o Google y aún no tiene contraseña ve *Crear contraseña*, que no pide la actual. La actual tiene que ser correcta, la nueva no puede estar vacía ni ser igual a la actual, y las dos nuevas tienen que coincidir. Los campos del formulario nunca vienen rellenos. El resto de datos del usuario no se modifica.
 - Comentario en las tareas: cada tarea puede tener un comentario, que se muestra junto a ella en el listado de tareas. En el listado, la última columna tiene los botones para editar y borrar la tarea, y la columna *Comentario* los botones para añadir, editar y borrar el comentario. El comentario se escribe en la página `/tareas/{id}`.
 - Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo. Si el equipo tiene tareas, antes de eliminarlo se muestra un aviso con sus tareas y se puede elegir entre eliminar el equipo junto con sus tareas o cancelar.
 - Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
@@ -79,7 +80,7 @@ $ ./mvnw spring-boot:run
 
 ```
 $ ./mvnw clean package
-$ java -jar target/todolist-equipo-06-1.4.0-SNAPSHOT.jar
+$ java -jar target/todolist-equipo-06-1.5.0-SNAPSHOT.jar
 ```
 
 ### Con Docker
@@ -118,7 +119,7 @@ $ sql/cargar-bd.sh --reset --datos
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres-prod
 ```
 
-`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql` y `schema-1.3.0-1.4.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
+`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql`, `schema-1.3.0-1.4.0.sql` y `schema-1.4.0-1.5.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
 
 - `--reset` borra antes todo el esquema `public`, así que se pierden los datos. Sin `--reset` solo funciona con una base de datos vacía: si ya tiene tablas, avisa y no hace nada.
 - `--datos` carga al final los [datos de prueba](#datos-de-prueba) (`sql/datos-prueba-1.4.0.sql`).
@@ -136,6 +137,7 @@ $ docker run -d --name postgres-prod --network network-equipo -e POSTGRES_USER=m
 $ docker exec -i postgres-prod psql -U mads mads < sql/backup11112026.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
+$ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
 
 # O, en lugar del backup, esquema + datos de prueba (borra lo que haya)
 $ CONTENEDOR=postgres-prod sql/cargar-bd.sh --reset --datos
@@ -221,6 +223,170 @@ Además hay:
 Como ya existe un administrador, la casilla *Registrar como administrador* no aparece en `/registro`.
 
 La consola de H2 está disponible en [http://localhost:8080/h2-console](http://localhost:8080/h2-console) con la URL JDBC `jdbc:h2:mem:dev`.
+
+## Despliegue en Render y Supabase
+
+La app se puede usar desde Internet con dos servicios gratuitos:
+- **Render** ejecuta la app. Cada push a `develop`, es decir, cada PR mergeada, la vuelve a desplegar.
+- **Supabase** guarda la base de datos PostgreSQL.
+
+El despliegue no cambia nada en local: los perfiles `dev`, `postgres` y `postgres-prod` se arrancan igual con `arrancar.sh`. Lo único propio de Render está en dos ficheros nuevos y en sus variables de entorno:
+- `Dockerfile.render`: compila la app dentro de la imagen, porque Render construye desde el repositorio limpio, sin `target/`. El `Dockerfile` de siempre sigue siendo el que usa `./arrancar.sh prod`.
+- `sql/cargar-bd-remota.sh`: carga el esquema y los datos de prueba en una base de datos remota.
+
+### 1. Base de datos en Supabase
+
+1. Crear un proyecto en [supabase.com](https://supabase.com):
+   - plan *Free*, sin conectar el repositorio de GitHub (no hace falta);
+   - región europea, mejor cerca de Frankfurt, que es donde va Render;
+   - desactivar *Enable Data API* y *Grant API access to new tables automatically*, y activar *Enable RLS on new tables automatically*: la app no usa la API de Supabase;
+   - guardar la contraseña de la base de datos. Conviene que sea **solo de letras y números**, porque `%`, `/`, `@`, `:`, `#` o `?` rompen la URL de conexión.
+2. En **Connect → Method: Session pooler → Type: URI** copiar la URI. Es de la forma `postgresql://postgres.<ref-del-proyecto>:[YOUR-PASSWORD]@<host-del-pooler>:5432/postgres`.
+   - El **usuario** es `postgres.<ref-del-proyecto>`.
+   - El **host del pooler** hay que copiarlo **tal cual**, porque depende de la región y del proyecto. Por ejemplo, `aws-0-eu-west-2.pooler.supabase.com` en Londres, o `aws-0-eu-central-1.pooler.supabase.com` / `aws-1-eu-central-1.pooler.supabase.com` en Frankfurt.
+   - Hay que usar el *Session pooler*, porque la conexión directa solo funciona por IPv6 y Render usa IPv4.
+3. Con Docker arrancado, cargar el esquema y los datos de prueba, cambiando `[YOUR-PASSWORD]` por la contraseña (sin corchetes) y añadiendo `?sslmode=require`:
+
+   ```bash
+   BD_URL='postgresql://postgres.<ref-del-proyecto>:<contraseña>@<host-del-pooler>:5432/postgres?sslmode=require' \
+     sql/cargar-bd-remota.sh --datos
+   ```
+
+   Ejecutarlo en una terminal propia: la contraseña va en el comando.
+
+   Errores frecuentes:
+   - `tenant/user ... not found`: el host no es el del proyecto (otra región). Copiarlo de nuevo de *Connect*.
+   - `password authentication failed`: la contraseña no es la actual. Tras cambiarla en *Project Settings → Database → Reset database password*, el pooler tarda uno o dos minutos en aceptarla.
+   - `invalid percent-encoded token`: la contraseña tiene `%`. Cambiarla por una solo de letras y números.
+
+   - El script ejecuta `psql` en un contenedor temporal, así que no hace falta tenerlo instalado.
+   - Quita al vuelo los `ALTER ... OWNER TO mads` de las migraciones, porque en Supabase no existe ese rol.
+   - Al terminar activa *Row Level Security* en las tablas. Así la API REST que Supabase publica sobre el esquema `public` no devuelve nada; la app entra como dueña de las tablas y no le afecta.
+   - Con `--reset` borra antes las tablas de la app, pidiendo confirmación, y las vuelve a cargar. Solo borra esas tablas, no el esquema `public`.
+
+### 2. App en Render
+
+1. En [render.com](https://render.com): *New → Web Service*, elegir este repositorio y configurar:
+   - **Branch**: `develop`
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./Dockerfile.render`
+   - **Region**: Frankfurt (Render no tiene Londres; es la más cercana a las regiones europeas de Supabase)
+   - **Instance Type**: Free
+2. Variables de entorno (*Environment*):
+
+   | Variable | Valor |
+   |---|---|
+   | `SPRING_PROFILES_ACTIVE` | `postgres-prod` |
+   | `PORT` | `8080` |
+   | `SPRING_DATASOURCE_URL` | `jdbc:postgresql://<host-del-pooler>:5432/postgres?sslmode=require` (la URI de Supabase con `jdbc:` delante y sin usuario ni contraseña) |
+   | `SPRING_DATASOURCE_USERNAME` | `postgres.<ref-del-proyecto>` |
+   | `SPRING_DATASOURCE_PASSWORD` | la contraseña de Supabase |
+   | `LOGGING_LEVEL_ORG_HIBERNATE_SQL` | `info` |
+   | `LOGGING_LEVEL_MADSTODOLIST` | `info` |
+
+   - Las variables `SPRING_DATASOURCE_*` tienen prioridad sobre `application-postgres-prod.properties`, que en local sigue apuntando a `postgres-prod`.
+   - `PORT` le dice a Render en qué puerto escucha la app.
+   - Las dos `LOGGING_LEVEL_*` quitan del log el SQL que en local sale en modo *debug*.
+3. En *Settings*:
+   - **Health Check Path**: `/login`.
+   - **Auto-Deploy**: *After CI Checks Pass*, para que solo despliegue si pasan los tests de GitHub Actions.
+
+La app queda en `https://<nombre-del-servicio>.onrender.com`.
+
+### Avisos
+
+- **La app se duerme** tras 15 minutos sin visitas, y la siguiente tarda cerca de un minuto en cargar.
+- **Supabase pausa la base de datos** si pasa una semana sin actividad. Avisa antes por correo y se reactiva desde su panel.
+- **Contraseñas de prueba**: con los datos de prueba cargados, cualquiera que conozca la URL puede entrar como `admin@ua`/`admin` o `user@ua`/`123`. Conviene cambiarlas desde la app al desplegar.
+
+Para probar la imagen de Render en local:
+
+```bash
+docker build -f Dockerfile.render -t mads-todolist-render .
+```
+
+## Iniciar sesión con GitHub y Google
+
+En el login y el registro salen los botones **Entrar con GitHub** y **Entrar con Google** cuando el proveedor está configurado. Sin configurar (lo normal en local) no salen, `/login/github` y `/login/google` dan 404 y la app funciona como siempre.
+
+**Cómo funciona** (`OAuthController` y el paquete `oauth`): es OAuth 2.0 con el flujo *authorization code*, sin Spring Security.
+
+1. `/login/{github|google}` guarda en la sesión un valor aleatorio (*state*) y redirige al proveedor.
+2. El proveedor pide permiso al usuario y vuelve a `/login/{github|google}/callback` con un código y el mismo *state*. Si el *state* no coincide, no se inicia sesión.
+3. La app cambia el código por un token, lee con él el usuario de GitHub o la cuenta de Google y el **email verificado**. El token no se guarda.
+4. `UsuarioService.loginExterno` elige el usuario:
+   - con GitHub, el que tiene ese usuario de GitHub (columna `usuarios.github_login`, nueva en el esquema 1.5.0);
+   - si no, el que tiene ese email, que queda vinculado a la cuenta de GitHub y conserva su contraseña;
+   - si no hay ninguno, crea uno nuevo **sin contraseña** y sin ser administrador.
+5. Un usuario bloqueado no puede entrar. Si no, se inicia la sesión igual que con contraseña (`ManagerUserSession`).
+
+Un usuario sin contraseña que intenta entrar con su correo ve «no tiene contraseña: entra con GitHub o Google». Desde *Cuenta → Crear contraseña* puede crear una. La cuenta muestra también su usuario de GitHub.
+
+**Configuración** (variables de entorno):
+
+| Variable | Valor |
+|---|---|
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | De la OAuth App de GitHub |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Del cliente OAuth de Google |
+| `APP_URL` | URL pública de la app, sin `/` final. Por defecto `http://localhost:8080` |
+
+La dirección de vuelta que se registra en cada proveedor es `APP_URL` + `/login/github/callback` o `/login/google/callback`, y tiene que coincidir exactamente.
+
+### GitHub
+
+1. En GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*. No hace falta ser administrador del repositorio.
+   - **Homepage URL**: la de la app (es solo informativa).
+   - **Redirect URIs**: una para local y otra para Render (con *Add redirect URI*), así la misma app sirve para las dos:
+     - `http://localhost:8080/login/github/callback`
+     - `https://todolist-equipo-06.onrender.com/login/github/callback`
+   - Sin marcar *Allow wildcard matching* ni *Enable Device Flow*. *Expire user access tokens* da igual: la app usa el token una sola vez al entrar.
+2. Copiar el *Client ID* y generar un *Client secret* (*Generate a new client secret*; solo se ve una vez).
+3. Ponerlos en Render (*Environment*) como `GITHUB_CLIENT_ID` y `GITHUB_CLIENT_SECRET`, junto con `APP_URL=https://todolist-equipo-06.onrender.com`.
+
+Para probar en local, ver [En local](#en-local).
+
+### Google (Gmail)
+
+1. En [Google Cloud Console](https://console.cloud.google.com/): crear un proyecto.
+2. *APIs y servicios → Pantalla de consentimiento de OAuth* (o *Google Auth Platform*): tipo **Externo**, con el nombre de la app y un email de contacto. Los permisos (`openid`, `email`, `profile`) son básicos y no necesitan verificación de Google. Mientras la app esté *En pruebas*, solo pueden entrar los usuarios de prueba que se añadan ahí; para que entre cualquiera hay que pulsar *Publicar app*.
+3. *Credenciales → Crear credenciales → ID de cliente de OAuth*, tipo **Aplicación web**, con dos *URI de redireccionamiento autorizados*:
+   - `https://todolist-equipo-06.onrender.com/login/google/callback`
+   - `http://localhost:8080/login/google/callback`
+4. Poner el *ID de cliente* y el *Secreto del cliente* en Render como `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`. Para probar en local, ver [En local](#en-local).
+
+### En local
+
+`arrancar.sh` lee las claves del fichero `.env.local`, si existe. Está en `.gitignore`, así que no se sube a GitHub.
+
+1. Copiar la plantilla:
+
+   ```bash
+   cp .env.local.example .env.local
+   ```
+
+2. Rellenar en `.env.local` las claves de GitHub y de Google. Las de un proveedor que se dejen vacías dejan su botón sin mostrar.
+3. Arrancar como siempre: `./arrancar.sh dev`, `./arrancar.sh postgres` o `./arrancar.sh prod`. Al empezar sale «==> Cargando claves de .env.local».
+   - En `prod`, `arrancar.sh` pasa las claves al contenedor de la app.
+   - `APP_URL` toma el puerto de `PUERTO_APP`; por defecto, `http://localhost:8080`.
+
+Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. También se pueden poner las variables delante del comando, p.ej. `GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=... ./arrancar.sh dev`.
+
+- Hay que abrir la app con `localhost`, no con `127.0.0.1`, y con el puerto registrado en GitHub y Google (8080). Si no, la dirección de vuelta no coincide.
+- Las claves se pasan entre compañeros por privado. Nunca en el repositorio, en una issue o en el chat.
+
+### Base de datos
+
+El esquema 1.5.0 añade `usuarios.github_login`. Para aplicarlo a una base de datos que ya tiene datos, sin borrarlos:
+
+```bash
+# Supabase
+BD_URL='postgresql://...' sql/cargar-bd-remota.sh --migracion schema-1.4.0-1.5.0.sql
+# Contenedores locales (o recargarlos con ./arrancar.sh postgres --reset --datos)
+docker exec -i postgres-develop psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
+docker exec -i postgres-prod psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
+```
+
+Hay que aplicarlo **antes** de desplegar la versión 1.5.0: con `ddl-auto=validate`, la app no arranca si falta la columna.
 
 ## Tests
 
@@ -310,7 +476,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 ### Autenticación y autorización
 
-- Al hacer login, `UsuarioService.login` comprueba el email, la contraseña y si el usuario está bloqueado. Si todo es correcto, `ManagerUserSession` guarda el id del usuario en la sesión HTTP.
+- Al hacer login, `UsuarioService.login` comprueba el email, la contraseña y si el usuario está bloqueado. Con GitHub o Google, el usuario lo elige `UsuarioService.loginExterno` (ver [Iniciar sesión con GitHub y Google](#iniciar-sesión-con-github-y-google)). Si todo es correcto, `ManagerUserSession` guarda el id del usuario en la sesión HTTP.
 - Cada controlador comprueba el usuario de la sesión antes de atender la petición:
   - En las páginas de tareas y de su comentario, el usuario logeado debe ser el dueño de las tareas. Si no lo es, se devuelve 401.
   - En `/registrados`, `/registrados/{id}` y las acciones de bloqueo, el usuario logeado debe ser el administrador. Si no hay nadie logeado, se devuelve 401. Si el usuario no es administrador, se devuelve 401 con el mensaje "No tienes permisos suficientes para acceder a esta página".
@@ -325,6 +491,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 |---|---|
 | `GET/POST /login`, `GET /logout` | Login y logout |
 | `GET/POST /registro` | Registro de usuarios |
+| `GET /login/{github\|google}`, `GET /login/{github\|google}/callback` | Entrar con GitHub o Google (404 si el proveedor no está configurado) |
 | `GET /about` | Página "acerca de" (versión y fecha de release) |
 | `GET /usuarios/{id}/tareas?categoria={idCategoria}&destacadas=true` | Listado de tareas del usuario, opcionalmente filtrado por categoría y solo con las destacadas |
 | `GET/POST /usuarios/{id}/tareas/nueva` | Crear tarea |
@@ -341,7 +508,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `POST /registrados/{id}/bloquear`, `POST /registrados/{id}/habilitar` | Bloquear o habilitar a un usuario (solo administrador) |
 | `GET /cuenta` | Datos del usuario logeado |
 | `GET/POST /cuenta/editar` | Editar el perfil del usuario logeado |
-| `GET/POST /cuenta/contrasena` | Cambiar la contraseña del usuario logeado |
+| `GET/POST /cuenta/contrasena` | Cambiar la contraseña del usuario logeado, o crearla si entró con GitHub o Google y no tiene |
 | `GET /equipos` | Listado de equipos |
 | `GET /equipos/{id}?categoria={idCategoria}&destacadas=true` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría y solo con las destacadas |
 | `GET/POST /equipos/nuevo` | Crear equipo (el creador queda como miembro) |
@@ -364,3 +531,4 @@ Las plantillas Thymeleaf están en `src/main/resources/templates`. `fragments.ht
 - [Tablero Trello](https://trello.com/b/fCOcYYIh/todolist-grupal-mads)
 - [Tablero GitHub](https://github.com/users/jpv49-ua/projects/9/views/1)
 - [Repositorio GitHub](https://github.com/jpv49-ua/todolist-equipo-06)
+- [App en internet](https://todolist-equipo-06.onrender.com/)
