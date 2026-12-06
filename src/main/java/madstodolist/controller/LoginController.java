@@ -4,6 +4,8 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.LoginData;
 import madstodolist.dto.RegistroData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.oauth.ProveedorOAuth;
+import madstodolist.oauth.ProveedoresOAuth;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 
 import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
+import java.util.List;
 
 @Controller
 public class LoginController {
@@ -24,6 +27,16 @@ public class LoginController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    ProveedoresOAuth proveedoresOAuth;
+
+    // Botones «Entrar con GitHub / Google» del login y del registro.
+    // Solo salen los proveedores configurados (ver OAuthController)
+    @ModelAttribute("proveedoresOAuth")
+    public List<ProveedorOAuth> proveedoresOAuth() {
+        return proveedoresOAuth.configurados();
+    }
 
     @GetMapping("/")
     public String home(Model model) {
@@ -52,6 +65,10 @@ public class LoginController {
             return "formLogin";
         } else if (loginStatus == UsuarioService.LoginStatus.ERROR_PASSWORD) {
             model.addAttribute("error", "Contraseña incorrecta");
+            return "formLogin";
+        } else if (loginStatus == UsuarioService.LoginStatus.SIN_PASSWORD) {
+            model.addAttribute("error", "Este usuario no tiene contraseña: entra con GitHub o Google"
+                    + " y, si quieres, crea una desde tu cuenta");
             return "formLogin";
         } else if (loginStatus == UsuarioService.LoginStatus.USER_BLOCKED) {
             model.addAttribute("error", "El usuario está bloqueado, contacta con el administrador");
@@ -104,7 +121,7 @@ public class LoginController {
 
    // El administrador entra directamente al listado de usuarios
    // y el resto de usuarios a su lista de tareas
-   private String paginaInicial(UsuarioData usuario) {
+   static String paginaInicial(UsuarioData usuario) {
         if (usuario.isAdmin())
             return "redirect:/registrados";
         return "redirect:/usuarios/" + usuario.getId() + "/tareas";

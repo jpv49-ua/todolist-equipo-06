@@ -25,6 +25,7 @@ MIGRACIONES=(
     schema-1.2.0.sql
     schema-1.2.0-1.3.0.sql
     schema-1.3.0-1.4.0.sql
+    schema-1.4.0-1.5.0.sql
 )
 DATOS=datos-prueba-1.4.0.sql
 
@@ -80,4 +81,4 @@ if $CARGAR_DATOS; then
     ejecutar < "$DIR/$DATOS"
 fi
 
-echo "Listo: base de datos de '$CONTENEDOR' en la versión 1.4.0$($CARGAR_DATOS && echo ' con datos de prueba')."
+echo "Listo: base de datos de '$CONTENEDOR' en la versión 1.5.0$($CARGAR_DATOS && echo ' con datos de prueba')."

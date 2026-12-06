@@ -126,6 +126,32 @@
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
 </th:block>
 
+<!-- Botones «Entrar con GitHub / Google» del login y del registro (ver OAuthController).
+     Solo salen los proveedores configurados; si no hay ninguno, no sale nada.
+     Logos: Octicons (GitHub, licencia MIT) y el logotipo «G» de Google para botones de inicio de sesión. -->
+<th:block th:fragment="botonesOAuth (separador)">
+    <th:block th:if="${!#lists.isEmpty(proveedoresOAuth)}">
+        <div class="botones-oauth">
+            <a th:each="proveedor : ${proveedoresOAuth}" th:href="@{/login/{id}(id=${proveedor.id})}"
+               th:class="'btn btn-outline-secondary w-100 boton-oauth boton-oauth-' + ${proveedor.id}">
+                <svg th:if="${proveedor.id == 'github'}" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                     fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+                    <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/>
+                </svg>
+                <svg th:if="${proveedor.id == 'google'}" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+                     viewBox="0 0 18 18" aria-hidden="true">
+                    <path fill="#EA4335" d="M9 3.48c1.69 0 2.83.73 3.48 1.34l2.54-2.48C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.96l2.91 2.26C4.6 5.05 6.62 3.48 9 3.48z"/>
+                    <path fill="#4285F4" d="M17.64 9.2c0-.74-.06-1.28-.19-1.84H9v3.34h4.96c-.1.83-.64 2.08-1.84 2.92l2.84 2.2c1.7-1.57 2.68-3.88 2.68-6.62z"/>
+                    <path fill="#FBBC05" d="M3.88 10.78A5.54 5.54 0 0 1 3.58 9c0-.62.11-1.22.29-1.78L.96 4.96A9.008 9.008 0 0 0 0 9c0 1.45.35 2.82.96 4.04l2.92-2.26z"/>
+                    <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.84-2.2c-.76.53-1.78.9-3.12.9-2.38 0-4.4-1.57-5.12-3.74L.97 13.04C2.45 15.98 5.48 18 9 18z"/>
+                </svg>
+                <span th:text="|Entrar con ${proveedor.nombre}|">Entrar con GitHub</span>
+            </a>
+        </div>
+        <div class="separador-acceso" th:text="${separador}">o</div>
+    </th:block>
+</th:block>
+
 <div th:fragment="javascript">
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/js/tema.js}"></script>

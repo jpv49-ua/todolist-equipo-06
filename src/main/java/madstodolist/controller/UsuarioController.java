@@ -150,7 +150,8 @@ public class UsuarioController {
             return "formCambiarPassword";
         }
 
-        flash.addFlashAttribute("mensaje", "Contraseña modificada correctamente");
+        flash.addFlashAttribute("mensaje", usuario.isTienePassword()
+                ? "Contraseña modificada correctamente" : "Contraseña creada correctamente");
         return "redirect:/cuenta";
     }
 

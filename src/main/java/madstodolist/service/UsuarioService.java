@@ -16,7 +16,11 @@ import java.util.stream.StreamSupport;
 @Service
 public class UsuarioService {
 
-    public enum LoginStatus {LOGIN_OK, USER_NOT_FOUND, ERROR_PASSWORD, USER_BLOCKED}
+    // SIN_PASSWORD: el usuario se creó al entrar con GitHub o Google y aún no tiene contraseña
+    public enum LoginStatus {LOGIN_OK, USER_NOT_FOUND, ERROR_PASSWORD, USER_BLOCKED, SIN_PASSWORD}
+
+    // Proveedores con los que se puede entrar sin contraseña
+    public enum ProveedorLogin {GITHUB, GOOGLE}
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -28,6 +32,8 @@ public class UsuarioService {
         Optional<Usuario> usuario = usuarioRepository.findByEmail(eMail);
         if (!usuario.isPresent()) {
             return LoginStatus.USER_NOT_FOUND;
+        } else if (usuario.get().getPassword() == null) {
+            return LoginStatus.SIN_PASSWORD;
         } else if (!usuario.get().getPassword().equals(password)) {
             return LoginStatus.ERROR_PASSWORD;
         } else if (usuario.get().isBloqueado()) {
@@ -57,6 +63,46 @@ public class UsuarioService {
             usuarioNuevo = usuarioRepository.save(usuarioNuevo);
             return modelMapper.map(usuarioNuevo, UsuarioData.class);
         }
+    }
+
+    // Usuario con el que se entra al iniciar sesión con GitHub o Google:
+    //  1. Con GitHub, el usuario que tiene ese usuario de GitHub (githubLogin).
+    //  2. Si no, el usuario con ese email, que queda vinculado a su cuenta de GitHub.
+    //     Así quien ya tenía cuenta con contraseña la conserva.
+    //  3. Si no hay ninguno, se crea uno nuevo sin contraseña y sin ser administrador.
+    // Con Google solo se usa el email (el proveedor tiene que haberlo verificado).
+    // No comprueba si el usuario está bloqueado: lo hace quien inicia la sesión.
+    @Transactional
+    public UsuarioData loginExterno(ProveedorLogin proveedor, String githubLogin, String email, String nombre) {
+        if (email == null || email.trim().isEmpty())
+            throw new UsuarioServiceException("La cuenta no tiene un email verificado");
+        email = email.trim();
+        if (proveedor == ProveedorLogin.GITHUB && (githubLogin == null || githubLogin.trim().isEmpty()))
+            throw new UsuarioServiceException("Falta el usuario de GitHub");
+
+        Usuario usuario = null;
+        if (proveedor == ProveedorLogin.GITHUB)
+            usuario = usuarioRepository.findByGithubLoginIgnoreCase(githubLogin).orElse(null);
+
+        if (usuario == null) {
+            usuario = usuarioRepository.findByEmail(email).orElse(null);
+            if (usuario != null && proveedor == ProveedorLogin.GITHUB) {
+                if (usuario.getGithubLogin() != null)
+                    throw new UsuarioServiceException("El usuario " + email
+                            + " ya está vinculado a otra cuenta de GitHub (@" + usuario.getGithubLogin() + ")");
+                usuario.setGithubLogin(githubLogin);
+                usuario = usuarioRepository.save(usuario);
+            }
+        }
+
+        if (usuario == null) {
+            usuario = new Usuario(email);
+            usuario.setNombre(nombre == null || nombre.trim().isEmpty() ? githubLogin : nombre.trim());
+            if (proveedor == ProveedorLogin.GITHUB)
+                usuario.setGithubLogin(githubLogin);
+            usuario = usuarioRepository.save(usuario);
+        }
+        return modelMapper.map(usuario, UsuarioData.class);
     }
 
     @Transactional(readOnly = true)
@@ -133,7 +179,8 @@ public class UsuarioService {
     }
 
     // Cambia la contraseña de un usuario.
-    // El usuario debe existir, la contraseña actual indicada debe ser la correcta,
+    // El usuario debe existir, la contraseña actual indicada debe ser la correcta
+    // (si no tiene, porque entró con GitHub o Google, crea una sin pedir la actual),
     // la nueva no puede estar vacía (se guarda tal cual, sin recortar)
     // y no puede ser igual a la actual.
     // No se modifica ningún otro dato del usuario.
@@ -142,7 +189,7 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (usuario == null)
             throw new UsuarioServiceException("No existe usuario con id " + usuarioId);
-        if (!usuario.getPassword().equals(passwordActual))
+        if (usuario.getPassword() != null && !usuario.getPassword().equals(passwordActual))
             throw new UsuarioServiceException("La contraseña actual no es correcta");
         if (passwordNueva == null || passwordNueva.trim().isEmpty())
             throw new UsuarioServiceException("La contraseña nueva no puede estar vacía");
