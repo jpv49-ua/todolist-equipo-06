@@ -206,17 +206,17 @@ La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria
 | Email | Contraseña | Nombre | Notas |
 |---|---|---|---|
 | `user@ua` | `123` | Carlos Sánchez | Usuario principal: tiene tareas personales, categorías y destacadas, y es miembro de Proyecto Web y App Móvil |
-| `admin@ua` | `admin` | Administrador | Administrador: tiene 3 tareas personales y no es miembro de ningún equipo |
-| `ana@ua` | `123` | Ana García | Miembro de Proyecto Web y App Móvil |
-| `luis@ua` | `123` | Luis Pérez | Miembro de Proyecto Web y Marketing |
-| `marta@ua` | `123` | Marta López | Miembro de App Móvil y Marketing |
-| `bloqueado@ua` | `123` | Pepe Bloqueado | Bloqueado: no puede iniciar sesión |
+| `admin@ua` | `admin` | Administrador | Administrador: tiene 5 tareas personales y no es miembro de ningún equipo |
+| `ana@ua` | `123` | Ana García | Tiene tareas personales y la categoría Universidad; miembro de Proyecto Web y App Móvil |
+| `luis@ua` | `123` | Luis Pérez | Tiene tareas personales y la categoría Deporte; miembro de Proyecto Web y Marketing |
+| `marta@ua` | `123` | Marta López | Tiene tareas personales y la categoría Casa; miembro de App Móvil y Marketing |
+| `bloqueado@ua` | `123` | Pepe Bloqueado | Bloqueado: no puede iniciar sesión. Tiene una tarea, que ve si el administrador lo desbloquea |
 
 Además hay:
 
 - **3 equipos**: *Proyecto Web*, con las categorías Backend y Frontend; *App Móvil*, con la categoría Bugs; y *Marketing*, del que `user@ua` no es miembro.
-- **25 tareas**: personales (también del administrador) y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con comentario, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
-- **Categorías personales de `user@ua`**: Personal, Trámites y Salud.
+- **43 tareas**: personales de todos los usuarios y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con comentario, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
+- **Categorías personales**: Personal, Trámites y Salud de `user@ua`; Universidad de `ana@ua`; Deporte de `luis@ua`; y Casa de `marta@ua`.
 
 Como ya existe un administrador, la casilla *Registrar como administrador* no aparece en `/registro`.
 
