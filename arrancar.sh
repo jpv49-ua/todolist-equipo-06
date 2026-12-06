@@ -17,6 +17,9 @@
 # tablas no se toca, salvo con --reset. Los nombres se pueden cambiar con variables de
 # entorno: CONTENEDOR_DEV, PUERTO_DB, CONTENEDOR_PROD, RED, IMAGEN, CONTENEDOR_APP, PUERTO_APP.
 #
+# Si existe el fichero .env.local, se cargan antes sus variables: las claves para
+# entrar con GitHub y Google (copiar .env.local.example). Sin él, todo funciona igual.
+#
 set -euo pipefail
 
 CONTENEDOR_DEV=${CONTENEDOR_DEV:-postgres-develop}
@@ -30,7 +33,19 @@ PUERTO_APP=${PUERTO_APP:-8080}
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 
-ayuda() { sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; }
+# Claves de GitHub y Google para el login (ver .env.local.example). El fichero no se
+# sube a GitHub (.gitignore). Sin él no se carga nada y los botones no salen.
+if [[ -f .env.local ]]; then
+    echo "==> Cargando claves de .env.local"
+    set -a
+    # shellcheck disable=SC1091
+    source .env.local
+    set +a
+fi
+# URL de la app, para la dirección de vuelta de GitHub y Google: sigue al puerto
+export APP_URL=${APP_URL:-http://localhost:${PUERTO_APP:-8080}}
+
+ayuda() { sed -n '3,22p' "$0" | sed 's/^# \{0,1\}//'; }
 error() { echo "Error: $*" >&2; exit 1; }
 paso() { echo "==> $*"; }
 
@@ -165,7 +180,14 @@ case "$COMANDO" in
         docker rm -f "$CONTENEDOR_APP" > /dev/null 2>&1 || true
         puerto_libre "$PUERTO_APP"
         paso "Arrancando la app (contenedor $CONTENEDOR_APP) con el perfil postgres-prod"
-        docker run -d --name "$CONTENEDOR_APP" --network "$RED" -p "$PUERTO_APP:8080" "$IMAGEN" \
+        # El contenedor no hereda las variables: se le pasan las del login con GitHub y Google
+        variables_oauth=()
+        for variable in GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
+            [[ -n "${!variable:-}" ]] && variables_oauth+=(-e "$variable")
+        done
+        [[ ${#variables_oauth[@]} -gt 0 ]] && variables_oauth+=(-e APP_URL)
+        docker run -d --name "$CONTENEDOR_APP" --network "$RED" -p "$PUERTO_APP:8080" \
+            ${variables_oauth[@]+"${variables_oauth[@]}"} "$IMAGEN" \
             --spring.profiles.active=postgres-prod --POSTGRES_HOST="$CONTENEDOR_PROD" > /dev/null
         if ! esperar_app; then
             docker logs --tail 30 "$CONTENEDOR_APP" >&2
