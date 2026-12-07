@@ -1274,4 +1274,18 @@ public class TareaWebTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).containsPattern("<a[^>]*href=\"/usuarios/" + usuarioId + "/calendario\"[^>]*>Calendario</a>");
     }
+
+    @Test
+    public void elListadoDeTareasTieneElBotonParaCambiarAlCalendario() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El selector de vista marca «Lista» y enlaza con el calendario
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Lista</a>");
+        assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/usuarios/"
+                + usuarioId + "/calendario\"[^>]*>Calendario</a>");
+    }
 }
