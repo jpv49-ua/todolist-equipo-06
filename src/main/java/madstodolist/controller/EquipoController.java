@@ -552,6 +552,7 @@ public class EquipoController {
                                           @RequestParam(value="categoria", required=false) Long idCategoria,
                                           @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                           @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                           RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -559,6 +560,11 @@ public class EquipoController {
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
         añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        // El filtro llega como filtroEstado (estado es el estado nuevo de la tarea)
+        // y vuelve a la ficha como estado, que es como la lee la ficha
+        if (filtroEstado != null) {
+            redirect.addAttribute("estado", filtroEstado);
+        }
         return "redirect:/equipos/" + idEquipo;
     }
 
