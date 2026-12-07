@@ -126,6 +126,31 @@ public class Tarea implements Serializable {
     private String githubItemId;
     @Column(name = "github_tablero_actualizada_en")
     private LocalDateTime githubTableroActualizadaEn;
+    // Assignees de su issue que no son miembros del equipo (sus usuarios de GitHub, separados por
+    // comas): son responsables de la tarea, pero solo en GitHub
+    @Column(name = "github_ajenos", length = 500)
+    private String githubAjenos;
+
+    public java.util.List<String> getGithubAjenos() {
+        if (githubAjenos == null || githubAjenos.isBlank()) {
+            return new java.util.ArrayList<>();
+        }
+        return new java.util.ArrayList<>(java.util.Arrays.asList(githubAjenos.split(",")));
+    }
+
+    public void setGithubAjenos(java.util.Collection<String> logins) {
+        java.util.List<String> limpios = new java.util.ArrayList<>();
+        if (logins != null) {
+            for (String login : logins) {
+                if (login != null && !login.isBlank() && limpios.stream().noneMatch(l -> l.equalsIgnoreCase(login.trim()))) {
+                    limpios.add(login.trim());
+                }
+            }
+        }
+        limpios.sort(String.CASE_INSENSITIVE_ORDER);
+        this.githubAjenos = limpios.isEmpty() ? null : String.join(",", limpios);
+    }
+
     // Pull request mergeada que cerró su issue (y la dejó hecha)
     @Column(name = "github_cerrada_por_pr")
     private Integer githubCerradaPorPr;

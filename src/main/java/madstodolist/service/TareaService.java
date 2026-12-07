@@ -232,6 +232,24 @@ public class TareaService {
         return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
     }
 
+    // Quita a un assignee de GitHub que no es del equipo (por su usuario de GitHub)
+    @Transactional
+    public TareaData quitaResponsableGitHub(Long idTarea, String login) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        List<String> ajenos = tarea.getGithubAjenos();
+        ajenos.removeIf(l -> l.equalsIgnoreCase(login));
+        tarea.setGithubAjenos(ajenos);
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
+    }
+
+    // Pone exactamente estos assignees de GitHub que no son del equipo (lo usa Deshacer)
+    @Transactional
+    public TareaData ponResponsablesGitHub(Long idTarea, Collection<String> logins) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        tarea.setGithubAjenos(logins);
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
+    }
+
     // Lo que hace arrastrar la tarjeta de una columna del reparto a otra: quita al responsable
     // de la columna de origen (desde; null si es «Sin asignar») y pone al de la de destino
     // (hacia; null si es «Sin asignar»). Los demás responsables se quedan.
@@ -377,6 +395,7 @@ public class TareaService {
             // Y a su issue de GitHub, si el equipo sigue conectado (al enviarla se reabre)
             if (equipo.getGithubRepo() != null) {
                 tarea.setGithubIssue(copia.getGithubIssue());
+                tarea.setGithubAjenos(copia.getGithubAjenos());
             }
             // Vuelve a su hito, si sigue existiendo
             if (copia.getHitoId() != null) {

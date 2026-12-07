@@ -40,6 +40,7 @@
 --  20. Tablero de GitHub Projects de cada equipo conectado y tarjeta de cada tarea
 --  21. Labels de GitHub de las categorías y sincronización de los hitos con los milestones
 --  22. Pull request que cerró la issue de cada tarea
+--  23. Assignees de la issue de cada tarea que no son miembros del equipo
 --
 
 -- 1. Categorías de tareas
@@ -228,3 +229,7 @@ ALTER TABLE public.hitos ADD CONSTRAINT hitos_equipo_milestone_unico UNIQUE (equ
 
 -- 22. Número de la pull request mergeada que cerró la issue de la tarea (null: no la cerró una PR)
 ALTER TABLE public.tareas ADD COLUMN github_cerrada_por_pr integer;
+
+-- 23. Assignees de la issue de la tarea que no son miembros del equipo (sus usuarios de GitHub,
+-- separados por comas): en la app salen como @usuario
+ALTER TABLE public.tareas ADD COLUMN github_ajenos character varying(500);
