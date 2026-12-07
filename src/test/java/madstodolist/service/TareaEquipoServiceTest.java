@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -350,5 +351,21 @@ public class TareaEquipoServiceTest {
         assertThat(tarea.getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
         assertThat(tarea.getUsuarioId()).isEqualTo(usuarioId);
+    }
+
+    @Test
+    public void asignaFechasFuncionaIgualEnUnaTareaDeEquipo() {
+        // GIVEN una tarea de equipo sin asignar
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+
+        // WHEN se le asignan fechas
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+
+        // THEN se guardan y la tarea sigue siendo del equipo
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+        assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
     }
 }
