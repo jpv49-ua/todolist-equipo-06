@@ -30,6 +30,9 @@ public class VincularGitHubSinClaveWebTest {
     @Autowired
     private UsuarioService usuarioService;
 
+    @Autowired
+    private madstodolist.service.EquipoService equipoService;
+
     @MockBean
     private ManagerUserSession managerUserSession;
 
@@ -44,5 +47,11 @@ public class VincularGitHubSinClaveWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("Vincular GitHub"))));
         this.mockMvc.perform(get("/cuenta/github/vincular")).andExpect(status().isNotFound());
+
+        // Ni la pestaña GitHub de los equipos
+        Long equipo = equipoService.crearEquipo("Desarrollo", managerUserSession.usuarioLogeado()).getId();
+        this.mockMvc.perform(get("/equipos/" + equipo))
+                .andExpect(content().string(not(containsString("/github""))));
+        this.mockMvc.perform(get("/equipos/" + equipo + "/github")).andExpect(status().isNotFound());
     }
 }
