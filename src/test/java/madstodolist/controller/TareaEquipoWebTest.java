@@ -1186,4 +1186,26 @@ public class TareaEquipoWebTest {
                         containsString("Cortar la cebolla"),
                         not(containsString("No hay tareas que coincidan")))));
     }
+
+    @Test
+    public void calendarioDelEquipoMuestraElMesYSusTareasConFechas() throws Exception {
+        // GIVEN un equipo con una tarea asignada y otra sin asignar en diciembre
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long asignadaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(asignadaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2));
+        Long sinAsignarId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.asignaFechas(sinAsignarId, null, LocalDate.of(2026, 12, 20));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN el calendario del equipo de diciembre muestra el mes y las dos tareas
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Diciembre de 2026"),
+                        containsString("Cortar la cebolla"),
+                        containsString("Sacar la basura"),
+                        containsString("/equipos/" + equipoId + "/tareas/" + asignadaId + "/editar"))));
+    }
 }
