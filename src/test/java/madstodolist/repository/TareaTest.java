@@ -2,6 +2,7 @@ package madstodolist.repository;
 
 
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Assertions;
@@ -326,5 +327,47 @@ public class TareaTest {
         // al recuperarla sigue destacada.
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.isDestacada()).isTrue();
+    }
+
+    @Test
+    public void cadaPrioridadTieneSuDescripcionYSuColor() {
+        assertThat(PrioridadTareaEnum.BAJA.getDescripcion()).isEqualTo("Baja");
+        assertThat(PrioridadTareaEnum.BAJA.getHex()).isEqualTo("#1e7e34");
+        assertThat(PrioridadTareaEnum.MEDIA.getDescripcion()).isEqualTo("Media");
+        assertThat(PrioridadTareaEnum.MEDIA.getHex()).isEqualTo("#c35400");
+        assertThat(PrioridadTareaEnum.ALTA.getDescripcion()).isEqualTo("Alta");
+        assertThat(PrioridadTareaEnum.ALTA.getHex()).isEqualTo("#c82333");
+    }
+
+    @Test
+    public void unaTareaNuevaTienePrioridadMedia() {
+        // GIVEN, WHEN
+        // una tarea nueva creada en memoria,
+        Tarea tarea = new Tarea(new Usuario("user@ua"), "Práctica 1 de MADS");
+
+        // THEN
+        // tiene la prioridad por defecto, MEDIA.
+        assertThat(tarea.getPrioridad()).isEqualTo(PrioridadTareaEnum.MEDIA);
+    }
+
+    @Test
+    @Transactional
+    public void guardarPrioridadDeTareaEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la base de datos y una tarea con prioridad ALTA.
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setPrioridad(PrioridadTareaEnum.ALTA);
+
+        // WHEN
+        // guardamos la tarea en la BD,
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla conserva la prioridad.
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
     }
 }

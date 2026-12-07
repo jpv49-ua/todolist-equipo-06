@@ -2,6 +2,7 @@ package madstodolist.dto;
 
 import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.PrioridadTareaEnum;
 
 import java.io.Serializable;
 import java.util.Objects;
@@ -24,6 +25,7 @@ public class TareaData implements Serializable {
     private String categoriaNombre;  // Nombre de la categoría, para mostrarlo en las vistas
     private ColorCategoriaEnum categoriaColor;  // Color de la categoría, para mostrarlo en las vistas
     private boolean destacada;       // Marcada con la estrella
+    private PrioridadTareaEnum prioridad;
 
     // Getters y setters
 
@@ -129,6 +131,14 @@ public class TareaData implements Serializable {
 
     public void setDestacada(boolean destacada) {
         this.destacada = destacada;
+    }
+
+    public PrioridadTareaEnum getPrioridad() {
+        return prioridad;
+    }
+
+    public void setPrioridad(PrioridadTareaEnum prioridad) {
+        this.prioridad = prioridad;
     }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales

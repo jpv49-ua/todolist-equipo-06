@@ -45,6 +45,14 @@
                             </select>
                         </div>
 
+                        <div class="mb-3">
+                            <label for="prioridad">Prioridad</label>
+                            <select class="form-select" id="prioridad" th:field="*{prioridad}">
+                                <option th:each="prioridad : ${prioridades}" th:value="${prioridad}"
+                                        th:text="${prioridad.descripcion}"></option>
+                            </select>
+                        </div>
+
                         <div class="mb-0">
                             <label for="usuarioId">¿Quién se encarga?</label>
                             <select class="form-select" id="usuarioId" name="usuarioId"

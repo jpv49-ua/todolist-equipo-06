@@ -14,6 +14,8 @@
 --      líder a su miembro más antiguo
 --   6. Roles de equipo: el líder define roles y los reparte entre los miembros.
 --      Un rol pertenece a un equipo y puede estar en varios miembros
+--   9. Prioridad de cada tarea (BAJA, MEDIA o ALTA, guardada como texto).
+--      Es obligatoria: las tareas existentes quedan con MEDIA
 --
 
 -- 1. Categorías de tareas
@@ -81,3 +83,6 @@ CREATE TABLE public.solicitudes_equipo (
                                            CONSTRAINT fk_solicitudes_equipo_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id),
                                            CONSTRAINT fk_solicitudes_equipo_usuario FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
 );
+
+-- 9. Prioridad de la tarea (el DEFAULT rellena las filas que ya existen)
+ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255) NOT NULL DEFAULT 'MEDIA';

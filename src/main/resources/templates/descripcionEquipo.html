@@ -133,6 +133,7 @@
                                     <span class="me-2" style="overflow-wrap: break-word;">
                                         <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
                                         <span th:text="${tarea.titulo}"></span>
+                                        <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                                         <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
                                       th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                               th:text="${tarea.categoriaNombre}"></span>
@@ -286,6 +287,7 @@
                             <span th:replace="fragments :: avatarSinAsignar (clases='avatar-pequeno')"></span>
                             <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
                             <span th:text="${tarea.titulo}"></span>
+                            <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                             <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
                                   th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
                                   th:text="${tarea.categoriaNombre}"></span>
