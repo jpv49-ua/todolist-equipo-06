@@ -651,4 +651,30 @@ public class TareaEquipoWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"))
                 .andExpect(flash().attribute("mensaje", "Tarea «Cortar la cebolla» recuperada"));
     }
+
+    @Test
+    public void detalleEquipoFiltradoPorEstadoEnviaElFiltroEnLosFormulariosDeCadaTarea() throws Exception {
+        // GIVEN un equipo con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pide la ficha filtrada por En progreso
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN el formulario del selector de estado de la tarea lleva el filtro como filtroEstado
+        String selector = html.substring(html.indexOf("action=\"/equipos/" + equipoId + "/tareas/" + tareaId + "/estado\""));
+        selector = selector.substring(0, selector.indexOf("</form>"));
+        assertThat(selector).contains("name=\"filtroEstado\" value=\"IN_PROGRESS\"");
+        // y también el de la estrella
+        String estrella = html.substring(html.indexOf("name=\"destacada\""));
+        estrella = estrella.substring(0, estrella.indexOf("</form>"));
+        assertThat(estrella).contains("name=\"filtroEstado\" value=\"IN_PROGRESS\"");
+    }
 }
