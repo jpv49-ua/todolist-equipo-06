@@ -17,6 +17,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -839,5 +840,31 @@ public class TareaWebTest {
         // THEN
         // la tarea queda guardada con la nueva prioridad.
         assertThat(tareaService.findById(tareaId).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+    }
+
+    //
+    // Fechas de inicio y de fin de las tareas
+    //
+
+    @Test
+    public void nuevaTareaConFechasLasGuarda() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se crea una tarea con fecha de inicio y de fin (formato de <input type="date">)
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar examen MADS")
+                        .param("fechaInicio", "2026-12-01")
+                        .param("fechaFin", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN la tarea nueva queda guardada con las dos fechas
+        TareaData nueva = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Estudiar examen MADS"))
+                .findFirst().orElseThrow();
+        assertThat(nueva.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(nueva.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
 }
