@@ -471,6 +471,26 @@ public class TareaWebTest {
     }
 
     @Test
+    public void cambiarEstadoTareaConservaFiltroDeEstado() throws Exception {
+        // GIVEN el listado filtrado por En progreso, con "Lavar coche" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pasa a Hecha desde ese listado; el filtro viaja como filtroEstado
+        // para no chocar con el parámetro estado, que es el estado nuevo de la tarea
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE")
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                // THEN vuelve al listado con el mismo filtro de estado
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+    }
+
+    @Test
     public void listaTareasSinPendientesLoIndica() throws Exception {
         // GIVEN
         // Un usuario con sus dos tareas hechas
