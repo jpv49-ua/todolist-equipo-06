@@ -18,6 +18,7 @@ import madstodolist.repository.EquipoRepository;
 import madstodolist.model.Categoria;
 import madstodolist.repository.CategoriaRepository;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
@@ -170,7 +171,7 @@ public class TareaService {
     }
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
-    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado, destacada y prioridad.
+    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado, destacada, prioridad y fechas.
     // Si su categoría ya no existe, vuelve sin categoría; si era de un equipo y el responsable
     // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
@@ -205,6 +206,8 @@ public class TareaService {
         if (copia.getPrioridad() != null) {
             tarea.setPrioridad(copia.getPrioridad());
         }
+        tarea.setFechaInicio(copia.getFechaInicio());
+        tarea.setFechaFin(copia.getFechaFin());
         if (copia.getCategoriaId() != null) {
             categoriaRepository.findById(copia.getCategoriaId()).ifPresent(tarea::setCategoria);
         }
@@ -413,6 +416,31 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         tarea.setPrioridad(prioridad);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Comprueba que las fechas de una tarea son válidas: las dos son opcionales, pero
+    // si están las dos, la de fin no puede ser anterior a la de inicio. Los controladores
+    // la usan antes de crear o modificar una tarea, para no dejarla a medias.
+    public void compruebaFechas(LocalDate fechaInicio, LocalDate fechaFin) {
+        if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
+            throw new TareaServiceException("La fecha de fin no puede ser anterior a la de inicio");
+        }
+    }
+
+    // Asigna a la tarea su fecha de inicio y su fecha de fin. Las dos son opcionales:
+    // con null se quita esa fecha. Si están las dos, la de fin no puede ser anterior a la de inicio.
+    @Transactional
+    public TareaData asignaFechas(Long idTarea, LocalDate fechaInicio, LocalDate fechaFin) {
+        logger.debug("Asignando las fechas " + fechaInicio + " - " + fechaFin + " a la tarea " + idTarea);
+        compruebaFechas(fechaInicio, fechaFin);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setFechaInicio(fechaInicio);
+        tarea.setFechaFin(fechaFin);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

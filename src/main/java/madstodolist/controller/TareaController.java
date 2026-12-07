@@ -71,6 +71,15 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
+        // Las fechas se comprueban antes de crear la tarea, para no crearla a medias.
+        // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
+        try {
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+        } catch (TareaServiceException e) {
+            model.addAttribute("error", e.getMessage());
+            return formNuevaTarea(idUsuario, tareaData, model, session);
+        }
+
         TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
         if (tareaData.getCategoriaId() != null) {
             tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
@@ -78,6 +87,7 @@ public class TareaController {
         if (tareaData.getPrioridad() != null) {
             tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
         }
+        tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
@@ -107,6 +117,14 @@ public class TareaController {
         return "listaTareas";
     }
 
+    // Datos que necesita el formulario de edición de una tarea personal, además de tareaData
+    private void preparaFormEditarTarea(TareaData tarea, Model model) {
+        model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(tarea.getUsuarioId()));
+        model.addAttribute("prioridades", PrioridadTareaEnum.values());
+    }
+
     @GetMapping("/tareas/{id}/editar")
     public String formEditaTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                  Model model, HttpSession session) {
@@ -118,14 +136,12 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
-        model.addAttribute("usuario", usuario);
-        model.addAttribute("tarea", tarea);
-        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(tarea.getUsuarioId()));
-        model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        preparaFormEditarTarea(tarea, model);
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setCategoriaId(tarea.getCategoriaId());
         tareaData.setPrioridad(tarea.getPrioridad());
+        tareaData.setFechaInicio(tarea.getFechaInicio());
+        tareaData.setFechaFin(tarea.getFechaFin());
         return "formEditarTarea";
     }
 
@@ -141,11 +157,22 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
+        // Las fechas se comprueban antes de tocar la tarea, para no dejarla a medias.
+        // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
+        try {
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+        } catch (TareaServiceException e) {
+            model.addAttribute("error", e.getMessage());
+            preparaFormEditarTarea(tarea, model);
+            return "formEditarTarea";
+        }
+
         tareaService.modificaTarea(idTarea, tareaData.getTitulo());
         tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
         if (tareaData.getPrioridad() != null) {
             tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
         }
+        tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

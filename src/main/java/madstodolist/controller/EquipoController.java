@@ -453,6 +453,8 @@ public class EquipoController {
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
         try {
+            // Las fechas se comprueban antes de crear la tarea, para no crearla a medias
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo());
             if (tareaData.getCategoriaId() != null) {
                 tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
@@ -460,6 +462,7 @@ public class EquipoController {
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
+            tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/nueva";
@@ -494,11 +497,14 @@ public class EquipoController {
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         try {
+            // Se comprueban las fechas antes de cambiar nada
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getUsuarioId());
             tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }
+            tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";

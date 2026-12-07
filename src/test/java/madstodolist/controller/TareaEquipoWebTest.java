@@ -18,6 +18,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -818,5 +820,159 @@ public class TareaEquipoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("style=\"background-color: " + PrioridadTareaEnum.ALTA.getHex() + "\">Alta</span>"),
                         containsString("style=\"background-color: " + PrioridadTareaEnum.BAJA.getHex() + "\">Baja</span>"))));
+    }
+
+    //
+    // Fechas de inicio y de fin de las tareas de equipo
+    //
+
+    @Test
+    public void nuevaTareaEquipoConFechasLasGuarda() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN crea una tarea del equipo con fecha de inicio y de fin
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("fechaInicio", "2026-12-01")
+                        .param("fechaFin", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+
+        // THEN la tarea queda guardada con las dos fechas
+        TareaData tarea = tareaService.allTareasEquipo(equipoId).get(0);
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    public void nuevaTareaEquipoConFinAnteriorAlInicioNoSeCreaYAvisaDelError() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN intenta crear una tarea con la fecha de fin anterior a la de inicio
+        // THEN vuelve al formulario con el error, como el resto de errores de las tareas de equipo
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-01"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/nueva"))
+                .andExpect(flash().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
+
+        // y la tarea no se ha creado
+        assertThat(tareaService.allTareasEquipo(equipoId)).isEmpty();
+    }
+
+    @Test
+    public void getNuevaTareaEquipoMuestraLosCamposDeFechaDeInicioYDeFin() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN el formulario de nueva tarea del equipo tiene los dos campos de fecha
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"");
+    }
+
+    @Test
+    public void getEditarTareaEquipoMuestraLasFechasActuales() throws Exception {
+        // GIVEN una tarea del equipo con fecha de inicio y de fin
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN el formulario de edición muestra las dos fechas en sus campos
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"[^>]*value=\"2026-12-01\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"[^>]*value=\"2026-12-15\"");
+    }
+
+    @Test
+    public void editarTareaEquipoCambiaYQuitaLasFechas() throws Exception {
+        // GIVEN una tarea del equipo con fecha de inicio y de fin
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se edita cambiando la fecha de inicio y dejando vacía la de fin
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Cortar la cebolla")
+                        .param("usuarioId", anaId.toString())
+                        .param("fechaInicio", "2026-12-05")
+                        .param("fechaFin", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+
+        // THEN la tarea tiene la nueva fecha de inicio y ninguna de fin
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 5));
+        assertThat(tarea.getFechaFin()).isNull();
+    }
+
+    @Test
+    public void editarTareaEquipoConFinAnteriorAlInicioNoCambiaNadaYAvisaDelError() throws Exception {
+        // GIVEN una tarea del equipo con fecha de inicio y de fin
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se edita con un título nuevo y una fecha de fin anterior a la de inicio
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Pelar patatas")
+                        .param("usuarioId", anaId.toString())
+                        .param("fechaInicio", "2026-12-10")
+                        .param("fechaFin", "2026-12-05"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(flash().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
+
+        // THEN la tarea no ha cambiado
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getTitulo()).isEqualTo("Cortar la cebolla");
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    public void paginaDelEquipoMuestraLasFechasDeSusTareas() throws Exception {
+        // GIVEN una tarea asignada y otra sin asignar, cada una con sus fechas
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long asignadaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(asignadaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        Long sinAsignarId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.asignaFechas(sinAsignarId, null, LocalDate.of(2026, 12, 20));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN la página del equipo muestra las fechas de las dos
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("01/12/2026 → 15/12/2026"),
+                        containsString("Hasta 20/12/2026"))));
     }
 }

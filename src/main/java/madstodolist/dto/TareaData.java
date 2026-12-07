@@ -4,7 +4,10 @@ import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 
+import org.springframework.format.annotation.DateTimeFormat;
+
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Objects;
 
 // Data Transfer Object para la clase Tarea
@@ -26,6 +29,11 @@ public class TareaData implements Serializable {
     private ColorCategoriaEnum categoriaColor;  // Color de la categoría, para mostrarlo en las vistas
     private boolean destacada;       // Marcada con la estrella
     private PrioridadTareaEnum prioridad;
+    // Fechas opcionales. Los formularios las envían en ISO (aaaa-mm-dd), el formato de <input type="date">
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate fechaInicio;
+    @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+    private LocalDate fechaFin;
 
     // Getters y setters
 
@@ -139,6 +147,22 @@ public class TareaData implements Serializable {
 
     public void setPrioridad(PrioridadTareaEnum prioridad) {
         this.prioridad = prioridad;
+    }
+
+    public LocalDate getFechaInicio() {
+        return fechaInicio;
+    }
+
+    public void setFechaInicio(LocalDate fechaInicio) {
+        this.fechaInicio = fechaInicio;
+    }
+
+    public LocalDate getFechaFin() {
+        return fechaFin;
+    }
+
+    public void setFechaFin(LocalDate fechaFin) {
+        this.fechaFin = fechaFin;
     }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales

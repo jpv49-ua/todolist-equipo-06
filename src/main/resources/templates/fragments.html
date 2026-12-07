@@ -130,6 +130,29 @@
     </select>
 </form>
 
+<!-- Campos de fecha de inicio y de fin de los formularios de tareas (personales y de equipo).
+     Va dentro de un formulario con th:object="${tareaData}"; las dos fechas son opcionales. -->
+<div th:fragment="camposFechas" class="row">
+    <div class="col mb-3">
+        <label for="fechaInicio">Fecha de inicio:</label>
+        <input class="form-control" type="date" th:field="*{fechaInicio}"/>
+    </div>
+    <div class="col mb-3">
+        <label for="fechaFin">Fecha de fin:</label>
+        <input class="form-control" type="date" th:field="*{fechaFin}"/>
+    </div>
+</div>
+
+<!-- Fechas de una tarea en los listados, en formato dd/MM/yyyy: «inicio → fin», «Desde inicio»,
+     «Hasta fin» o nada si no tiene ninguna -->
+<span th:fragment="fechasTarea (tarea)" class="fechas-tarea small text-body-secondary"
+      th:if="${tarea.fechaInicio != null or tarea.fechaFin != null}"
+      th:text="${tarea.fechaInicio != null and tarea.fechaFin != null}
+                ? ${#temporals.format(tarea.fechaInicio, 'dd/MM/yyyy') + ' → ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')}
+                : (${tarea.fechaInicio != null}
+                   ? ${'Desde ' + #temporals.format(tarea.fechaInicio, 'dd/MM/yyyy')}
+                   : ${'Hasta ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')})"></span>
+
 <!-- Desplegable del filtro de estado de los listados de tareas (personal y de equipo).
      Va dentro del formulario de filtros y lo envía al elegir una opción. -->
 <th:block th:fragment="desplegableEstado">

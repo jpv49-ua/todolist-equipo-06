@@ -13,6 +13,9 @@
 
     <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
         <div class="col-6">
+        <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+        </div>
         <div class="mb-3">
             <label for="titulo">Título de la tarea:</label>
             <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
@@ -32,6 +35,7 @@
                         th:text="${prioridad.descripcion}"></option>
             </select>
         </div>
+        <div th:replace="fragments :: camposFechas"></div>
         <button class="btn btn-outline-primary" type="submit">Modificar tarea</button>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
         </div>

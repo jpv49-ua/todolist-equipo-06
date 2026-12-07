@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -369,5 +370,48 @@ public class TareaTest {
         // al recuperarla conserva la prioridad.
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+    }
+
+    @Test
+    @Transactional
+    public void guardarFechasDeInicioYFinDeTareaEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la base de datos y una tarea con fecha de inicio y de fin.
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setFechaInicio(LocalDate.of(2026, 12, 1));
+        tarea.setFechaFin(LocalDate.of(2026, 12, 15));
+
+        // WHEN
+        // guardamos la tarea en la BD,
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla conserva las dos fechas.
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tareaBD.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    @Transactional
+    public void unaTareaSinFechasSeGuardaSinFechas() {
+        // GIVEN
+        // Un usuario en la base de datos y una tarea a la que no se le ponen fechas.
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // WHEN
+        // guardamos la tarea en la BD,
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla no tiene fechas: son opcionales.
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getFechaInicio()).isNull();
+        assertThat(tareaBD.getFechaFin()).isNull();
     }
 }

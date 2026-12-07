@@ -17,6 +17,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -839,5 +840,184 @@ public class TareaWebTest {
         // THEN
         // la tarea queda guardada con la nueva prioridad.
         assertThat(tareaService.findById(tareaId).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+    }
+
+    //
+    // Fechas de inicio y de fin de las tareas
+    //
+
+    @Test
+    public void nuevaTareaConFechasLasGuarda() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se crea una tarea con fecha de inicio y de fin (formato de <input type="date">)
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar examen MADS")
+                        .param("fechaInicio", "2026-12-01")
+                        .param("fechaFin", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN la tarea nueva queda guardada con las dos fechas
+        TareaData nueva = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Estudiar examen MADS"))
+                .findFirst().orElseThrow();
+        assertThat(nueva.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(nueva.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    public void nuevaTareaConFinAnteriorAlInicioNoSeCreaYMuestraElError() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se intenta crear una tarea con la fecha de fin anterior a la de inicio
+        // THEN se vuelve al formulario con el error y con lo que se había escrito
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar examen MADS")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("La fecha de fin no puede ser anterior a la de inicio"),
+                        containsString("value=\"Estudiar examen MADS\""))));
+
+        // y la tarea no se ha creado
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo).doesNotContain("Estudiar examen MADS");
+    }
+
+    @Test
+    public void getNuevaTareaMuestraLosCamposDeFechaDeInicioYDeFin() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el formulario de nueva tarea tiene dos campos de fecha, opcionales
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("<label for=\"fechaInicio\">Fecha de inicio:</label>");
+        assertThat(html).contains("<label for=\"fechaFin\">Fecha de fin:</label>");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"");
+    }
+
+    @Test
+    public void getEditarTareaMuestraLasFechasActuales() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el formulario de edición muestra las dos fechas en sus campos
+        String html = this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"[^>]*value=\"2026-12-01\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"[^>]*value=\"2026-12-15\"");
+    }
+
+    @Test
+    public void editarTareaCambiaYQuitaLasFechas() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se edita dejando vacía la fecha de inicio y cambiando la de fin
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("fechaInicio", "")
+                        .param("fechaFin", "2026-12-20"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN la tarea queda sin fecha de inicio y con la nueva fecha de fin
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getFechaInicio()).isNull();
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 20));
+    }
+
+    @Test
+    public void editarTareaConFinAnteriorAlInicioNoCambiaNadaYMuestraElError() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se edita con otro título y la fecha de fin anterior a la de inicio
+        // THEN se vuelve al formulario con el error y con lo que se había escrito
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar la moto")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("La fecha de fin no puede ser anterior a la de inicio"),
+                        containsString("value=\"Lavar la moto\""))));
+
+        // y la tarea no ha cambiado: ni el título ni las fechas
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getTitulo()).isEqualTo("Lavar coche");
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    public void listadoDeTareasMuestraLasFechasDeInicioYDeFin() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el listado muestra las fechas en formato dd/MM/yyyy
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("01/12/2026"),
+                        containsString("15/12/2026"))));
+    }
+
+    @Test
+    public void listadoDeTareasConUnaSolaFechaMuestraDesdeOHasta() throws Exception {
+        // GIVEN una tarea con solo fecha de inicio y otra con solo fecha de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 1), null);
+        Long otraId = tareaService.nuevaTareaUsuario(usuarioId, "Hacer la compra").getId();
+        tareaService.asignaFechas(otraId, null, LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el listado indica desde cuándo o hasta cuándo es cada una
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Desde 01/12/2026"),
+                        containsString("Hasta 15/12/2026"))));
+    }
+
+    @Test
+    public void detalleDeTareaMuestraSusFechas() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // WHEN, THEN el detalle de la tarea muestra sus fechas
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("01/12/2026 → 15/12/2026")));
     }
 }
