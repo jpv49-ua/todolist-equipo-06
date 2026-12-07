@@ -3,11 +3,9 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
+import madstodolist.model.EstadoSolicitudEnum;
 import madstodolist.model.Usuario;
-import madstodolist.repository.CategoriaRepository;
-import madstodolist.repository.EquipoRepository;
-import madstodolist.repository.TareaRepository;
-import madstodolist.repository.UsuarioRepository;
+import madstodolist.repository.*;
 import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -42,6 +40,9 @@ public class EquipoService {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    SolicitudEquipoRepository solicitudEquipoRepository;
 
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
@@ -118,6 +119,10 @@ public class EquipoService {
         // Las categorías del equipo desaparecen con él (sus tareas se quedan sin categoría)
         categoriaRepository.findByEquipoIdOrderByNombreAsc(id)
                 .forEach(categoria -> categoriaService.borraCategoria(categoria.getId()));
+
+        // Las solicitudes de acceso desaparecen con el equipo
+        solicitudEquipoRepository.deleteAll(solicitudEquipoRepository.findByEquipoId(id));
+
         equipoRepository.delete(equipo);
     }
 
