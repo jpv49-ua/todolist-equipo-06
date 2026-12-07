@@ -91,6 +91,7 @@
 <!-- Pestañas del detalle de un equipo: Miembros (detalle) y Reparto (tablero por miembro) -->
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" aria-label="Vistas del equipo">
     <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}">Miembros</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'tablero'}" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}">Tablero</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}">Reparto</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Hitos</a>
 </nav>
@@ -102,6 +103,15 @@
     <input type="hidden" name="conTareas" value="true" th:if="${conTareas}"/>
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
     <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
+</th:block>
+
+<!-- Filtros del tablero que se conservan al mover una tarjeta -->
+<th:block th:fragment="filtrosTablero">
+    <input type="hidden" name="categoria" th:if="${filtros.categoria != null}" th:value="${filtros.categoria}"/>
+    <input type="hidden" name="responsable" th:if="${filtros.responsable != null}" th:value="${filtros.responsable}"/>
+    <input type="hidden" name="hito" th:if="${filtros.hito != null}" th:value="${filtros.hito}"/>
+    <input type="hidden" name="destacadas" value="true" th:if="${filtros.destacadas}"/>
+    <input type="hidden" name="descartadas" value="true" th:if="${filtros.descartadas}"/>
 </th:block>
 
 <!-- Deshacer el borrado de tareas. El formulario está siempre que haya tareas borradas que

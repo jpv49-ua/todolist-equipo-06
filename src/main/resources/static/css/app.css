@@ -1455,3 +1455,29 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 /* Pestaña «Hitos»: una tarjeta por hito con su barra de progreso */
 .hito-tarjeta.hito-cerrado { opacity: 0.75; }
 .hito-tarjeta .progress { height: 0.5rem; }
+
+/* Tablero del equipo por estado: las columnas se reparten el ancho, como en GitHub Projects */
+.tablero-estados .columna-tablero {
+    flex: 1 1 260px;
+    min-width: 240px;
+}
+
+.tablero-estados .tarjeta-reparto-titulo {
+    color: inherit;
+    text-decoration: none;
+}
+
+.tablero-estados .tarjeta-reparto-titulo:hover {
+    text-decoration: underline;
+}
+
+.tarjeta-tablero-detalles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+}
+
+.tarjeta-tablero-detalles:empty {
+    display: none;
+}
