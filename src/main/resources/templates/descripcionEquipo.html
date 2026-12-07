@@ -70,13 +70,7 @@
                                 th:selected="${categoria.id == categoriaSeleccionada}"></option>
                     </select>
                 </div>
-                <label class="visually-hidden" for="filtroEstado">Estado</label>
-                <select class="form-select chip-select flex-shrink-0" id="filtroEstado" name="estado" onchange="this.form.submit()"
-                        th:classappend="${estadoSeleccionado != null} ? 'activo'">
-                    <option value="">Todos los estados</option>
-                    <option th:each="estado : ${estados}" th:value="${estado}" th:text="${estado.descripcion}"
-                            th:selected="${estado == estadoSeleccionado}"></option>
-                </select>
+                <th:block th:replace="fragments :: desplegableEstado"></th:block>
                 <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                        onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
                 <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>

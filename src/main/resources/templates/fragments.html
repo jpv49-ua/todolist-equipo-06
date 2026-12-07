@@ -131,6 +131,18 @@
     </select>
 </form>
 
+<!-- Desplegable del filtro de estado de los listados de tareas (personal y de equipo).
+     Va dentro del formulario de filtros y lo envía al elegir una opción. -->
+<th:block th:fragment="desplegableEstado">
+    <label class="visually-hidden" for="filtroEstado">Estado</label>
+    <select class="form-select chip-select flex-shrink-0" id="filtroEstado" name="estado" onchange="this.form.submit()"
+            th:classappend="${estadoSeleccionado != null} ? 'activo'">
+        <option value="">Todos los estados</option>
+        <option th:each="estado : ${estados}" th:value="${estado}" th:text="${estado.descripcion}"
+                th:selected="${estado == estadoSeleccionado}"></option>
+    </select>
+</th:block>
+
 <!-- Campos ocultos con los filtros activos del listado, para que los formularios vuelvan a él igual -->
 <th:block th:fragment="filtrosListado">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
