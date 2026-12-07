@@ -21,19 +21,12 @@ public class CalendarioMes {
             for (int i = 0; i < 7; i++) {
                 LocalDate fecha = lunes.plusDays(i);
                 List<TareaData> tareasDelDia = tareas.stream()
-                        .filter(tarea -> ocupaElDia(tarea, fecha))
+                        .filter(tarea -> tarea.seSolapaCon(fecha, fecha))
                         .collect(Collectors.toList());
                 semana.add(new DiaCalendario(fecha, YearMonth.from(fecha).equals(mes), fecha.equals(hoy), tareasDelDia));
             }
             semanas.add(semana);
         }
-    }
-
-    // Una tarea ocupa del inicio al fin; si solo tiene una fecha, ocupa ese día
-    private static boolean ocupaElDia(TareaData tarea, LocalDate fecha) {
-        LocalDate inicio = tarea.getFechaInicio() != null ? tarea.getFechaInicio() : tarea.getFechaFin();
-        LocalDate fin = tarea.getFechaFin() != null ? tarea.getFechaFin() : tarea.getFechaInicio();
-        return inicio != null && !fecha.isBefore(inicio) && !fecha.isAfter(fin);
     }
 
     // Lunes de la semana del día 1 del mes

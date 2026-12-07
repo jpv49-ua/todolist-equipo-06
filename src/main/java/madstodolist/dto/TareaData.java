@@ -165,6 +165,14 @@ public class TareaData implements Serializable {
         this.fechaFin = fechaFin;
     }
 
+    // En el calendario una tarea ocupa del inicio al fin; si solo tiene una fecha, ocupa ese
+    // día, y sin fechas no ocupa ninguno. Dice si ocupa algún día entre desde y hasta.
+    public boolean seSolapaCon(LocalDate desde, LocalDate hasta) {
+        LocalDate inicio = fechaInicio != null ? fechaInicio : fechaFin;
+        LocalDate fin = fechaFin != null ? fechaFin : fechaInicio;
+        return inicio != null && !fin.isBefore(desde) && !inicio.isAfter(hasta);
+    }
+
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)
 
