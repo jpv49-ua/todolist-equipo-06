@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -18,6 +19,22 @@ public class Equipo  implements Serializable {
 
     //Hash BCrypt de la contraseña del equipo --> null o vacío => equipo público, cualquiera puede unirse.
     private String password;
+
+    // Máximo de tareas en progreso a la vez (como el límite de una columna del tablero de
+    // GitHub). Solo avisa al superarlo, no lo impide. null: sin límite.
+    @Column(name = "limite_en_progreso")
+    private Integer limiteEnProgreso;
+
+    // Repositorio de GitHub con el que se sincronizan las tareas («dueño/nombre»; null: sin
+    // conectar) y cuándo se trajeron por última vez sus cambios. Cada repositorio, en un solo equipo.
+    @Column(name = "github_repo", length = 140, unique = true)
+    private String githubRepo;
+    @Column(name = "github_sincronizado_en")
+    private LocalDateTime githubSincronizadoEn;
+
+    // Tablero de GitHub Projects (opcional) con el que se sincronizan el estado, las fechas y la prioridad
+    @Embedded
+    private madstodolist.github.TableroGitHub tableroGitHub;
 
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
@@ -35,6 +52,22 @@ public class Equipo  implements Serializable {
 
     public Equipo() { }
 
+    public String getGithubRepo() { return githubRepo; }
+
+    public void setGithubRepo(String githubRepo) { this.githubRepo = githubRepo; }
+
+    public LocalDateTime getGithubSincronizadoEn() { return githubSincronizadoEn; }
+
+    // null si no tiene (Hibernate lo deja a null si todas sus columnas lo están)
+    public madstodolist.github.TableroGitHub getTableroGitHub() {
+        return tableroGitHub == null || tableroGitHub.getProyectoId() == null ? null : tableroGitHub;
+    }
+
+    public void setTableroGitHub(madstodolist.github.TableroGitHub tableroGitHub) { this.tableroGitHub = tableroGitHub; }
+
+    public void setGithubSincronizadoEn(LocalDateTime githubSincronizadoEn) { this.githubSincronizadoEn = githubSincronizadoEn; }
+
+
     public Equipo(String nombre) {
         this.nombre = nombre;
     }
@@ -45,6 +78,14 @@ public class Equipo  implements Serializable {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public Integer getLimiteEnProgreso() {
+        return limiteEnProgreso;
+    }
+
+    public void setLimiteEnProgreso(Integer limiteEnProgreso) {
+        this.limiteEnProgreso = limiteEnProgreso;
     }
 
     public Long getId() {

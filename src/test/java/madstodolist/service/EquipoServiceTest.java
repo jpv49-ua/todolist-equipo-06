@@ -10,6 +10,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Set;
 import java.util.List;
 
 @SpringBootTest
@@ -300,7 +301,7 @@ public class EquipoServiceTest {
         Long tarea1 = tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Diseño").getId();
         Long tarea2 = tareaService.nuevaTareaEquipo(equipo.getId(), null, "Pruebas").getId();
         Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipo.getId(), "Backend").getId();
-        tareaService.asignaCategoria(tarea2, categoriaId);
+        tareaService.asignaCategorias(tarea2, Set.of(categoriaId));
         Long personal = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
 
         // WHEN se elimina el equipo

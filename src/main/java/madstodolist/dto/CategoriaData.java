@@ -68,4 +68,11 @@ public class CategoriaData implements Serializable {
     public int hashCode() {
         return Objects.hash(id);
     }
+
+    // Es la label de un repositorio de GitHub (de un equipo conectado)
+    private boolean enGitHub;
+
+    public boolean isEnGitHub() { return enGitHub; }
+
+    public void setEnGitHub(boolean enGitHub) { this.enGitHub = enGitHub; }
 }

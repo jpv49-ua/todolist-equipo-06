@@ -28,11 +28,14 @@ import madstodolist.controller.exception.UsuarioNoLiderEquipoException;
 import madstodolist.dto.RolEquipoData;
 
 import java.util.Map;
+import javax.servlet.http.HttpSession;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.HashMap;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -53,6 +56,9 @@ public class EquipoController {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    HitoService hitoService;
 
     @Autowired
     CategoriaService categoriaService;
@@ -184,8 +190,10 @@ public class EquipoController {
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
+                                @RequestParam(value="hito", required=false) Long idHito,
+                                @RequestParam(value="orden", required=false) String orden,
                                 @RequestParam(value="buscar", required=false) String buscar,
-                                Model model) {
+                                Model model, HttpSession session) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         EquipoData equipo;
@@ -223,29 +231,34 @@ public class EquipoController {
         // Las tareas del equipo solo las ven sus miembros
         if (esMiembro) {
             // Filtradas por categoría, si se ha elegido una, solo las destacadas si se pide,
-            // sin las completadas salvo que se pida verlas, por estado y por el texto buscado
-            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas,
-                    estado, buscar);
+            // sin las completadas salvo que se pida verlas, por estado, por hito y por el texto buscado
+            String ordenSeleccionado = OrdenTareas.elige(orden, session);
+            List<TareaData> tareas = OrdenTareas.aplica(
+                    filtraPorHito(tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas,
+                            verCompletadas, estado, buscar), idHito),
+                    ordenSeleccionado);
             model.addAttribute("tareas", tareas);
+            model.addAttribute("ordenSeleccionado", ordenSeleccionado);
             model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
             model.addAttribute("categoriaSeleccionada", idCategoria);
+            model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
+            model.addAttribute("hitoSeleccionado", idHito);
             model.addAttribute("soloDestacadas", soloDestacadas);
             model.addAttribute("verCompletadas", verCompletadas);
             model.addAttribute("estadoSeleccionado", estado);
             model.addAttribute("buscar", buscar);
             model.addAttribute("urlQuitarBusqueda", urlListado("/equipos/" + idEquipo,
-                    idCategoria, soloDestacadas, verCompletadas, estado));
+                    idCategoria, soloDestacadas, verCompletadas, estado, idHito));
             model.addAttribute("estados", EstadoTareaEnum.values());
             // Si hay tareas del equipo borradas, se pueden recuperar con Deshacer o Ctrl+Z
             model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
 
-            // Agrupadas por responsable, dejando fuera las que no tienen
-            model.addAttribute("tareasPorMiembro", tareas.stream()
-                    .filter(t -> t.getUsuarioId() != null)
-                    .collect(Collectors.groupingBy(TareaData::getUsuarioId)));
+            // Agrupadas por responsable (una tarea compartida sale en cada uno), dejando fuera
+            // las que no tienen
+            model.addAttribute("tareasPorMiembro", porResponsable(tareas));
 
             model.addAttribute("tareasSinAsignar", tareas.stream()
-                    .filter(t -> t.getUsuarioId() == null)
+                    .filter(TareaData::isSinAsignar)
                     .collect(Collectors.toList()));
 
             // Roles del equipo y qué roles tiene cada miembro
@@ -370,8 +383,11 @@ public class EquipoController {
         }
 
         try {
+            // El límite se comprueba antes de cambiar nada
+            equipoService.compruebaLimiteEnProgreso(equipoData.getLimiteEnProgreso());
             equipoService.modificarNombreEquipo(idEquipo, equipoData.getNombre());
             equipoService.actualizarPrivacidadEquipo(idEquipo, equipoData.isPrivado(), password);
+            equipoService.cambiaLimiteEnProgreso(idEquipo, equipoData.getLimiteEnProgreso());
         } catch (EquipoServiceException e) {
             equipoData.setId(idEquipo);
             model.addAttribute("usuario", usuario);
@@ -445,6 +461,7 @@ public class EquipoController {
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        model.addAttribute("hitos", hitoService.hitosAbiertosEquipo(idEquipo));
         // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
         if (tareaData.getPrioridad() == null) {
             tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
@@ -461,14 +478,15 @@ public class EquipoController {
         try {
             // Las fechas se comprueban antes de crear la tarea, para no crearla a medias
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
-            TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo());
-            if (tareaData.getCategoriaId() != null) {
-                tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
-            }
+            TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getResponsableIds(), tareaData.getTitulo(),
+                    usuario.getId());
+            tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
+            tareaService.asignaHito(nueva.getId(), tareaData.getHitoId());
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
             tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/nueva";
@@ -490,6 +508,10 @@ public class EquipoController {
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        // Los hitos abiertos, y también el suyo aunque esté cerrado, para no quitárselo sin querer
+        model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo).stream()
+                .filter(h -> !h.isCerrado() || h.getId().equals(tarea.getHitoId()))
+                .collect(Collectors.toList()));
         model.addAttribute("tareaData", tarea);
         return "formEditarTareaEquipo";
     }
@@ -505,12 +527,14 @@ public class EquipoController {
         try {
             // Se comprueban las fechas antes de cambiar nada
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
-            tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getUsuarioId());
-            tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
+            tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getResponsableIds());
+            tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
+            tareaService.asignaHito(idTarea, tareaData.getHitoId());
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }
             tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";
@@ -528,6 +552,7 @@ public class EquipoController {
                                       @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                       @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                       @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                      @RequestParam(value="hito", required=false) Long idHito,
                                       @RequestParam(value="buscar", required=false) String buscar,
                                       RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
@@ -536,7 +561,7 @@ public class EquipoController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         flash.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito, buscar);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -548,6 +573,7 @@ public class EquipoController {
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                              @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                              @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                             @RequestParam(value="hito", required=false) Long idHito,
                                              @RequestParam(value="buscar", required=false) String buscar,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
@@ -564,14 +590,17 @@ public class EquipoController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito, buscar);
         return "redirect:/equipos/" + idEquipo;
     }
 
     // URL del detalle con los filtros activos indicados (sin la búsqueda): la del enlace Quitar búsqueda
     private String urlListado(String ruta, Long idCategoria, boolean soloDestacadas, boolean verCompletadas,
-                              EstadoTareaEnum estado) {
+                              EstadoTareaEnum estado, Long idHito) {
         UriComponentsBuilder url = UriComponentsBuilder.fromPath(ruta);
+        if (idHito != null) {
+            url.queryParam("hito", idHito);
+        }
         if (idCategoria != null) {
             url.queryParam("categoria", idCategoria);
         }
@@ -591,9 +620,12 @@ public class EquipoController {
     // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
     // estado nuevo de la tarea) y vuelve a la ficha como estado, que es como la lee la ficha.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas, EstadoTareaEnum filtroEstado, String buscar) {
+                              boolean verCompletadas, EstadoTareaEnum filtroEstado, Long idHito, String buscar) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
+        }
+        if (idHito != null) {
+            redirect.addAttribute("hito", idHito);
         }
         if (soloDestacadas) {
             redirect.addAttribute("destacadas", true);
@@ -619,7 +651,8 @@ public class EquipoController {
         TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
 
         try {
-            tareaService.modificaTareaEquipo(idTarea, tarea.getTitulo(), usuario.getId());
+            // Se añade a los responsables que ya tuviera
+            tareaService.anadeResponsable(idTarea, usuario.getId());
             flash.addFlashAttribute("mensaje", "Te has asignado la tarea");
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -637,6 +670,7 @@ public class EquipoController {
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                              @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                              @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                             @RequestParam(value="hito", required=false) Long idHito,
                                              @RequestParam(value="buscar", required=false) String buscar,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
@@ -644,7 +678,7 @@ public class EquipoController {
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito, buscar);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -658,35 +692,45 @@ public class EquipoController {
                                           @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                           @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                           @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                          @RequestParam(value="hito", required=false) Long idHito,
                                           @RequestParam(value="buscar", required=false) String buscar,
                                           RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
+        TareaData antes = tareaService.findById(idTarea);
         tareaService.cambiaEstadoTarea(idTarea, estado);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        if (estado == EstadoTareaEnum.IN_PROGRESS && antes.getEstado() != EstadoTareaEnum.IN_PROGRESS) {
+            String aviso = equipoService.avisoLimiteEnProgreso(idEquipo);
+            if (aviso != null) {
+                redirect.addFlashAttribute("aviso", aviso);
+            }
+        }
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito, buscar);
         return "redirect:/equipos/" + idEquipo;
     }
 
     // Tablero de reparto: una columna por miembro (primero el usuario logeado) más «Sin asignar»,
     // para reasignar las tareas del equipo arrastrándolas o con el menú «Mover a…».
     // Con conTareas=true solo se muestran las columnas de los miembros que tienen alguna tarea.
-    // Las tareas completadas no salen salvo con completadas=true.
+    // Las tareas completadas no salen salvo con completadas=true. Las descartadas no salen
+    // nunca: no son trabajo de nadie.
     @GetMapping("/equipos/{id}/reparto")
     public String repartoEquipo(@PathVariable(value="id") Long idEquipo,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="conTareas", defaultValue="false") boolean conTareas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                @RequestParam(value="hito", required=false) Long idHito,
                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
-        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas);
-        Map<Long, List<TareaData>> porMiembro = tareas.stream()
-                .filter(t -> t.getUsuarioId() != null)
-                .collect(Collectors.groupingBy(TareaData::getUsuarioId));
+        List<TareaData> tareas = filtraPorHito(tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas,
+                verCompletadas), idHito)
+                .stream().filter(t -> t.getEstado() != EstadoTareaEnum.DESCARTADA).collect(Collectors.toList());
+        Map<Long, List<TareaData>> porMiembro = porResponsable(tareas);
 
         List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
         miembros.sort(Comparator.comparing((UsuarioData m) -> !m.getId().equals(usuario.getId()))
@@ -700,7 +744,7 @@ public class EquipoController {
                 .collect(Collectors.toList());
 
         ColumnaReparto sinAsignar = ColumnaReparto.sinAsignar(tareas.stream()
-                .filter(t -> t.getUsuarioId() == null)
+                .filter(TareaData::isSinAsignar)
                 .collect(Collectors.toList()));
 
         List<ColumnaReparto> columnas = new ArrayList<>();
@@ -725,60 +769,179 @@ public class EquipoController {
         model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("conTareas", conTareas);
         model.addAttribute("verCompletadas", verCompletadas);
+        model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
+        model.addAttribute("hitoSeleccionado", idHito);
         return "repartoEquipo";
     }
 
 
-    // Cambia el responsable de una tarea del equipo (sin usuarioId se queda sin asignar).
-    // Lo usan el arrastre, el menú «Mover a…» y el botón Deshacer del aviso, que recibe en el
-    // flash la tarea y el responsable anterior. Vuelve al reparto con los mismos filtros.
+    // Solo las tareas de ese hito (sin hito elegido, todas)
+    private static List<TareaData> filtraPorHito(List<TareaData> tareas, Long idHito) {
+        if (idHito == null) {
+            return tareas;
+        }
+        return tareas.stream().filter(t -> idHito.equals(t.getHitoId())).collect(Collectors.toList());
+    }
+
+    // Las tareas agrupadas por cada uno de sus responsables: una tarea compartida sale en todos
+    private static Map<Long, List<TareaData>> porResponsable(List<TareaData> tareas) {
+        Map<Long, List<TareaData>> porMiembro = new HashMap<>();
+        for (TareaData tarea : tareas) {
+            for (Long idResponsable : tarea.getResponsableIds()) {
+                porMiembro.computeIfAbsent(idResponsable, id -> new ArrayList<>()).add(tarea);
+            }
+        }
+        return porMiembro;
+    }
+
+    // Lo que hace arrastrar una tarjeta del reparto, o el menú «Mover a…»: quita al responsable de
+    // la columna de origen (desde; vacío si es «Sin asignar») y pone al de la de destino (usuarioId;
+    // vacío para «Sin asignar»). Los demás responsables se quedan. El aviso tiene Deshacer, que
+    // vuelve a poner los responsables de antes. Vuelve al reparto con los mismos filtros.
     @PostMapping("/equipos/{id}/tareas/{idTarea}/responsable")
     public String cambiarResponsableTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                                 @PathVariable(value="idTarea") Long idTarea,
-                                                @RequestParam(value="usuarioId", required=false) Long idResponsable,
-                                                @RequestParam(value="categoria", required=false) Long idCategoria,
-                                                @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
-                                                @RequestParam(value="conTareas", defaultValue="false") boolean conTareas,
-                                                @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                                @RequestParam(value="desde", required=false) Long desde,
+                                                @RequestParam(value="usuarioId", required=false) Long hacia,
+                                                @ModelAttribute FiltrosReparto filtros,
                                                 RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
 
-        Long anterior = tarea.getUsuarioId();
-        boolean cambia = idResponsable == null ? anterior != null : !idResponsable.equals(anterior);
-        if (cambia) {
+        if (!Objects.equals(desde, hacia)) {
             try {
-                tareaService.modificaTareaEquipo(idTarea, tarea.getTitulo(), idResponsable);
+                TareaData cambiada = tareaService.cambiaResponsable(idTarea, desde, hacia);
                 String titulo = "«" + tarea.getTitulo() + "»";
-                if (idResponsable == null) {
+                if (hacia != null) {
+                    redirect.addFlashAttribute("mensaje", titulo + " asignada a " + nombreDe(hacia));
+                } else if (cambiada.isSinAsignar()) {
                     redirect.addFlashAttribute("mensaje", titulo + " queda sin asignar");
                 } else {
-                    UsuarioData responsable = usuarioService.findById(idResponsable);
-                    String nombre = responsable.getNombre() != null && !responsable.getNombre().isBlank()
-                            ? responsable.getNombre() : responsable.getEmail();
-                    redirect.addFlashAttribute("mensaje", titulo + " asignada a " + nombre);
+                    redirect.addFlashAttribute("mensaje", titulo + " ya no es de " + nombreDe(desde));
                 }
-                redirect.addFlashAttribute("deshacerTareaId", idTarea);
-                redirect.addFlashAttribute("deshacerUsuarioId", anterior);
+                avisoDeshacer(redirect, tarea);
             } catch (TareaServiceException e) {
                 redirect.addFlashAttribute("error", "No se ha podido reasignar la tarea: " + e.getMessage());
             }
         }
+        return filtros.redirige(idEquipo, redirect);
+    }
 
-        if (idCategoria != null) {
-            redirect.addAttribute("categoria", idCategoria);
+    // Menú «Añadir a…» de una tarjeta del reparto: añade un responsable sin quitar a los demás
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/responsables/anadir")
+    public String anadirResponsableTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                               @PathVariable(value="idTarea") Long idTarea,
+                                               @RequestParam(value="usuarioId") Long idUsuario,
+                                               @ModelAttribute FiltrosReparto filtros,
+                                               RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        try {
+            tareaService.anadeResponsable(idTarea, idUsuario);
+            redirect.addFlashAttribute("mensaje", nombreDe(idUsuario) + " también se encarga de «"
+                    + tarea.getTitulo() + "»");
+            avisoDeshacer(redirect, tarea);
+        } catch (TareaServiceException e) {
+            redirect.addFlashAttribute("error", "No se ha podido añadir el responsable: " + e.getMessage());
         }
-        if (soloDestacadas) {
-            redirect.addAttribute("destacadas", true);
+        return filtros.redirige(idEquipo, redirect);
+    }
+
+    // Menú «Quitar a…» de una tarjeta del reparto: quita a uno de sus responsables
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/responsables/quitar")
+    public String quitarResponsableTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                               @PathVariable(value="idTarea") Long idTarea,
+                                               @RequestParam(value="usuarioId") Long idUsuario,
+                                               @ModelAttribute FiltrosReparto filtros,
+                                               RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        try {
+            TareaData cambiada = tareaService.quitaResponsable(idTarea, idUsuario);
+            String titulo = "«" + tarea.getTitulo() + "»";
+            redirect.addFlashAttribute("mensaje", cambiada.isSinAsignar() ? titulo + " queda sin asignar"
+                    : titulo + " ya no es de " + nombreDe(idUsuario));
+            avisoDeshacer(redirect, tarea);
+        } catch (TareaServiceException e) {
+            redirect.addFlashAttribute("error", "No se ha podido quitar el responsable: " + e.getMessage());
         }
-        if (conTareas) {
-            redirect.addAttribute("conTareas", true);
+        return filtros.redirige(idEquipo, redirect);
+    }
+
+    // Pone exactamente estos responsables (ninguno: sin asignar). Lo usa el botón Deshacer del aviso.
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/responsables")
+    public String ponerResponsablesTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                               @PathVariable(value="idTarea") Long idTarea,
+                                               @RequestParam(value="usuarioIds", required=false) List<Long> idsUsuarios,
+                                               @ModelAttribute FiltrosReparto filtros,
+                                               RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        try {
+            tareaService.asignaResponsables(idTarea, idsUsuarios);
+            redirect.addFlashAttribute("mensaje", "Se ha deshecho el cambio en «" + tarea.getTitulo() + "»");
+        } catch (TareaServiceException e) {
+            redirect.addFlashAttribute("error", "No se ha podido deshacer: " + e.getMessage());
         }
-        if (verCompletadas) {
-            redirect.addAttribute("completadas", true);
+        return filtros.redirige(idEquipo, redirect);
+    }
+
+    // Guarda en el flash lo que necesita el botón Deshacer: la tarea y sus responsables de antes
+    private static void avisoDeshacer(RedirectAttributes redirect, TareaData antes) {
+        redirect.addFlashAttribute("deshacerTareaId", antes.getId());
+        redirect.addFlashAttribute("deshacerResponsableIds", new ArrayList<>(antes.getResponsableIds()));
+    }
+
+    // El nombre de un usuario, o su email si no tiene
+    private String nombreDe(Long idUsuario) {
+        UsuarioData u = usuarioService.findById(idUsuario);
+        return u.getNombre() != null && !u.getNombre().isBlank() ? u.getNombre() : u.getEmail();
+    }
+
+    // Filtros del reparto que acompañan a cada cambio, para volver con los mismos
+    public static class FiltrosReparto {
+        private Long categoria;
+        private boolean destacadas;
+        private boolean conTareas;
+        private boolean completadas;
+        private Long hito;
+
+        public Long getHito() { return hito; }
+        public void setHito(Long hito) { this.hito = hito; }
+        public Long getCategoria() { return categoria; }
+        public void setCategoria(Long categoria) { this.categoria = categoria; }
+        public boolean isDestacadas() { return destacadas; }
+        public void setDestacadas(boolean destacadas) { this.destacadas = destacadas; }
+        public boolean isConTareas() { return conTareas; }
+        public void setConTareas(boolean conTareas) { this.conTareas = conTareas; }
+        public boolean isCompletadas() { return completadas; }
+        public void setCompletadas(boolean completadas) { this.completadas = completadas; }
+
+        String redirige(Long idEquipo, RedirectAttributes redirect) {
+            if (categoria != null) {
+                redirect.addAttribute("categoria", categoria);
+            }
+            if (destacadas) {
+                redirect.addAttribute("destacadas", true);
+            }
+            if (conTareas) {
+                redirect.addAttribute("conTareas", true);
+            }
+            if (completadas) {
+                redirect.addAttribute("completadas", true);
+            }
+            if (hito != null) {
+                redirect.addAttribute("hito", hito);
+            }
+            return "redirect:/equipos/" + idEquipo + "/reparto";
         }
-        return "redirect:/equipos/" + idEquipo + "/reparto";
     }
 
     // El líder expulsa a un miembro del equipo

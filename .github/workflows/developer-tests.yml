@@ -1,6 +1,11 @@
 name: Developer tests
 on: push
 
+# Un push nuevo a la misma rama cancela la ejecución anterior que aún no ha terminado
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   launch-tests:
     runs-on: ubuntu-latest # Ejecuta directamente en Ubuntu (quitamos la línea container:)
@@ -20,4 +25,7 @@ jobs:
         run: chmod +x ./mvnw
 
       - name: Launch tests with Maven
-        run: ./mvnw test
+        run: ./mvnw -B -ntp test
+        env:
+          # Sin el SQL de Hibernate en el log del CI (en local sigue saliendo): son miles de líneas
+          SPRING_APPLICATION_JSON: '{"logging.level.org.hibernate.SQL":"info"}'

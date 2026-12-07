@@ -9,6 +9,8 @@ import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -158,13 +160,13 @@ public class TareaEquipoWebTest {
         //Ana crea una tarea y se la asigna a Pedro
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Limpiar los platos")
-                        .param("usuarioId", pedroId.toString()))
+                        .param("responsableIds", pedroId.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/equipos/" + equipoId));
 
         //La tarea existe en el equipo con Pedro como responsable
         assertThat(tareaService.allTareasEquipo(equipoId)).hasSize(1);
-        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getUsuarioId()).isEqualTo(pedroId);
+        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getResponsableIds()).containsExactly(pedroId);
     }
 
     @Test
@@ -177,10 +179,10 @@ public class TareaEquipoWebTest {
 
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Sacar la basura")
-                        .param("usuarioId", ""))
+                        .param("responsableIds", ""))
                 .andExpect(status().is3xxRedirection());
 
-        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getUsuarioId()).isNull();
+        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getResponsableIds()).isEmpty();
     }
 
     @Test
@@ -197,7 +199,7 @@ public class TareaEquipoWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipoId));
 
 
-        assertThat(tareaService.findById(tareaId).getUsuarioId()).isEqualTo(anaId);
+        assertThat(tareaService.findById(tareaId).getResponsableIds()).containsExactly(anaId);
     }
 
     @Test
@@ -405,7 +407,7 @@ public class TareaEquipoWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipo1))
                 .andExpect(flash().attribute("mensaje", "Tarea «Cortar la cebolla» recuperada"));
         assertThat(tareaService.allTareasEquipo(equipo1)).singleElement()
-                .extracting(TareaData::getUsuarioId).isEqualTo(anaId);
+                .extracting(TareaData::getResponsableIds).isEqualTo(List.of(anaId));
     }
 
     @Test
@@ -790,7 +792,7 @@ public class TareaEquipoWebTest {
         // se edita la tarea eligiendo la prioridad ALTA,
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
                         .param("titulo", "Cortar la cebolla")
-                        .param("usuarioId", anaId.toString())
+                        .param("responsableIds", anaId.toString())
                         .param("prioridad", "ALTA"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/equipos/" + equipoId));
@@ -919,7 +921,7 @@ public class TareaEquipoWebTest {
         // WHEN se edita cambiando la fecha de inicio y dejando vacía la de fin
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
                         .param("titulo", "Cortar la cebolla")
-                        .param("usuarioId", anaId.toString())
+                        .param("responsableIds", anaId.toString())
                         .param("fechaInicio", "2026-12-05")
                         .param("fechaFin", ""))
                 .andExpect(status().is3xxRedirection())
@@ -944,7 +946,7 @@ public class TareaEquipoWebTest {
         // WHEN se edita con un título nuevo y una fecha de fin anterior a la de inicio
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
                         .param("titulo", "Pelar patatas")
-                        .param("usuarioId", anaId.toString())
+                        .param("responsableIds", anaId.toString())
                         .param("fechaInicio", "2026-12-10")
                         .param("fechaFin", "2026-12-05"))
                 .andExpect(status().is3xxRedirection())

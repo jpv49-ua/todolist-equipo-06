@@ -91,8 +91,51 @@
 <!-- Pestañas del detalle de un equipo: Miembros (detalle) y Reparto (tablero por miembro) -->
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" aria-label="Vistas del equipo">
     <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}">Miembros</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'tablero'}" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}">Tablero</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}">Reparto</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'cronograma'}" th:href="@{/equipos/{id}/cronograma(id=${equipo.id})}">Cronograma</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Hitos</a>
+    <a class="pestana" role="tab" th:if="${@tokensGitHub.estaActivo()}" th:aria-selected="${activa == 'github'}"
+       th:href="@{/equipos/{id}/github(id=${equipo.id})}">GitHub</a>
 </nav>
+
+<!-- Avisos de la sincronización con GitHub, debajo de las pestañas del equipo: hay que vincular
+     GitHub para cambiar sus tareas, o no se ha podido enviar algún cambio (avisoGitHub) -->
+<div th:fragment="avisosGitHub (equipo)">
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status"
+         th:if="${equipo.githubRepo != null and @tokensGitHub.estaActivo() and !@tokensGitHub.estaVinculado(@managerUserSession.usuarioLogeado())}">
+        <span>Este equipo está conectado a GitHub. Vincula tu cuenta de GitHub para cambiar sus tareas: los cambios
+            salen allí a tu nombre.</span>
+        <a class="btn btn-sm btn-primary" th:href="@{/cuenta/github/vincular}">Vincular GitHub</a>
+    </div>
+    <div class="alert alert-warning alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(avisoGitHub)}">
+        <span th:text="${avisoGitHub}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+</div>
+
+<!-- Número de la issue de GitHub de una tarea sincronizada, con enlace -->
+<a th:fragment="enlaceIssue (tarea, equipo)" class="enlace-issue"
+   th:if="${tarea.githubIssue != null and equipo.githubRepo != null}"
+   th:href="|${equipo.githubUrl}/issues/${tarea.githubIssue}|" th:text="|#${tarea.githubIssue}|"
+   th:title="|Issue #${tarea.githubIssue} en GitHub|" target="_blank" rel="noopener">#1</a>
+
+<!-- Tarea hecha al mergear una pull request de GitHub, con enlace -->
+<small th:fragment="prQueCerro (tarea, equipo)" class="text-body-secondary ms-1"
+       th:if="${tarea.githubCerradaPorPr != null and equipo.githubRepo != null}">Hecha al mergear la
+    <a th:href="|${equipo.githubUrl}/pull/${tarea.githubCerradaPorPr}|" th:text="|PR #${tarea.githubCerradaPorPr}|"
+       target="_blank" rel="noopener">PR</a></small>
+
+<!-- En un equipo conectado, la issue de la tarea o el botón para subirla a GitHub -->
+<th:block th:fragment="githubTarea (tarea, equipo)">
+    <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
+    <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
+    <form class="d-inline" method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
+          th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+        <button class="btn btn-link btn-sm p-0 ms-1 align-baseline" type="submit"
+                th:title="'Crear una issue en ' + ${equipo.githubRepo} + ' con esta tarea'">Subir a GitHub</button>
+    </form>
+</th:block>
 
 <!-- Filtros del reparto que se conservan al reasignar una tarea -->
 <th:block th:fragment="filtrosReparto">
@@ -100,6 +143,16 @@
     <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
     <input type="hidden" name="conTareas" value="true" th:if="${conTareas}"/>
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+    <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
+</th:block>
+
+<!-- Filtros del tablero que se conservan al mover una tarjeta -->
+<th:block th:fragment="filtrosTablero">
+    <input type="hidden" name="categoria" th:if="${filtros.categoria != null}" th:value="${filtros.categoria}"/>
+    <input type="hidden" name="responsable" th:if="${filtros.responsable != null}" th:value="${filtros.responsable}"/>
+    <input type="hidden" name="hito" th:if="${filtros.hito != null}" th:value="${filtros.hito}"/>
+    <input type="hidden" name="destacadas" value="true" th:if="${filtros.destacadas}"/>
+    <input type="hidden" name="descartadas" value="true" th:if="${filtros.descartadas}"/>
 </th:block>
 
 <!-- Deshacer el borrado de tareas. El formulario está siempre que haya tareas borradas que
@@ -143,6 +196,85 @@
     </div>
 </div>
 
+<!-- Categorías de la tarea en los formularios: una casilla por categoría, con su color.
+     Va dentro de un formulario con th:object="${tareaData}" y la lista ${categorias}. -->
+<fieldset th:fragment="casillasCategorias" class="mb-3">
+    <legend class="fs-6 mb-1">Categorías:</legend>
+    <p class="text-body-secondary small mb-0" th:if="${#lists.isEmpty(categorias)}">Todavía no hay categorías.</p>
+    <div class="d-flex flex-wrap column-gap-3">
+        <div class="form-check" th:each="categoria : ${categorias}">
+            <input class="form-check-input" type="checkbox" th:field="*{categoriaIds}" th:value="${categoria.id}"/>
+            <label class="form-check-label d-inline-flex align-items-center gap-1" th:for="${#ids.prev('categoriaIds')}"><span
+                    class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span><span
+                    th:text="${categoria.nombre}"></span></label>
+        </div>
+    </div>
+</fieldset>
+
+<!-- Responsables de una tarea de equipo en sus formularios: una casilla por miembro, con su avatar
+     (como los assignees de una issue de GitHub). Ninguna marcada: sin asignar. Va dentro de un
+     formulario con th:object="${tareaData}" y necesita ${miembros}. -->
+<fieldset th:fragment="casillasResponsables" class="mb-0">
+    <legend class="fs-6 mb-1">¿Quién se encarga?</legend>
+    <div class="d-flex flex-wrap column-gap-3">
+        <div class="form-check" th:each="miembro : ${miembros}">
+            <input class="form-check-input" type="checkbox" th:field="*{responsableIds}" th:value="${miembro.id}"/>
+            <label class="form-check-label d-inline-flex align-items-center gap-1" th:for="${#ids.prev('responsableIds')}"><span
+                    class="avatar avatar-pequeno" aria-hidden="true"
+                    th:classappend="'avatar-color-' + ${T(madstodolist.dto.AvatarMiembro).color(miembro.id)}"
+                    th:text="${T(madstodolist.dto.AvatarMiembro).iniciales(miembro.nombre, miembro.email)}"></span><span
+                    th:text="${miembro.nombre} ?: ${miembro.email}"></span></label>
+        </div>
+    </div>
+    <small class="form-text text-muted">Puedes marcar a varios miembros, o a ninguno para dejarla sin asignar.</small>
+</fieldset>
+
+<!-- Hito de una tarea de equipo en sus formularios: solo los hitos abiertos (y el suyo).
+     Va dentro de un formulario con th:object="${tareaData}" y necesita ${hitos}. -->
+<div th:fragment="selectorHito" class="mb-3">
+    <label for="hitoId">Hito</label>
+    <select class="form-select" th:field="*{hitoId}">
+        <option value="">— Sin hito —</option>
+        <option th:each="hito : ${hitos}" th:value="${hito.id}" th:text="${hito.nombre}"></option>
+    </select>
+</div>
+
+<!-- Filtro por hito del detalle del equipo y del reparto, con forma de chip -->
+<th:block th:fragment="desplegableHito" th:unless="${#lists.isEmpty(hitos)}">
+    <label class="visually-hidden" for="filtroHito">Hito</label>
+    <select class="form-select chip-select" id="filtroHito" name="hito" onchange="this.form.submit()"
+            th:classappend="${hitoSeleccionado != null} ? 'activo'">
+        <option value="">Todos los hitos</option>
+        <option th:each="hito : ${hitos}" th:value="${hito.id}" th:selected="${hito.id == hitoSeleccionado}"
+                th:text="${hito.nombre} + (${hito.cerrado} ? ' (cerrado)' : '')"></option>
+    </select>
+</th:block>
+
+<!-- Hito de una tarea en los listados del equipo -->
+<span th:fragment="etiquetaHito (tarea)" class="etiqueta-hito" th:if="${tarea.hitoId != null}"
+      th:title="'Hito: ' + ${tarea.hitoNombre}"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+      fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1v14h1.5V9.5h8L10 6.75 11.5 4h-8V1z"/></svg><span
+      th:text="${tarea.hitoNombre}"></span></span>
+
+<!-- Avatares de los responsables de una tarea de equipo, con su nombre al pasar el ratón -->
+<span th:fragment="avataresResponsables (tarea)" class="avatares-responsables"
+      th:unless="${#lists.isEmpty(tarea.responsables)}"><span class="avatar avatar-pequeno"
+        th:each="r : ${tarea.responsables}" th:classappend="${r.claseColor}" th:text="${r.iniciales}"
+        th:title="${r.nombre}" th:aria-label="${r.nombre}" role="img"></span></span>
+
+<!-- Etiquetas de las categorías de una tarea en los listados, con su color -->
+<th:block th:fragment="etiquetasCategorias (tarea)"><span class="etiqueta-categoria"
+        th:each="categoria : ${tarea.categorias}"><span class="punto-color" aria-hidden="true"
+        th:style="'background-color: ' + ${categoria.color.hex}"></span><span th:text="${categoria.nombre}"></span></span></th:block>
+
+<!-- Descripción opcional de la tarea, en Markdown, en los formularios de tareas (personales y
+     de equipo). Va dentro de un formulario con th:object="${tareaData}". -->
+<div th:fragment="campoDescripcion" class="mb-3">
+    <label for="descripcion">Descripción:</label>
+    <textarea class="form-control font-monospace" th:field="*{descripcion}" rows="6"></textarea>
+    <div class="form-text">Opcional. Admite Markdown: **negrita**, listas con «-», enlaces…</div>
+</div>
+
 <!-- Fechas de una tarea en los listados, en formato dd/MM/yyyy: «inicio → fin», «Desde inicio»,
      «Hasta fin» o nada si no tiene ninguna -->
 <span th:fragment="fechasTarea (tarea)" class="fechas-tarea small text-body-secondary"
@@ -165,8 +297,29 @@
     </select>
 </th:block>
 
+<!-- Quién creó la tarea y cuándo, y cuándo se cambió por última vez, como en GitHub:
+     «Creada por Ana García hace 3 días · editada hace 5 min» -->
+<span th:fragment="autoriaTarea (tarea)" class="autoria-tarea small text-body-secondary">
+    <th:block th:text="'Creada'
+        + (${tarea.creadaPorId != null}
+            ? ' por ' + (${tarea.creadaPorNombre != null} ? ${tarea.creadaPorNombre} : ${tarea.creadaPorEmail})
+            : (${tarea.githubAutor != null} ? ' por @' + ${tarea.githubAutor} : ''))
+        + ' ' + ${@tiempo.hace(tarea.creadaEn)}"></th:block><th:block
+        th:if="${tarea.actualizadaEn != null}" th:text="' · editada ' + ${@tiempo.hace(tarea.actualizadaEn)}"></th:block>
+</span>
+
+<!-- Orden de las tareas en los listados (OrdenTareas.java). Se recuerda en la sesión. -->
+<th:block th:fragment="desplegableOrden">
+    <label class="visually-hidden" for="ordenTareas">Orden</label>
+    <select class="form-select chip-select flex-shrink-0" id="ordenTareas" name="orden" onchange="this.form.submit()"
+            th:classappend="${ordenSeleccionado == 'recientes'} ? 'activo'">
+        <option value="">Orden habitual</option>
+        <option value="recientes" th:selected="${ordenSeleccionado == 'recientes'}">Más recientes</option>
+    </select>
+</th:block>
+
 <!-- Campos ocultos con los filtros activos del listado, para que los formularios vuelvan a él igual -->
-<!-- Caja de búsqueda del formulario de filtros: busca en el título y el comentario de las tareas.
+<!-- Caja de búsqueda del formulario de filtros: busca en el título y la descripción de las tareas.
      Se lanza con Enter (es el único campo de texto del formulario) y se envía junto al resto de filtros. -->
 <th:block th:fragment="cajaBuscar">
     <input class="form-control chip-buscar" type="search" name="buscar" th:value="${buscar}"
@@ -180,6 +333,7 @@
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
     <!-- El estado del filtro va como filtroEstado: estado es el estado nuevo de la tarea en su formulario -->
     <input type="hidden" name="filtroEstado" th:if="${estadoSeleccionado != null}" th:value="${estadoSeleccionado}"/>
+    <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
     <input type="hidden" name="buscar" th:if="${!#strings.isEmpty(buscar)}" th:value="${buscar}"/>
 </th:block>
 

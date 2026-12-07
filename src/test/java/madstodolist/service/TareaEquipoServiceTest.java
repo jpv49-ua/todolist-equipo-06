@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.CategoriaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
@@ -9,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +52,7 @@ public class TareaEquipoServiceTest {
         assertThat(tarea.getId()).isNotNull();
         assertThat(tarea.getTitulo()).isEqualTo("Cortar la cebolla");
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
-        assertThat(tarea.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(tarea.getResponsableIds()).containsExactly(usuarioId);
     }
 
     @Test
@@ -63,7 +65,7 @@ public class TareaEquipoServiceTest {
         //La tarea pertenece al equipo pero no tiene responsable
         assertThat(tarea.getId()).isNotNull();
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
-        assertThat(tarea.getUsuarioId()).isNull();
+        assertThat(tarea.getResponsableIds()).isEmpty();
     }
 
     @Test
@@ -142,7 +144,7 @@ public class TareaEquipoServiceTest {
         TareaData tarea = tareaService.modificaTareaEquipo(tareaId, "Cortar la cebolla", pedroId);
 
         assertThat(tarea.getTitulo()).isEqualTo("Cortar la cebolla");
-        assertThat(tarea.getUsuarioId()).isEqualTo(pedroId);
+        assertThat(tarea.getResponsableIds()).containsExactly(pedroId);
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
     }
 
@@ -154,10 +156,10 @@ public class TareaEquipoServiceTest {
         equipoService.añadirUsuarioAEquipo(equipoId, anaId);
         Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
 
-        TareaData tarea = tareaService.modificaTareaEquipo(tareaId, "Cortar la cebolla", null);
+        TareaData tarea = tareaService.modificaTareaEquipo(tareaId, "Cortar la cebolla", (Long) null);
 
         // La tarea sigue en el equipo pero sin responsable
-        assertThat(tarea.getUsuarioId()).isNull();
+        assertThat(tarea.getResponsableIds()).isEmpty();
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
     }
 
@@ -198,11 +200,11 @@ public class TareaEquipoServiceTest {
         Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
         Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
 
-        tareaService.asignaCategoria(tareaId, categoriaId);
+        tareaService.asignaCategorias(tareaId, Set.of(categoriaId));
 
         TareaData tarea = tareaService.findById(tareaId);
-        assertThat(tarea.getCategoriaId()).isEqualTo(categoriaId);
-        assertThat(tarea.getCategoriaNombre()).isEqualTo("Cocina");
+        assertThat(tarea.getCategoriaIds()).containsExactly(categoriaId);
+        assertThat(tarea.getCategorias()).extracting(CategoriaData::getNombre).containsExactly("Cocina");
     }
 
     @Test
@@ -216,9 +218,9 @@ public class TareaEquipoServiceTest {
         Long categoriaOtroEquipo = categoriaService.nuevaCategoriaEquipo(otroEquipoId, "Cocina").getId();
         Long categoriaPersonal = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
 
-        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaId, categoriaOtroEquipo))
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaOtroEquipo)))
                 .isInstanceOf(TareaServiceException.class);
-        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaId, categoriaPersonal))
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaPersonal)))
                 .isInstanceOf(TareaServiceException.class);
     }
 
@@ -230,7 +232,7 @@ public class TareaEquipoServiceTest {
         Long tareaPersonal = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
         Long categoriaEquipo = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
 
-        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaPersonal, categoriaEquipo))
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaPersonal, Set.of(categoriaEquipo)))
                 .isInstanceOf(TareaServiceException.class);
     }
 
@@ -240,7 +242,7 @@ public class TareaEquipoServiceTest {
         Long platos = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
         tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz");
         Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
-        tareaService.asignaCategoria(platos, categoriaId);
+        tareaService.asignaCategorias(platos, Set.of(categoriaId));
 
         assertThat(tareaService.allTareasEquipo(equipoId, categoriaId))
                 .extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");
@@ -295,7 +297,7 @@ public class TareaEquipoServiceTest {
         TareaData recuperada = tareaService.restauraTarea(tareaService.borraTarea(tareaId));
 
         assertThat(recuperada.getEquipoId()).isEqualTo(equipoId);
-        assertThat(recuperada.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(recuperada.getResponsableIds()).containsExactly(usuarioId);
         assertThat(tareaService.allTareasEquipo(equipoId)).extracting(TareaData::getTitulo)
                 .containsExactly("Cortar la cebolla");
     }
@@ -313,7 +315,7 @@ public class TareaEquipoServiceTest {
         TareaData recuperada = tareaService.restauraTarea(copia);
 
         assertThat(recuperada.getEquipoId()).isEqualTo(equipoId);
-        assertThat(recuperada.getUsuarioId()).isNull();
+        assertThat(recuperada.getResponsableIds()).isEmpty();
     }
 
     @Test
@@ -350,7 +352,7 @@ public class TareaEquipoServiceTest {
 
         assertThat(tarea.getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
-        assertThat(tarea.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(tarea.getResponsableIds()).containsExactly(usuarioId);
     }
 
     @Test
@@ -379,7 +381,7 @@ public class TareaEquipoServiceTest {
         equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
         tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Cortar la cebolla");
         Long basura = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
-        tareaService.guardaComentario(basura, "Antes del CAMIÓN");
+        tareaService.guardaDescripcion(basura, "Antes del CAMIÓN");
         tareaService.nuevaTareaEquipo(equipoId, null, "Fregar los platos");
 
         // WHEN, THEN

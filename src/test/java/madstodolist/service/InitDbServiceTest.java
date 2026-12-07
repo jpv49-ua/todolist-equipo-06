@@ -38,15 +38,46 @@ public class InitDbServiceTest {
         // Cantidades
         assertThat(contar("SELECT COUNT(*) FROM usuarios")).isEqualTo(6);
         assertThat(contar("SELECT COUNT(*) FROM equipos")).isEqualTo(3);
+        // Proyecto Web tiene límite de tareas en progreso, y justo las alcanza
+        assertThat(contar("SELECT COUNT(*) FROM equipos WHERE limite_en_progreso = 2")).isEqualTo(1);
+        assertThat(contar("SELECT COUNT(*) FROM tareas t JOIN equipos e ON t.equipo_id = e.id "
+                + "WHERE e.limite_en_progreso IS NOT NULL AND t.estado = 'IN_PROGRESS'")).isEqualTo(2);
         assertThat(contar("SELECT COUNT(*) FROM equipo_usuario")).isEqualTo(8);
         assertThat(contar("SELECT COUNT(*) FROM categorias")).isEqualTo(9);
         assertThat(contar("SELECT COUNT(*) FROM tareas")).isEqualTo(43);
 
         // Tareas de equipo sin asignar (para la columna «Sin asignar» del reparto)
-        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NULL")).isEqualTo(4);
+        assertThat(contar("SELECT COUNT(*) FROM tareas t WHERE equipo_id IS NOT NULL "
+                + "AND NOT EXISTS (SELECT 1 FROM tarea_responsable r WHERE r.fk_tarea = t.id)")).isEqualTo(4);
+        // Las de equipo tienen sus responsables en tarea_responsable (una, compartida, con dos),
+        // y usuario_id solo lo tienen las personales
+        assertThat(contar("SELECT COUNT(*) FROM tarea_responsable")).isEqualTo(13);
+        // Tres hitos (uno cerrado) y ocho tareas en alguno
+        assertThat(contar("SELECT COUNT(*) FROM hitos")).isEqualTo(3);
+        assertThat(contar("SELECT COUNT(*) FROM hitos WHERE cerrado = TRUE")).isEqualTo(1);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE hito_id IS NOT NULL")).isEqualTo(8);
+        // Todas las de equipo tienen su sitio en el tablero, sin repetirse dentro del equipo
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND posicion IS NULL")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM (SELECT equipo_id, posicion FROM tareas WHERE equipo_id IS NOT NULL "
+                + "GROUP BY equipo_id, posicion HAVING COUNT(*) > 1) r")).isZero();
+        assertThat(contar("SELECT COUNT(DISTINCT fk_tarea) FROM tarea_responsable")).isEqualTo(12);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL")).isZero();
         // Tareas en los tres estados y destacadas
         assertThat(contar("SELECT COUNT(DISTINCT estado) FROM tareas")).isEqualTo(3);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE destacada = TRUE")).isEqualTo(10);
+        // Todas las tareas tienen fechas, con el fin igual o posterior al inicio:
+        // las hechas ya acabaron, las que están en progreso siguen abiertas hoy y
+        // las pendientes empiezan más adelante
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_inicio IS NULL OR fecha_fin IS NULL")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE creada_por_id IS NULL")).isEqualTo(4);
+        // 21 tareas con categoría, dos de ellas con dos
+        assertThat(contar("SELECT COUNT(*) FROM tarea_categoria")).isEqualTo(23);
+        assertThat(contar("SELECT COUNT(DISTINCT fk_tarea) FROM tarea_categoria")).isEqualTo(21);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_fin < fecha_inicio")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'DONE' AND fecha_fin >= CURRENT_DATE")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'IN_PROGRESS' "
+                + "AND (fecha_inicio > CURRENT_DATE OR fecha_fin < CURRENT_DATE)")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'TODO' AND fecha_inicio <= CURRENT_DATE")).isZero();
 
         // Usuarios con los que se entra en la aplicación
         Usuario user = usuarioRepository.findByEmail("user@ua").orElseThrow();

@@ -1,5 +1,6 @@
 package madstodolist.controller;
 
+import java.util.Set;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.CategoriaService;
@@ -145,7 +146,7 @@ public class CategoriaWebTest {
         Long usuarioId = addUsuarioBD("user@ua");
         Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites").getId();
-        tareaService.asignaCategoria(tareaId, categoriaId);
+        tareaService.asignaCategorias(tareaId, Set.of(categoriaId));
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
@@ -161,7 +162,7 @@ public class CategoriaWebTest {
         Long renovar = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
         tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trámites").getId();
-        tareaService.asignaCategoria(renovar, categoriaId);
+        tareaService.asignaCategorias(renovar, Set.of(categoriaId));
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas").param("categoria", categoriaId.toString()))
@@ -219,7 +220,7 @@ public class CategoriaWebTest {
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
                         .param("titulo", "Lavar coche")
-                        .param("categoriaId", categoriaId.toString()))
+                        .param("categoriaIds", categoriaId.toString()))
                 .andExpect(status().is3xxRedirection());
 
         assertThat(tareaService.allTareasUsuario(usuarioId, categoriaId)).hasSize(1);
@@ -237,16 +238,16 @@ public class CategoriaWebTest {
 
         this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
                         .param("titulo", "Lavar coche")
-                        .param("categoriaId", categoriaId.toString()))
+                        .param("categoriaIds", categoriaId.toString()))
                 .andExpect(status().is3xxRedirection());
-        assertThat(tareaService.findById(tareaId).getCategoriaId()).isEqualTo(categoriaId);
+        assertThat(tareaService.findById(tareaId).getCategoriaIds()).containsExactly(categoriaId);
 
         // Y se puede dejar sin categoría
         this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
                         .param("titulo", "Lavar coche")
-                        .param("categoriaId", ""))
+                        .param("categoriaIds", ""))
                 .andExpect(status().is3xxRedirection());
-        assertThat(tareaService.findById(tareaId).getCategoriaId()).isNull();
+        assertThat(tareaService.findById(tareaId).getCategoriaIds()).isEmpty();
     }
 
     //
@@ -288,7 +289,7 @@ public class CategoriaWebTest {
         Long platos = tareaService.nuevaTareaEquipo(equipoId, miembroId, "Limpiar los platos").getId();
         tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz");
         Long cocina = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
-        tareaService.asignaCategoria(platos, cocina);
+        tareaService.asignaCategorias(platos, Set.of(cocina));
         when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
 
         this.mockMvc.perform(get("/equipos/" + equipoId))
@@ -316,7 +317,7 @@ public class CategoriaWebTest {
 
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Limpiar los platos")
-                        .param("categoriaId", cocina.toString()))
+                        .param("categoriaIds", cocina.toString()))
                 .andExpect(status().is3xxRedirection());
         assertThat(tareaService.allTareasEquipo(equipoId, cocina)).hasSize(1);
 
@@ -325,9 +326,9 @@ public class CategoriaWebTest {
                 .andExpect(content().string(containsString("Cocina")));
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
                         .param("titulo", "Limpiar los platos")
-                        .param("categoriaId", ""))
+                        .param("categoriaIds", ""))
                 .andExpect(status().is3xxRedirection());
-        assertThat(tareaService.findById(tareaId).getCategoriaId()).isNull();
+        assertThat(tareaService.findById(tareaId).getCategoriaIds()).isEmpty();
     }
 
     //
@@ -352,7 +353,7 @@ public class CategoriaWebTest {
 
         Long categoriaId = categoriaService.allCategoriasUsuario(usuarioId).get(0).getId();
         assertThat(categoriaService.findById(categoriaId).getColor()).isEqualTo(ColorCategoriaEnum.ROJO);
-        tareaService.asignaCategoria(tareaId, categoriaId);
+        tareaService.asignaCategorias(tareaId, Set.of(categoriaId));
 
         // La categoría se pinta con su color en la página de categorías y en la columna del listado
         String rojo = "background-color: " + ColorCategoriaEnum.ROJO.getHex();
@@ -430,7 +431,7 @@ public class CategoriaWebTest {
         equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
         Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
         Long cocina = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina", ColorCategoriaEnum.VERDE).getId();
-        tareaService.asignaCategoria(tareaId, cocina);
+        tareaService.asignaCategorias(tareaId, Set.of(cocina));
         when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
 
         this.mockMvc.perform(get("/equipos/" + equipoId))

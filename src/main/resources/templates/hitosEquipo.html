@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Hitos del equipo')"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
+
+<div class="container-fluid">
+
+    <div class="cabecera-pagina">
+        <div>
+            <a class="enlace-volver" th:href="@{/equipos}">&larr; Equipos</a>
+            <h1 th:text="'Equipo ' + ${equipo.nombre}"></h1>
+            <p th:text="${#lists.size(hitos)} + (${#lists.size(hitos) == 1} ? ' hito' : ' hitos')"></p>
+        </div>
+    </div>
+
+    <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='hitos')"></nav>
+    <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
+
+    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Nuevo hito -->
+        <div class="col-lg-4 order-lg-2">
+            <form class="card card-body" method="post" th:action="@{/equipos/{id}/hitos/nuevo(id=${equipo.id})}">
+                <h2 class="h5">Nuevo hito</h2>
+                <div class="mb-2">
+                    <label for="nombre">Nombre</label>
+                    <input class="form-control" id="nombre" name="nombre" type="text" required placeholder="Versión 1.0"/>
+                </div>
+                <div class="mb-2">
+                    <label for="fechaLimite">Fecha límite (opcional)</label>
+                    <input class="form-control" id="fechaLimite" name="fechaLimite" type="date"/>
+                </div>
+                <div class="mb-3">
+                    <label for="descripcion">Descripción (opcional)</label>
+                    <textarea class="form-control" id="descripcion" name="descripcion" rows="3"></textarea>
+                </div>
+                <button class="btn btn-primary" type="submit">Crear hito</button>
+            </form>
+        </div>
+
+        <!-- Hitos: primero los abiertos, por fecha límite -->
+        <div class="col-lg-8 order-lg-1">
+            <p class="text-body-secondary" th:if="${#lists.isEmpty(hitos)}">
+                Todavía no hay hitos. Un hito agrupa las tareas que hay que terminar para una fecha, como una versión o una entrega.
+            </p>
+            <article class="card hito-tarjeta mb-3" th:each="hito : ${hitos}" th:classappend="${hito.cerrado} ? 'hito-cerrado'">
+                <div class="card-body">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">
+                                <a th:href="@{/equipos/{id}(id=${equipo.id},hito=${hito.id},completadas=true)}" th:text="${hito.nombre}"></a>
+                                <span class="badge text-bg-secondary ms-1" th:if="${hito.cerrado}">Cerrado</span>
+                                <span class="badge text-bg-danger ms-1" th:if="${hito.retrasado}">Con retraso</span>
+                                <a class="enlace-issue" th:if="${hito.githubMilestone != null and equipo.githubRepo != null}"
+                                   th:href="|${equipo.githubUrl}/milestone/${hito.githubMilestone}|"
+                                   target="_blank" rel="noopener" title="Milestone en GitHub">Milestone en GitHub</a>
+                            </h2>
+                            <p class="text-body-secondary small mb-1">
+                                <span th:if="${hito.fechaLimite != null}" th:text="'Fecha límite: ' + ${#temporals.format(hito.fechaLimite, 'dd/MM/yyyy')}"></span>
+                                <span th:if="${hito.fechaLimite == null}">Sin fecha límite</span>
+                            </p>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <a class="boton-icono" th:href="@{/equipos/{id}/hitos/{idHito}/editar(id=${equipo.id},idHito=${hito.id})}"
+                               title="Editar hito" aria-label="Editar hito"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                            <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/cerrado(id=${equipo.id},idHito=${hito.id})}">
+                                <input type="hidden" name="cerrado" th:value="${!hito.cerrado}"/>
+                                <button class="btn btn-sm btn-outline-secondary" type="submit"
+                                        th:text="${hito.cerrado} ? 'Reabrir' : 'Cerrar'"></button>
+                            </form>
+                            <form method="post" th:if="${equipo.githubRepo != null and hito.githubMilestone == null}"
+                                  th:action="@{/equipos/{id}/github/subir-hito/{idHito}(id=${equipo.id},idHito=${hito.id})}">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit"
+                                        th:title="'Crear un milestone en ' + ${equipo.githubRepo} + ' con este hito'">Subir a GitHub</button>
+                            </form>
+                            <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
+                                  th:unless="${hito.githubMilestone != null}"
+                                  onsubmit="return confirm('¿Borrar el hito? Sus tareas no se borran: se quedan sin hito.');">
+                                <button class="boton-icono peligro" type="submit" title="Borrar hito" aria-label="Borrar hito"><svg
+                                        th:replace="fragments :: iconoBorrar"></svg></button>
+                            </form>
+                            <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
+                                  th:if="${hito.githubMilestone != null}"
+                                  onsubmit="return confirm('¿Borrar el hito? También se borrará su milestone en GitHub, y sus issues se quedarán sin milestone. Las tareas no se borran: se quedan sin hito.');">
+                                <button class="boton-icono peligro" type="submit" title="Borrar hito" aria-label="Borrar hito"><svg
+                                        th:replace="fragments :: iconoBorrar"></svg></button>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="descripcion-tarea small" th:if="${hito.descripcion != null}" th:utext="${@markdown.html(hito.descripcion)}"></div>
+                    <div class="d-flex align-items-center gap-2 mt-2">
+                        <div class="progress flex-grow-1" role="progressbar" aria-valuemin="0" aria-valuemax="100"
+                             th:aria-valuenow="${hito.porcentaje}" th:aria-label="'Progreso de ' + ${hito.nombre}">
+                            <div class="progress-bar" th:classappend="${hito.retrasado} ? 'bg-danger'"
+                                 th:style="'width: ' + ${hito.porcentaje} + '%'"></div>
+                        </div>
+                        <span class="small text-nowrap" th:text="${hito.numHechas} + ' de ' + ${hito.numTareas} + ' hechas'"></span>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

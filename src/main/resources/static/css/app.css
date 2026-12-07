@@ -657,13 +657,21 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     overflow-wrap: anywhere;
 }
 
-.tarea-hecha .tarea-titulo {
+.tarea-hecha .tarea-titulo,
+.tarea-descartada .tarea-titulo {
     color: var(--bs-secondary-color);
     text-decoration: line-through;
 }
 
+/* Una categoría de una tarea en los listados: punto de color y nombre */
+.etiqueta-categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    white-space: nowrap;
+}
+
 .tarea-acciones,
-.celda-categoria,
 .celda-prioridad,
 .celda-fechas {
     white-space: nowrap;
@@ -723,6 +731,12 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     background: var(--acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat;
 }
 
+/* Descartada: círculo gris con un aspa */
+.estado-tarea.estado-DESCARTADA::before {
+    border-color: var(--bs-secondary-color);
+    background: var(--bs-secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center / 10px no-repeat;
+}
+
 [data-bs-theme="dark"] .estado-tarea.estado-IN_PROGRESS::before {
     border-color: #60a5fa;
     background-image: linear-gradient(90deg, transparent 50%, #60a5fa 50%);
@@ -751,7 +765,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
         width: 100%;
     }
 
-    /* Título y comentario ocupan una línea cada uno; debajo, categoría, estado y acciones */
+    /* Título y descripción ocupan una línea cada uno; debajo, categoría, estado y acciones */
     .tabla-tareas > tbody > tr {
         display: flex;
         flex-wrap: wrap;
@@ -768,7 +782,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     }
 
     .tabla-tareas .celda-titulo { order: 0; flex-basis: 100%; }
-    .tabla-tareas .celda-comentario { order: 1; flex-basis: 100%; padding-left: 1.5rem; }
+    .tabla-tareas .celda-descripcion { order: 1; flex-basis: 100%; padding-left: 1.5rem; }
     .tabla-tareas .celda-categoria { order: 2; padding-left: 1.5rem; }
     .tabla-tareas .celda-prioridad { order: 2; }
     .tabla-tareas .celda-fechas { order: 2; }
@@ -1427,4 +1441,248 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     content: "";
     flex: 1;
     border-top: 1px solid var(--bs-border-color);
+}
+
+/* Responsables de una tarea compartida: avatares solapados, como en el tablero de GitHub */
+.tarjeta-reparto-responsables,
+.avatares-responsables {
+    display: inline-flex;
+    align-items: center;
+}
+
+.tarjeta-reparto-responsables .avatar + .avatar,
+.avatares-responsables .avatar + .avatar {
+    margin-left: -0.4rem;
+    box-shadow: 0 0 0 2px var(--bs-body-bg);
+}
+
+/* Hito de una tarea en los listados del equipo: una banderita con su nombre */
+.etiqueta-hito {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: 0.25rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    font-size: 0.8em;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+/* Pestaña «Hitos»: una tarjeta por hito con su barra de progreso */
+.hito-tarjeta.hito-cerrado { opacity: 0.75; }
+.hito-tarjeta .progress { height: 0.5rem; }
+
+/* Tablero del equipo por estado: las columnas se reparten el ancho, como en GitHub Projects */
+.tablero-estados .columna-tablero {
+    flex: 1 1 260px;
+    min-width: 240px;
+}
+
+.tablero-estados .tarjeta-reparto-titulo {
+    color: inherit;
+    text-decoration: none;
+}
+
+.tablero-estados .tarjeta-reparto-titulo:hover {
+    text-decoration: underline;
+}
+
+.tarjeta-tablero-detalles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+}
+
+.tarjeta-tablero-detalles:empty {
+    display: none;
+}
+
+/* Dónde caerá la tarjeta que se arrastra en el tablero */
+.marca-soltar {
+    height: 3px;
+    margin: -1px 0;
+    border-radius: 2px;
+    background-color: var(--acento);
+}
+
+/* Cronograma del equipo: una columna con los títulos y una rejilla con un día por columna */
+.cronograma {
+    --ancho-titulo-cronograma: 14rem;
+    margin-bottom: 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+}
+
+.cronograma-cabecera,
+.fila-cronograma {
+    display: grid;
+    grid-template-columns: var(--ancho-titulo-cronograma) minmax(36rem, 1fr);
+    align-items: center;
+}
+
+.cronograma-cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: 1px solid var(--bs-border-color);
+    background-color: var(--menu-fondo);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.cronograma-columna-titulo,
+.titulo-cronograma {
+    padding: .35rem .6rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.titulo-cronograma {
+    color: inherit;
+    text-decoration: none;
+}
+
+.titulo-cronograma:hover {
+    text-decoration: underline;
+}
+
+.pista-cronograma {
+    display: grid;
+    grid-template-columns: repeat(var(--dias-cronograma), minmax(0, 1fr));
+    align-items: center;
+    height: 100%;
+    min-height: 2.25rem;
+    /* Una línea al principio de cada semana */
+    background-image: linear-gradient(to right, var(--bs-border-color) 1px, transparent 1px);
+    background-size: calc(100% / var(--dias-cronograma) * 7) 100%;
+}
+
+.semana-cronograma {
+    padding: .35rem .4rem;
+}
+
+.cronograma-cuerpo {
+    position: relative;
+    min-width: calc(var(--ancho-titulo-cronograma) + 36rem);
+}
+
+.capa-cronograma {
+    position: absolute;
+    inset: 0 0 0 var(--ancho-titulo-cronograma);
+    display: grid;
+    grid-template-columns: repeat(var(--dias-cronograma), minmax(0, 1fr));
+    pointer-events: none;
+    z-index: 2;
+}
+
+.linea-hoy {
+    grid-row: 1;
+    justify-self: center;
+    width: 2px;
+    background-color: #dc2626;
+}
+
+.marca-hito {
+    grid-row: 1;
+    justify-self: end;
+    width: 0;
+    border-right: 2px dashed var(--acento);
+}
+
+.marca-hito span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-100%);
+    padding: 0 .3rem;
+    border-radius: 4px;
+    background-color: var(--acento);
+    color: #fff;
+    font-size: .7rem;
+    white-space: nowrap;
+}
+
+.grupo-cronograma {
+    margin: 0;
+    padding: .4rem .6rem;
+    border-top: 1px solid var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.filas-cronograma {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fila-cronograma + .fila-cronograma {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.barra-cronograma {
+    display: flex;
+    align-items: center;
+    height: 1.5rem;
+    margin: 0 1px;
+    padding: 0 .25rem;
+    border-radius: 6px;
+    background-color: #3b82f6;
+    overflow: hidden;
+}
+
+.barra-cronograma.barra-cerrada {
+    background-color: var(--bs-secondary-color);
+    opacity: .6;
+}
+
+.barra-cronograma.barra-retrasada {
+    background-color: #dc2626;
+}
+
+/* Sigue antes o después de lo que se ve */
+.barra-cronograma.corta-antes {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.barra-cronograma.corta-despues {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.navegacion-cronograma {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .75rem;
+}
+
+/* Columna «En progreso» con más tareas que el límite del equipo */
+.columna-tablero.columna-sobre-limite {
+    outline: 2px solid #f59e0b;
+    outline-offset: -2px;
+}
+
+.columna-sobre-limite .columna-reparto-contador {
+    background-color: #f59e0b;
+    color: #000;
+}
+
+/* Número de la issue de GitHub de una tarea sincronizada */
+.enlace-issue {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+    white-space: nowrap;
+    margin-left: .25rem;
+}
+.enlace-issue:hover {
+    text-decoration: underline;
 }

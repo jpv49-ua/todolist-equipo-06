@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.Objects;
@@ -30,6 +31,17 @@ public class Usuario implements Serializable {
     // Los usuarios que se crean al entrar con GitHub o Google no tienen contraseña
     @Column(name = "github_login", length = 39, unique = true)
     private String githubLogin;
+
+    // Token de GitHub para sincronizar (con permiso de escritura) y su refresh token, cifrados
+    // con CifradoTokens, y cuándo caducan. Solo los usa TokensGitHub; no pasan a UsuarioData.
+    @Column(name = "github_token", columnDefinition = "text")
+    private String githubToken;
+    @Column(name = "github_refresh_token", columnDefinition = "text")
+    private String githubRefreshToken;
+    @Column(name = "github_token_caduca")
+    private LocalDateTime githubTokenCaduca;
+    @Column(name = "github_refresh_caduca")
+    private LocalDateTime githubRefreshCaduca;
 
     // La relación es lazy por defecto,
     // es necesario acceder a la lista de tareas para que se carguen
@@ -105,6 +117,22 @@ public class Usuario implements Serializable {
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
     }
+
+    public String getGithubToken() { return githubToken; }
+
+    public void setGithubToken(String githubToken) { this.githubToken = githubToken; }
+
+    public String getGithubRefreshToken() { return githubRefreshToken; }
+
+    public void setGithubRefreshToken(String githubRefreshToken) { this.githubRefreshToken = githubRefreshToken; }
+
+    public LocalDateTime getGithubTokenCaduca() { return githubTokenCaduca; }
+
+    public void setGithubTokenCaduca(LocalDateTime githubTokenCaduca) { this.githubTokenCaduca = githubTokenCaduca; }
+
+    public LocalDateTime getGithubRefreshCaduca() { return githubRefreshCaduca; }
+
+    public void setGithubRefreshCaduca(LocalDateTime githubRefreshCaduca) { this.githubRefreshCaduca = githubRefreshCaduca; }
 
     public String getGithubLogin() {
         return githubLogin;
