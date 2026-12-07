@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Objects;
 
 @Entity
@@ -51,6 +52,10 @@ public class Tarea implements Serializable {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, columnDefinition = "varchar(255) not null default 'MEDIA'")
     private PrioridadTareaEnum prioridad = PrioridadTareaEnum.MEDIA;
+
+    // Fechas opcionales de inicio y de fin de la tarea (solo el día, sin hora)
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -117,6 +122,14 @@ public class Tarea implements Serializable {
     public PrioridadTareaEnum getPrioridad() { return prioridad; }
 
     public void setPrioridad(PrioridadTareaEnum prioridad) { this.prioridad = prioridad; }
+
+    public LocalDate getFechaInicio() { return fechaInicio; }
+
+    public void setFechaInicio(LocalDate fechaInicio) { this.fechaInicio = fechaInicio; }
+
+    public LocalDate getFechaFin() { return fechaFin; }
+
+    public void setFechaFin(LocalDate fechaFin) { this.fechaFin = fechaFin; }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
 

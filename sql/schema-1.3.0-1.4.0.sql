@@ -16,6 +16,8 @@
 --      Un rol pertenece a un equipo y puede estar en varios miembros
 --   9. Prioridad de cada tarea (BAJA, MEDIA o ALTA, guardada como texto).
 --      Es obligatoria: las tareas existentes quedan con MEDIA
+--  10. Fechas (opcionales) de inicio y de fin de cada tarea, solo el día.
+--      Las tareas existentes quedan sin fechas
 --
 
 -- 1. Categorías de tareas
@@ -86,3 +88,7 @@ CREATE TABLE public.solicitudes_equipo (
 
 -- 9. Prioridad de la tarea (el DEFAULT rellena las filas que ya existen)
 ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255) NOT NULL DEFAULT 'MEDIA';
+
+-- 10. Fechas de inicio y de fin de la tarea (opcionales)
+ALTER TABLE public.tareas ADD COLUMN fecha_inicio date;
+ALTER TABLE public.tareas ADD COLUMN fecha_fin date;
