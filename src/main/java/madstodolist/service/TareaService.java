@@ -418,10 +418,14 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
-    // Asigna a la tarea su fecha de inicio y su fecha de fin
+    // Asigna a la tarea su fecha de inicio y su fecha de fin.
+    // La de fin no puede ser anterior a la de inicio.
     @Transactional
     public TareaData asignaFechas(Long idTarea, LocalDate fechaInicio, LocalDate fechaFin) {
         logger.debug("Asignando las fechas " + fechaInicio + " - " + fechaFin + " a la tarea " + idTarea);
+        if (fechaFin.isBefore(fechaInicio)) {
+            throw new TareaServiceException("La fecha de fin no puede ser anterior a la de inicio");
+        }
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         tarea.setFechaInicio(fechaInicio);
         tarea.setFechaFin(fechaFin);
