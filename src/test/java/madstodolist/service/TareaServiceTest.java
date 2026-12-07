@@ -817,4 +817,21 @@ public class TareaServiceTest {
         // THEN no sale ninguna
         assertThat(tareas).isEmpty();
     }
+
+    @Test
+    public void tareasUsuarioEnPeriodoIncluyeLasQueCruzanElPeriodoYLasDeUnaSolaFecha() {
+        // GIVEN una tarea de noviembre a enero y otra con solo fecha de fin el 31 de diciembre
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 11, 20), LocalDate.of(2027, 1, 10));
+        Long soloFinId = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el seguro").getId();
+        tareaService.asignaFechas(soloFinId, null, LocalDate.of(2026, 12, 31));
+
+        // WHEN se piden sus tareas de diciembre
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(usuarioId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN salen las dos
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche", "Pagar el seguro");
+    }
 }
