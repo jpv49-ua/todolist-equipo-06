@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -574,5 +575,25 @@ public class TareaServiceTest {
         // la tarea recuperada mantiene la prioridad ALTA.
         assertThat(recuperada.getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
         assertThat(tareaService.findById(recuperada.getId()).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+    }
+
+    @Test
+    public void asignaFechasGuardaLaFechaDeInicioYLaDeFin() {
+        // GIVEN
+        // Una tarea en la BD sin fechas,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN
+        // se le asignan una fecha de inicio y una de fin,
+        TareaData tareaModificada = tareaService.asignaFechas(tareaId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+
+        // THEN
+        // el DTO devuelto y la tarea guardada tienen las dos fechas.
+        assertThat(tareaModificada.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tareaModificada.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tareaBD.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
 }
