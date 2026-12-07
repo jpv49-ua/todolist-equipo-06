@@ -194,6 +194,15 @@
         <label for="fechaFin">Fecha de fin:</label>
         <input class="form-control" type="date" th:field="*{fechaFin}"/>
     </div>
+    <!-- Una tarea recurrente necesita al menos una de las dos fechas -->
+    <div class="col mb-3">
+        <label for="recurrencia">Se repite:</label>
+        <select class="form-select" th:field="*{recurrencia}">
+            <option value="">No se repite</option>
+            <option th:each="r : ${T(madstodolist.model.RecurrenciaTareaEnum).values()}"
+                    th:value="${r}" th:text="${r.descripcion}"></option>
+        </select>
+    </div>
 </div>
 
 <!-- Categorías de la tarea en los formularios: una casilla por categoría, con su color.
@@ -279,14 +288,25 @@
 </div>
 
 <!-- Fechas de una tarea en los listados, en formato dd/MM/yyyy: «inicio → fin», «Desde inicio»,
-     «Hasta fin» o nada si no tiene ninguna -->
-<span th:fragment="fechasTarea (tarea)" class="fechas-tarea small text-body-secondary"
+     «Hasta fin» o nada si no tiene ninguna; y, detrás, cada cuánto se repite si es recurrente
+     (una tarea recurrente siempre tiene alguna fecha) -->
+<th:block th:fragment="fechasTarea (tarea)"><span class="fechas-tarea small text-body-secondary"
       th:if="${tarea.fechaInicio != null or tarea.fechaFin != null}"
       th:text="${tarea.fechaInicio != null and tarea.fechaFin != null}
                 ? ${#temporals.format(tarea.fechaInicio, 'dd/MM/yyyy') + ' → ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')}
                 : (${tarea.fechaInicio != null}
                    ? ${'Desde ' + #temporals.format(tarea.fechaInicio, 'dd/MM/yyyy')}
-                   : ${'Hasta ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')})"></span>
+                   : ${'Hasta ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')})"></span><span
+      th:replace="fragments :: recurrenciaTarea (tarea=${tarea})"></span></th:block>
+
+<!-- Indicador de tarea recurrente («↻ Semanal»), con la explicación para el lector de pantalla
+     y al pasar el ratón: «Se repite cada semana». Nada si la tarea no se repite. -->
+<span th:fragment="recurrenciaTarea (tarea)" class="recurrencia-tarea small text-body-secondary ms-1"
+      th:if="${tarea.recurrencia != null}"
+      th:with="explicacion=${'Se repite cada ' + (tarea.recurrencia.name() == 'DIARIA' ? 'día'
+                            : (tarea.recurrencia.name() == 'SEMANAL' ? 'semana' : 'mes'))}"
+      th:title="${explicacion}" th:attr="aria-label=${explicacion}" role="img"
+      th:text="${'↻ ' + tarea.recurrencia.descripcion}"></span>
 
 <!-- Desplegable del filtro de estado de los listados de tareas (personal y de equipo).
      Va dentro del formulario de filtros y lo envía al elegir una opción. -->
