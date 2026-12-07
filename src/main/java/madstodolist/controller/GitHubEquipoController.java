@@ -108,7 +108,9 @@ public class GitHubEquipoController {
         } else {
             model.addAttribute("numSincronizadas", sincronizacion.tareasSincronizadas(idEquipo));
             TableroGitHub tablero = sincronizacion.tablero(idEquipo);
-            if (tablero != null) {
+            if (tablero == null) {
+                model.addAttribute("tablerosSugeridos", sincronizacion.tablerosSugeridos(idEquipo, usuario.getId()));
+            } else {
                 model.addAttribute("tablero", tablero);
                 try {
                     ProyectoGitHub proyecto = sincronizacion.proyectoDelEquipo(idEquipo, usuario.getId());

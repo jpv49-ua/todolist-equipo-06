@@ -48,6 +48,9 @@ public interface GitHubApi {
 
     // --- Tableros de GitHub Projects (API GraphQL) ---
 
+    // Proyectos abiertos vinculados al repositorio (solo id, título y dirección)
+    List<ProyectoGitHub> proyectosDelRepo(String token, String repo);
+
     // El tablero de esa dirección (https://github.com/users/<dueño>/projects/<n> o .../orgs/...),
     // con sus campos de selección y de fecha
     ProyectoGitHub proyecto(String token, String url);

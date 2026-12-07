@@ -85,6 +85,17 @@
                     <p>Opcional. Con un tablero, el estado de cada tarea es la columna de su tarjeta (en lugar de la
                         label <code>en progreso</code>), y también se sincronizan sus fechas y su prioridad. Quien no
                         sea su dueño necesita permiso de escritura en él (<em>Settings → Manage access</em>).</p>
+                    <!-- Tableros vinculados al repositorio: se sugieren, nunca se ponen solos -->
+                    <div class="alert alert-info" th:each="sugerido : ${tablerosSugeridos}">
+                        <p class="mb-2">Este repositorio está en el tablero
+                            <a th:href="${sugerido.url}" th:text="${sugerido.titulo}" target="_blank" rel="noopener">Tablero</a>.
+                            Con él, el estado, las fechas y la prioridad de las tareas salen de sus tarjetas, y las issues
+                            abiertas cuya tarjeta esté en la columna de hechas se cerrarán en GitHub.</p>
+                        <form method="post" th:action="@{/equipos/{id}/github/tablero(id=${equipo.id})}">
+                            <input type="hidden" name="url" th:value="${sugerido.url}"/>
+                            <button class="btn btn-sm btn-primary" type="submit">Usar este tablero</button>
+                        </form>
+                    </div>
                     <form method="post" th:action="@{/equipos/{id}/github/tablero(id=${equipo.id})}"
                           class="d-flex flex-wrap gap-2 align-items-end">
                         <div class="flex-grow-1">

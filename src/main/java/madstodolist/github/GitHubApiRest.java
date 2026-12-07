@@ -334,6 +334,23 @@ public class GitHubApiRest implements GitHubApi {
     }
 
     @Override
+    public List<ProyectoGitHub> proyectosDelRepo(String token, String repo) {
+        String[] partes = repo.split("/", 2);
+        String consulta = "query($dueno: String!, $nombre: String!) { repository(owner: $dueno, name: $nombre) { "
+                + "projectsV2(first: 20) { nodes { id title url closed } } } }";
+        JsonNode nodos = graphql(token, consulta, variables("dueno", partes[0], "nombre", partes[1]),
+                "los tableros de " + repo).path("repository").path("projectsV2").path("nodes");
+        List<ProyectoGitHub> proyectos = new ArrayList<>();
+        for (JsonNode nodo : nodos) {
+            if (nodo.hasNonNull("id") && !nodo.path("closed").asBoolean(false)) {
+                proyectos.add(new ProyectoGitHub(nodo.get("id").asText(), nodo.path("title").asText(),
+                        nodo.path("url").asText(), new ArrayList<>()));
+            }
+        }
+        return proyectos;
+    }
+
+    @Override
     public ProyectoGitHub proyecto(String token, String url) {
         Matcher m = URL_PROYECTO.matcher(url == null ? "" : url.trim());
         if (!m.matches()) {

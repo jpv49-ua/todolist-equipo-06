@@ -955,6 +955,22 @@ public class SincronizacionGitHub {
         return tablero == null ? null : tablero.copia();
     }
 
+    // Tableros vinculados al repositorio de un equipo conectado sin tablero, para sugerirlos.
+    // Vacío si no hay o no se pueden leer: es solo una sugerencia.
+    public List<ProyectoGitHub> tablerosSugeridos(Long idEquipo, Long idUsuario) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null || equipo.getGithubRepo() == null || equipo.getTableroGitHub() != null) {
+            return new ArrayList<>();
+        }
+        try {
+            String token = tokensGitHub.token(idUsuario).orElse(null);
+            return token == null ? new ArrayList<>() : api.proyectosDelRepo(token, equipo.getGithubRepo());
+        } catch (GitHubApiException | TokensGitHubException e) {
+            logger.warn("No se han podido leer los tableros de {}: {}", equipo.getGithubRepo(), e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
     // El tablero tal como está en GitHub, con todos sus campos, para elegir cuáles se sincronizan
     public ProyectoGitHub proyectoDelEquipo(Long idEquipo, Long idUsuario) {
         TableroGitHub tablero = tablero(idEquipo);
