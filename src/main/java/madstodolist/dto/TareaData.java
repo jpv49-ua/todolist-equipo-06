@@ -2,6 +2,7 @@ package madstodolist.dto;
 
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -62,6 +63,7 @@ public class TareaData implements Serializable {
     private LocalDate fechaInicio;
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate fechaFin;
+    private RecurrenciaTareaEnum recurrencia;  // Cada cuánto se repite (null: no se repite)
 
     // Getters y setters
 
@@ -256,6 +258,14 @@ public class TareaData implements Serializable {
 
     public void setFechaFin(LocalDate fechaFin) {
         this.fechaFin = fechaFin;
+    }
+
+    public RecurrenciaTareaEnum getRecurrencia() {
+        return recurrencia;
+    }
+
+    public void setRecurrencia(RecurrenciaTareaEnum recurrencia) {
+        this.recurrencia = recurrencia;
     }
 
     public Long getCreadaPorId() { return creadaPorId; }
