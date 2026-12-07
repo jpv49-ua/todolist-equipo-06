@@ -453,6 +453,8 @@ public class EquipoController {
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
         try {
+            // Las fechas se comprueban antes de crear la tarea, para no crearla a medias
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo());
             if (tareaData.getCategoriaId() != null) {
                 tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
