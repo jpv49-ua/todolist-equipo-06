@@ -130,6 +130,19 @@
     </select>
 </form>
 
+<!-- Campos de fecha de inicio y de fin de los formularios de tareas (personales y de equipo).
+     Va dentro de un formulario con th:object="${tareaData}"; las dos fechas son opcionales. -->
+<div th:fragment="camposFechas" class="row">
+    <div class="col mb-3">
+        <label for="fechaInicio">Fecha de inicio:</label>
+        <input class="form-control" type="date" th:field="*{fechaInicio}"/>
+    </div>
+    <div class="col mb-3">
+        <label for="fechaFin">Fecha de fin:</label>
+        <input class="form-control" type="date" th:field="*{fechaFin}"/>
+    </div>
+</div>
+
 <!-- Desplegable del filtro de estado de los listados de tareas (personal y de equipo).
      Va dentro del formulario de filtros y lo envía al elegir una opción. -->
 <th:block th:fragment="desplegableEstado">
