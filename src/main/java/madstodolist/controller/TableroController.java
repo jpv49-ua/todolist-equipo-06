@@ -6,17 +6,22 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.dto.ColumnaTablero;
+import madstodolist.dto.Cronograma;
+import madstodolist.dto.HitoData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -124,9 +129,7 @@ public class TableroController {
                     .filter(t -> t.getEstado() == estado).collect(Collectors.toList())));
         }
 
-        List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
-        miembros.sort(Comparator.comparing((UsuarioData m) -> m.getNombre() != null ? m.getNombre() : m.getEmail(),
-                String.CASE_INSENSITIVE_ORDER));
+        List<UsuarioData> miembros = miembrosOrdenados(idEquipo);
 
         model.addAttribute("columnas", columnas);
         model.addAttribute("estados", EstadoTareaEnum.values());
@@ -192,5 +195,96 @@ public class TableroController {
             }
         }
         return anterior;
+    }
+
+    // Pestaña «Cronograma»: las tareas del equipo en una rejilla de semanas, desde el lunes de
+    // la fecha «desde» (por defecto, de hace dos semanas). Con agrupar=responsable o agrupar=hito
+    // se agrupan; una tarea compartida sale con cada responsable. Mismos filtros que el tablero.
+    @GetMapping("/equipos/{id}/cronograma")
+    public String cronogramaEquipo(@PathVariable("id") Long idEquipo,
+                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
+                                   @RequestParam(required = false) String agrupar,
+                                   @ModelAttribute("filtros") FiltrosTablero filtros, Model model) {
+        comprobarMiembro(idEquipo, model);
+
+        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, filtros.getCategoria(),
+                        filtros.isDestacadas(), true).stream()
+                .filter(filtros::deja)
+                .collect(Collectors.toList());
+        List<HitoData> hitos = hitoService.hitosEquipo(idEquipo);
+        List<UsuarioData> miembros = miembrosOrdenados(idEquipo);
+
+        Cronograma cronograma = new Cronograma(desde, LocalDate.now());
+        List<TareaData> conFechas = new ArrayList<>();
+        for (TareaData t : tareas) {
+            if (t.getFechaInicio() == null && t.getFechaFin() == null) {
+                cronograma.getSinFechas().add(t);
+            } else {
+                conFechas.add(t);
+            }
+        }
+        // Por fecha de inicio (o de fin, si no tiene)
+        conFechas.sort(Comparator.comparing((TareaData t) -> t.getFechaInicio() != null ? t.getFechaInicio() : t.getFechaFin())
+                .thenComparing(t -> t.getFechaFin() != null ? t.getFechaFin() : t.getFechaInicio()));
+
+        if ("responsable".equals(agrupar)) {
+            for (UsuarioData m : miembros) {
+                anadeGrupo(cronograma, m.getNombre() != null ? m.getNombre() : m.getEmail(),
+                        conFechas.stream().filter(t -> t.getResponsableIds().contains(m.getId())));
+            }
+            anadeGrupo(cronograma, "Sin asignar", conFechas.stream().filter(TareaData::isSinAsignar));
+        } else if ("hito".equals(agrupar)) {
+            for (HitoData h : hitos) {
+                anadeGrupo(cronograma, h.getNombre(), conFechas.stream().filter(t -> h.getId().equals(t.getHitoId())));
+            }
+            anadeGrupo(cronograma, "Sin hito", conFechas.stream().filter(t -> t.getHitoId() == null));
+        } else {
+            agrupar = null;
+            anadeGrupo(cronograma, null, conFechas.stream());
+        }
+        hitos.forEach(cronograma::anadeHito);
+
+        String base = "/equipos/" + idEquipo + "/cronograma";
+        model.addAttribute("cronograma", cronograma);
+        model.addAttribute("agrupar", agrupar);
+        model.addAttribute("urlAnterior", urlCronograma(base, cronograma.getAnterior(), agrupar, filtros));
+        model.addAttribute("urlSiguiente", urlCronograma(base, cronograma.getSiguiente(), agrupar, filtros));
+        model.addAttribute("urlHoy", urlCronograma(base, null, agrupar, filtros));
+        model.addAttribute("numTareas", tareas.size());
+        model.addAttribute("miembros", miembros);
+        model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
+        model.addAttribute("categoriaSeleccionada", filtros.getCategoria());
+        model.addAttribute("hitos", hitos);
+        model.addAttribute("hitoSeleccionado", filtros.getHito());
+        return "cronogramaEquipo";
+    }
+
+    private static void anadeGrupo(Cronograma cronograma, String nombre, java.util.stream.Stream<TareaData> tareas) {
+        Cronograma.GrupoCronograma grupo = new Cronograma.GrupoCronograma(nombre);
+        tareas.map(cronograma::fila).forEach(grupo.getFilas()::add);
+        // Sin agrupar sale aunque esté vacío, para ver la rejilla; los grupos vacíos no
+        if (nombre == null || !grupo.getFilas().isEmpty()) {
+            cronograma.getGrupos().add(grupo);
+        }
+    }
+
+    // URL del cronograma con otra fecha de inicio (null: la de por defecto) y los mismos filtros
+    private static String urlCronograma(String base, LocalDate desde, String agrupar, FiltrosTablero filtros) {
+        UriComponentsBuilder url = UriComponentsBuilder.fromPath(base);
+        if (desde != null) url.queryParam("desde", desde);
+        if (agrupar != null) url.queryParam("agrupar", agrupar);
+        if (filtros.getResponsable() != null) url.queryParam("responsable", filtros.getResponsable());
+        if (filtros.getCategoria() != null) url.queryParam("categoria", filtros.getCategoria());
+        if (filtros.getHito() != null) url.queryParam("hito", filtros.getHito());
+        if (filtros.isDestacadas()) url.queryParam("destacadas", true);
+        if (filtros.isDescartadas()) url.queryParam("descartadas", true);
+        return url.build().encode().toUriString();
+    }
+
+    private List<UsuarioData> miembrosOrdenados(Long idEquipo) {
+        List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
+        miembros.sort(Comparator.comparing((UsuarioData m) -> m.getNombre() != null ? m.getNombre() : m.getEmail(),
+                String.CASE_INSENSITIVE_ORDER));
+        return miembros;
     }
 }
