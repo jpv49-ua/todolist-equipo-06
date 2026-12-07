@@ -110,7 +110,7 @@ public class CategoriaService {
         return modelMapper.map(categoria, CategoriaData.class);
     }
 
-    // Borra la categoría. Sus tareas no se borran: se quedan sin categoría.
+    // Borra la categoría. Sus tareas no se borran: se quedan sin ella.
     @Transactional
     public void borraCategoria(Long idCategoria) {
         logger.debug("Borrando categoría " + idCategoria);
@@ -118,7 +118,7 @@ public class CategoriaService {
         if (categoria == null) {
             throw new CategoriaServiceException("No existe categoría con id " + idCategoria);
         }
-        tareaRepository.findByCategoriaId(idCategoria).forEach(tarea -> tarea.setCategoria(null));
+        tareaRepository.findByCategoriasId(idCategoria).forEach(tarea -> tarea.getCategorias().remove(categoria));
         categoriaRepository.delete(categoria);
     }
 }

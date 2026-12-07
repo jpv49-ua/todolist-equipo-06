@@ -78,10 +78,9 @@
                 <span class="tarea-titulo" th:text="${tarea.titulo}"></span>
             </td>
             <td class="celda-categoria">
-                <span class="d-inline-flex align-items-center gap-2 small" th:if="${tarea.categoriaNombre != null}"><span
-                        class="punto-color" th:style="'background-color: ' + ${tarea.categoriaColor.hex}"></span><span
-                        th:text="${tarea.categoriaNombre}"></span></span>
-                <span class="text-body-secondary small" th:unless="${tarea.categoriaNombre != null}">Sin categoría</span>
+                <span class="d-inline-flex flex-wrap column-gap-2 small"><th:block
+                        th:replace="fragments :: etiquetasCategorias (tarea=${tarea})"></th:block></span>
+                <span class="text-body-secondary small" th:if="${#lists.isEmpty(tarea.categorias)}">Sin categoría</span>
             </td>
             <td class="celda-prioridad">
                 <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>

@@ -645,8 +645,15 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     text-decoration: line-through;
 }
 
+/* Una categoría de una tarea en los listados: punto de color y nombre */
+.etiqueta-categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    white-space: nowrap;
+}
+
 .tarea-acciones,
-.celda-categoria,
 .celda-prioridad,
 .celda-fechas {
     white-space: nowrap;

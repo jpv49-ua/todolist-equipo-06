@@ -136,9 +136,9 @@
                                         <span th:text="${tarea.titulo}"></span>
                                         <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                                         <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
-                                        <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
-                                      th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
-                                              th:text="${tarea.categoriaNombre}"></span>
+                                        <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
+                                  th:style="'background-color: ' + ${categoria.color.hex}"
+                                  th:text="${categoria.nombre}"></span>
                                     </span>
                                     <span class="flex-shrink-0 text-nowrap">
                                     <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
@@ -291,9 +291,9 @@
                             <span th:text="${tarea.titulo}"></span>
                             <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                             <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
-                            <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
-                                  th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
-                                  th:text="${tarea.categoriaNombre}"></span>
+                            <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
+                                  th:style="'background-color: ' + ${categoria.color.hex}"
+                                  th:text="${categoria.nombre}"></span>
                         </span>
                         <span class="flex-shrink-0 text-nowrap">
                             <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>

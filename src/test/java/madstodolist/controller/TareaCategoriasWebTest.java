@@ -62,11 +62,11 @@ public class TareaCategoriasWebTest {
         Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa", ColorCategoriaEnum.AZUL).getId();
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
-        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
-                .andExpect(content().string(allOf(
-                        containsString("type=\"checkbox\""),
-                        containsString("name=\"categoriaIds\" value=\"" + tramites + "\""),
-                        containsString("name=\"categoriaIds\" value=\"" + casa + "\""))));
+        // Una casilla por categoría (el orden de los atributos lo decide Thymeleaf)
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("type=\"checkbox\" value=\"" + tramites + "\"[^>]*name=\"categoriaIds\"");
+        assertThat(html).containsPattern("type=\"checkbox\" value=\"" + casa + "\"[^>]*name=\"categoriaIds\"");
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
                         .param("titulo", "Renovar DNI")

@@ -52,6 +52,9 @@ public class InitDbServiceTest {
         // las pendientes empiezan más adelante
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_inicio IS NULL OR fecha_fin IS NULL")).isZero();
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE creada_por_id IS NULL")).isEqualTo(4);
+        // 21 tareas con categoría, dos de ellas con dos
+        assertThat(contar("SELECT COUNT(*) FROM tarea_categoria")).isEqualTo(23);
+        assertThat(contar("SELECT COUNT(DISTINCT fk_tarea) FROM tarea_categoria")).isEqualTo(21);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_fin < fecha_inicio")).isZero();
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'DONE' AND fecha_fin >= CURRENT_DATE")).isZero();
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'IN_PROGRESS' "

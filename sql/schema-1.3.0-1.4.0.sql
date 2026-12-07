@@ -24,6 +24,9 @@
 --  12. Quién creó cada tarea (opcional), su usuario de GitHub si viene de una issue cuyo
 --      autor no tiene cuenta en la app, y cuándo se creó y se cambió por última vez.
 --      Las tareas existentes quedan sin creador y con la fecha de la migración
+--  13. Una tarea puede tener varias categorías (como una issue de GitHub, varias labels):
+--      la categoría de cada tarea (cambio 2) pasa a la tabla tarea_categoria y se quita
+--      la columna tareas.categoria_id
 --
 
 -- 1. Categorías de tareas
@@ -109,3 +112,15 @@ ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_creada_por FOREIGN KEY (cread
 ALTER TABLE public.tareas ADD COLUMN github_autor character varying(39);
 ALTER TABLE public.tareas ADD COLUMN creada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;
 ALTER TABLE public.tareas ADD COLUMN actualizada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;
+
+-- 13. Varias categorías por tarea. Se copia la categoría que ya tenía cada tarea.
+CREATE TABLE public.tarea_categoria (
+    fk_tarea bigint NOT NULL,
+    fk_categoria bigint NOT NULL,
+    CONSTRAINT tarea_categoria_pkey PRIMARY KEY (fk_tarea, fk_categoria),
+    CONSTRAINT fk_tarea_categoria_tarea FOREIGN KEY (fk_tarea) REFERENCES public.tareas(id),
+    CONSTRAINT fk_tarea_categoria_categoria FOREIGN KEY (fk_categoria) REFERENCES public.categorias(id)
+);
+INSERT INTO public.tarea_categoria (fk_tarea, fk_categoria)
+    SELECT id, categoria_id FROM public.tareas WHERE categoria_id IS NOT NULL;
+ALTER TABLE public.tareas DROP COLUMN categoria_id;

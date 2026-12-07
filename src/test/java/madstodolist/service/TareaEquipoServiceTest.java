@@ -218,10 +218,10 @@ public class TareaEquipoServiceTest {
         Long categoriaOtroEquipo = categoriaService.nuevaCategoriaEquipo(otroEquipoId, "Cocina").getId();
         Long categoriaPersonal = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
 
-        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaOtroEquipo))
-                .isInstanceOf(TareaServiceException.class));
-        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaPersonal))
-                .isInstanceOf(TareaServiceException.class));
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaOtroEquipo)))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaPersonal)))
+                .isInstanceOf(TareaServiceException.class);
     }
 
     @Test
@@ -232,8 +232,8 @@ public class TareaEquipoServiceTest {
         Long tareaPersonal = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
         Long categoriaEquipo = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
 
-        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaPersonal, Set.of(categoriaEquipo))
-                .isInstanceOf(TareaServiceException.class));
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaPersonal, Set.of(categoriaEquipo)))
+                .isInstanceOf(TareaServiceException.class);
     }
 
     @Test

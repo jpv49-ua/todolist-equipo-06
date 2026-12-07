@@ -295,10 +295,10 @@ public class TareaServiceTest {
         Long categoriaAjena = categoriaService.nuevaCategoriaUsuario(otroId, "Casa").getId();
 
         // WHEN, THEN no se puede asignar
-        assertThatThrownBy(() -> tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaAjena))
-                .isInstanceOf(TareaServiceException.class));
-        assertThatThrownBy(() -> tareaService.asignaCategorias(ids.get("tareaId"), Set.of(999999L))
-                .isInstanceOf(TareaServiceException.class));
+        assertThatThrownBy(() -> tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaAjena)))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.asignaCategorias(ids.get("tareaId"), Set.of(999999L)))
+                .isInstanceOf(TareaServiceException.class);
         assertThatThrownBy(() -> tareaService.asignaCategorias(999999L, Set.of()))
                 .isInstanceOf(TareaServiceException.class);
     }

@@ -463,9 +463,7 @@ public class EquipoController {
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo(),
                     usuario.getId());
-            if (tareaData.getCategoriaId() != null) {
-                tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
-            }
+            tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
@@ -508,7 +506,7 @@ public class EquipoController {
             // Se comprueban las fechas antes de cambiar nada
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getUsuarioId());
-            tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
+            tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }

@@ -36,14 +36,7 @@
                                    th:field="*{titulo}" type="text"/>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="categoriaId">Categoría</label>
-                            <select class="form-select" id="categoriaId" th:field="*{categoriaId}">
-                                <option value="">— Sin categoría —</option>
-                                <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
-                                        th:text="${categoria.nombre}"></option>
-                            </select>
-                        </div>
+                        <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
 
                         <div class="mb-3">
                             <label for="prioridad">Prioridad</label>

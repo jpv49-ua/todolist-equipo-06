@@ -5,7 +5,9 @@ import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 @Table(name = "tareas")
@@ -40,10 +42,13 @@ public class Tarea implements Serializable {
     @Enumerated(EnumType.STRING)
     private EstadoTareaEnum estado = EstadoTareaEnum.TODO;
 
-    // Categoría opcional de la tarea (del mismo usuario o equipo que la tarea)
-    @ManyToOne
-    @JoinColumn(name = "categoria_id")
-    private Categoria categoria;
+    // Categorías de la tarea (del mismo usuario o equipo que la tarea). Puede tener varias,
+    // como una issue de GitHub tiene varias labels.
+    @ManyToMany
+    @JoinTable(name = "tarea_categoria",
+            joinColumns = @JoinColumn(name = "fk_tarea"),
+            inverseJoinColumns = @JoinColumn(name = "fk_categoria"))
+    private Set<Categoria> categorias = new HashSet<>();
 
     // Tarea destacada con una estrella (tipo Gmail). El default de la columna permite
     // añadirla a una tabla con filas; en un equipo la ven igual todos los miembros.
@@ -132,9 +137,7 @@ public class Tarea implements Serializable {
 
     public void setEstado(EstadoTareaEnum estado) { this.estado = estado; }
 
-    public Categoria getCategoria() { return categoria; }
-
-    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+    public Set<Categoria> getCategorias() { return categorias; }
 
     public boolean isDestacada() { return destacada; }
 

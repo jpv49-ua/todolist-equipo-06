@@ -86,9 +86,9 @@
                         <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
                     </div>
                     <div class="tarjeta-reparto-pie">
-                        <span class="tarjeta-reparto-categoria" th:if="${tarea.categoriaNombre != null}">
-                            <span class="punto-color" th:style="'background-color: ' + ${tarea.categoriaColor.hex}" aria-hidden="true"></span>
-                            <span th:text="${tarea.categoriaNombre}"></span>
+                        <span class="tarjeta-reparto-categoria" th:each="categoria : ${tarea.categorias}">
+                            <span class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
+                            <span th:text="${categoria.nombre}"></span>
                         </span>
                         <!-- Menú «Mover a…»: la forma de reasignar con teclado, con lector de pantalla y en el móvil -->
                         <div class="dropdown ms-auto">

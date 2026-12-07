@@ -21,6 +21,9 @@ import madstodolist.repository.CategoriaRepository;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.Collection;
 
 import java.util.stream.Collectors;
 
@@ -193,7 +196,7 @@ public class TareaService {
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
     // La tarea recuperada tiene un id nuevo, y conserva título, descripción, estado, destacada, prioridad, fechas, creador y fecha de creación.
-    // Si su categoría ya no existe, vuelve sin categoría; si era de un equipo y el responsable
+    // Si alguna de sus categorías ya no existe, vuelve sin ella; si era de un equipo y el responsable
     // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
     public TareaData restauraTarea(TareaData copia) {
@@ -234,8 +237,9 @@ public class TareaService {
         if (copia.getCreadaPorId() != null) {
             usuarioRepository.findById(copia.getCreadaPorId()).ifPresent(tarea::setCreadaPor);
         }
-        if (copia.getCategoriaId() != null) {
-            categoriaRepository.findById(copia.getCategoriaId()).ifPresent(tarea::setCategoria);
+        // Las categorías que ya no existan se pierden
+        for (Long idCategoria : copia.getCategoriaIds()) {
+            categoriaRepository.findById(idCategoria).ifPresent(tarea.getCategorias()::add);
         }
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -326,7 +330,7 @@ public class TareaService {
         if (!equipoRepository.findById(idEquipo).isPresent()) {
             throw new TareaServiceException("Equipo " + idEquipo + " no existe al listar tareas");
         }
-        return tareaRepository.findByEquipoIdAndCategoriaIdOrderByIdAsc(idEquipo, idCategoria).stream()
+        return tareaRepository.findByEquipoIdAndCategoriasIdOrderByIdAsc(idEquipo, idCategoria).stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
@@ -340,7 +344,7 @@ public class TareaService {
         if (!usuarioRepository.findById(idUsuario).isPresent()) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
-        return tareaRepository.findByUsuarioIdAndEquipoIsNullAndCategoriaIdOrderByIdAsc(idUsuario, idCategoria).stream()
+        return tareaRepository.findByUsuarioIdAndEquipoIsNullAndCategoriasIdOrderByIdAsc(idUsuario, idCategoria).stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
@@ -471,33 +475,40 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
-    // Asigna una categoría a la tarea (o se la quita si idCategoria es null).
-    // La categoría tiene que ser del mismo propietario que la tarea: del equipo
-    // si es una tarea de equipo, o del usuario si es una tarea personal.
+    // Pone a la tarea exactamente estas categorías (null o vacío: ninguna); los ids null se ignoran.
+    // Cada categoría tiene que ser del mismo propietario que la tarea: del equipo si es una
+    // tarea de equipo, o del usuario si es una tarea personal. Si alguna no vale, no se cambia nada.
     @Transactional
-    public TareaData asignaCategoria(Long idTarea, Long idCategoria) {
-        logger.debug("Asignando la categoría " + idCategoria + " a la tarea " + idTarea);
+    public TareaData asignaCategorias(Long idTarea, Collection<Long> idsCategorias) {
+        logger.debug("Asignando las categorías " + idsCategorias + " a la tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
 
-        Categoria categoria = null;
-        if (idCategoria != null) {
-            categoria = categoriaRepository.findById(idCategoria).orElse(null);
-            if (categoria == null) {
-                throw new TareaServiceException("No existe categoría con id " + idCategoria);
-            }
-            boolean mismoPropietario = tarea.getEquipo() != null
-                    ? categoria.getEquipo() != null && categoria.getEquipo().getId().equals(tarea.getEquipo().getId())
-                    : categoria.getUsuario() != null && tarea.getUsuario() != null
-                        && categoria.getUsuario().getId().equals(tarea.getUsuario().getId());
-            if (!mismoPropietario) {
-                throw new TareaServiceException("La categoría " + idCategoria + " no se puede usar en la tarea " + idTarea);
+        Set<Categoria> categorias = new HashSet<>();
+        if (idsCategorias != null) {
+            for (Long idCategoria : idsCategorias) {
+                if (idCategoria == null) {
+                    continue;
+                }
+                Categoria categoria = categoriaRepository.findById(idCategoria).orElse(null);
+                if (categoria == null) {
+                    throw new TareaServiceException("No existe categoría con id " + idCategoria);
+                }
+                boolean mismoPropietario = tarea.getEquipo() != null
+                        ? categoria.getEquipo() != null && categoria.getEquipo().getId().equals(tarea.getEquipo().getId())
+                        : categoria.getUsuario() != null && tarea.getUsuario() != null
+                            && categoria.getUsuario().getId().equals(tarea.getUsuario().getId());
+                if (!mismoPropietario) {
+                    throw new TareaServiceException("La categoría " + idCategoria + " no se puede usar en la tarea " + idTarea);
+                }
+                categorias.add(categoria);
             }
         }
 
-        tarea.setCategoria(categoria);
+        tarea.getCategorias().clear();
+        tarea.getCategorias().addAll(categorias);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

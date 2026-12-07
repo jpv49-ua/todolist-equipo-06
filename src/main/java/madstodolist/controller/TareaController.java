@@ -81,9 +81,7 @@ public class TareaController {
         }
 
         TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
-        if (tareaData.getCategoriaId() != null) {
-            tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
-        }
+        tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
         if (tareaData.getPrioridad() != null) {
             tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
         }
@@ -144,7 +142,7 @@ public class TareaController {
 
         preparaFormEditarTarea(tarea, model);
         tareaData.setTitulo(tarea.getTitulo());
-        tareaData.setCategoriaId(tarea.getCategoriaId());
+        tareaData.setCategoriaIds(tarea.getCategoriaIds());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setFechaInicio(tarea.getFechaInicio());
         tareaData.setFechaFin(tarea.getFechaFin());
@@ -175,7 +173,7 @@ public class TareaController {
         }
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo());
-        tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
+        tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
         if (tareaData.getPrioridad() != null) {
             tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
         }

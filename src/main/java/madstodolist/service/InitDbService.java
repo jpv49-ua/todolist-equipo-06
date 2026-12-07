@@ -69,7 +69,7 @@ public class InitDbService {
 
         // Tareas personales de user
         crearTarea(user, null, "Lavar coche", TODO, personal, false, null, 2, 3);
-        crearTarea(user, null, "Renovar DNI", TODO, tramites, true, "Pedir cita previa en la web de la policía", 5, 20);
+        Tarea dni = crearTarea(user, null, "Renovar DNI", TODO, tramites, true, "Pedir cita previa en la web de la policía", 5, 20);
         crearTarea(user, null, "Pedir cita con el dentista", IN_PROGRESS, salud, false, null, -3, 4);
         crearTarea(user, null, "Pagar la matrícula", DONE, tramites, false, null, -20, -15);
         crearTarea(user, null, "Comprar regalo de cumpleaños", TODO, personal, true, "Para el sábado", 1, 5);
@@ -83,7 +83,7 @@ public class InitDbService {
         crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null, -21, -14);
         crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma", -7, 5);
         crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9);
-        crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null, 6, 13);
+        Tarea validacion = crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null, 6, 13);
         crearTarea(null, web, "Configurar la integración continua", TODO, backend, false, null, 3, 8);
         crearTarea(null, web, "Revisar la accesibilidad", TODO, frontend, false, null, 10, 20);
 
@@ -128,6 +128,12 @@ public class InitDbService {
         crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null, 9, 16);
         crearTarea(marta, movil, "Añadir el modo oscuro", IN_PROGRESS, null, false, null, -4, 10);
         crearTarea(luis, marketing, "Publicar el anuncio en redes sociales", DONE, null, false, null, -10, -7);
+
+        // Algunas tareas tienen dos categorías
+        dni.getCategorias().add(personal);
+        tareaRepository.save(dni);
+        validacion.getCategorias().add(backend);
+        tareaRepository.save(validacion);
     }
 
     private Usuario crearUsuario(String email, String nombre, String password, String fechaNacimiento) {
@@ -158,7 +164,7 @@ public class InitDbService {
     // Tarea personal (equipo null), de equipo asignada (los dos)
     // o de equipo sin asignar (usuario null). Las fechas de inicio y de fin se dan en días
     // desde hoy (negativos, en el pasado), igual que en sql/datos-prueba-1.4.0.sql
-    private void crearTarea(Usuario usuario, Equipo equipo, String titulo, EstadoTareaEnum estado,
+    private Tarea crearTarea(Usuario usuario, Equipo equipo, String titulo, EstadoTareaEnum estado,
                             Categoria categoria, boolean destacada, String descripcion,
                             int diasInicio, int diasFin) {
         Tarea tarea = usuario != null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
@@ -166,12 +172,14 @@ public class InitDbService {
         tarea.setCreadaPor(usuario);
         tarea.setEquipo(equipo);
         tarea.setEstado(estado);
-        tarea.setCategoria(categoria);
+        if (categoria != null) {
+            tarea.getCategorias().add(categoria);
+        }
         tarea.setDestacada(destacada);
         tarea.setDescripcion(descripcion);
         tarea.setFechaInicio(LocalDate.now().plusDays(diasInicio));
         tarea.setFechaFin(LocalDate.now().plusDays(diasFin));
-        tareaRepository.save(tarea);
+        return tareaRepository.save(tarea);
     }
     private RolEquipo crearRol(Equipo equipo, String nombre, Usuario... miembros) {
         RolEquipo rol = new RolEquipo(equipo, nombre);

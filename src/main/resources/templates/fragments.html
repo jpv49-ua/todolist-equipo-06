@@ -143,6 +143,26 @@
     </div>
 </div>
 
+<!-- Categorías de la tarea en los formularios: una casilla por categoría, con su color.
+     Va dentro de un formulario con th:object="${tareaData}" y la lista ${categorias}. -->
+<fieldset th:fragment="casillasCategorias" class="mb-3">
+    <legend class="fs-6 mb-1">Categorías:</legend>
+    <p class="text-body-secondary small mb-0" th:if="${#lists.isEmpty(categorias)}">Todavía no hay categorías.</p>
+    <div class="d-flex flex-wrap column-gap-3">
+        <div class="form-check" th:each="categoria : ${categorias}">
+            <input class="form-check-input" type="checkbox" th:field="*{categoriaIds}" th:value="${categoria.id}"/>
+            <label class="form-check-label d-inline-flex align-items-center gap-1" th:for="${#ids.prev('categoriaIds')}"><span
+                    class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span><span
+                    th:text="${categoria.nombre}"></span></label>
+        </div>
+    </div>
+</fieldset>
+
+<!-- Etiquetas de las categorías de una tarea en los listados, con su color -->
+<th:block th:fragment="etiquetasCategorias (tarea)"><span class="etiqueta-categoria"
+        th:each="categoria : ${tarea.categorias}"><span class="punto-color" aria-hidden="true"
+        th:style="'background-color: ' + ${categoria.color.hex}"></span><span th:text="${categoria.nombre}"></span></span></th:block>
+
 <!-- Descripción opcional de la tarea, en Markdown, en los formularios de tareas (personales y
      de equipo). Va dentro de un formulario con th:object="${tareaData}". -->
 <div th:fragment="campoDescripcion" class="mb-3">

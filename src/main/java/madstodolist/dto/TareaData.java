@@ -1,6 +1,5 @@
 package madstodolist.dto;
 
-import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 
@@ -9,6 +8,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 // Data Transfer Object para la clase Tarea
@@ -25,9 +26,10 @@ public class TareaData implements Serializable {
     private String usuarioNombre; // Nombre del usuario responsable
     private String usuarioEmail;  // Email del responsable (fallback si no tiene nombre)
     private EstadoTareaEnum estado;
-    private Long categoriaId;        // ID de la categoría (null si no tiene)
-    private String categoriaNombre;  // Nombre de la categoría, para mostrarlo en las vistas
-    private ColorCategoriaEnum categoriaColor;
+    // Categorías de la tarea: sus ids (los formularios las envían así, una casilla por categoría)
+    // y sus datos, ordenadas por nombre, para mostrarlas en las vistas. Las rellena ModelMapperConfig.
+    private List<Long> categoriaIds = new ArrayList<>();
+    private List<CategoriaData> categorias = new ArrayList<>();
     // Quién creó la tarea y cuándo, y cuándo se cambió por última vez
     private Long creadaPorId;
     private String creadaPorNombre;
@@ -117,28 +119,20 @@ public class TareaData implements Serializable {
         this.estado = estado;
     }
 
-    public Long getCategoriaId() {
-        return categoriaId;
+    public List<Long> getCategoriaIds() {
+        return categoriaIds;
     }
 
-    public void setCategoriaId(Long categoriaId) {
-        this.categoriaId = categoriaId;
+    public void setCategoriaIds(List<Long> categoriaIds) {
+        this.categoriaIds = categoriaIds != null ? categoriaIds : new ArrayList<>();
     }
 
-    public String getCategoriaNombre() {
-        return categoriaNombre;
+    public List<CategoriaData> getCategorias() {
+        return categorias;
     }
 
-    public void setCategoriaNombre(String categoriaNombre) {
-        this.categoriaNombre = categoriaNombre;
-    }
-
-    public ColorCategoriaEnum getCategoriaColor() {
-        return categoriaColor;
-    }
-
-    public void setCategoriaColor(ColorCategoriaEnum categoriaColor) {
-        this.categoriaColor = categoriaColor;
+    public void setCategorias(List<CategoriaData> categorias) {
+        this.categorias = categorias != null ? categorias : new ArrayList<>();
     }
 
     public boolean isDestacada() {
