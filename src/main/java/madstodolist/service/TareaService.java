@@ -18,6 +18,7 @@ import madstodolist.repository.EquipoRepository;
 import madstodolist.model.Categoria;
 import madstodolist.repository.CategoriaRepository;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 
@@ -413,6 +414,17 @@ public class TareaService {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         tarea.setPrioridad(prioridad);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Asigna a la tarea su fecha de inicio y su fecha de fin
+    @Transactional
+    public TareaData asignaFechas(Long idTarea, LocalDate fechaInicio, LocalDate fechaFin) {
+        logger.debug("Asignando las fechas " + fechaInicio + " - " + fechaFin + " a la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        tarea.setFechaInicio(fechaInicio);
+        tarea.setFechaFin(fechaFin);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
