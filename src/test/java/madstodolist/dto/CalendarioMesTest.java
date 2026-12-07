@@ -72,6 +72,14 @@ public class CalendarioMesTest {
         assertThat(diciembre.getMesSiguiente()).isEqualTo(YearMonth.of(2027, 1));
     }
 
+    @Test
+    public void elTituloEsElNombreDelMesEnEspañolYElAño() {
+        assertThat(new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7), List.of()).getTitulo())
+                .isEqualTo("Diciembre de 2026");
+        assertThat(new CalendarioMes(YearMonth.of(2027, 3), LocalDate.of(2026, 12, 7), List.of()).getTitulo())
+                .isEqualTo("Marzo de 2027");
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
