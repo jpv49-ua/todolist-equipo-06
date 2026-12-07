@@ -48,7 +48,7 @@
         <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
         <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
                onchange="this.form.submit()" th:checked="${verCompletadas}"/>
-        <label class="chip" for="filtroCompletadas">Mostrar completadas</label>
+        <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
         <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
         <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
     </form>
@@ -71,7 +71,7 @@
         </tr>
         </thead>
         <tbody>
-        <tr th:each="tarea: ${tareas}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha'">
+        <tr th:each="tarea: ${tareas}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha' : (${tarea.estado?.name() == 'DESCARTADA'} ? 'tarea-descartada')">
             <td class="celda-titulo">
                 <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/tareas/{id}/destacada(id=${tarea.id})})"></form>
                 <span class="tarea-titulo" th:text="${tarea.titulo}"></span>

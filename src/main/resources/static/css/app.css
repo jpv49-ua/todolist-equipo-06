@@ -639,7 +639,8 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     overflow-wrap: anywhere;
 }
 
-.tarea-hecha .tarea-titulo {
+.tarea-hecha .tarea-titulo,
+.tarea-descartada .tarea-titulo {
     color: var(--bs-secondary-color);
     text-decoration: line-through;
 }
@@ -703,6 +704,12 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .estado-tarea.estado-DONE::before {
     border-color: var(--acento);
     background: var(--acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+
+/* Descartada: círculo gris con un aspa */
+.estado-tarea.estado-DESCARTADA::before {
+    border-color: var(--bs-secondary-color);
+    background: var(--bs-secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center / 10px no-repeat;
 }
 
 [data-bs-theme="dark"] .estado-tarea.estado-IN_PROGRESS::before {

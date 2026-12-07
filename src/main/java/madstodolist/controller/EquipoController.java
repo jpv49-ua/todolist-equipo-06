@@ -642,7 +642,8 @@ public class EquipoController {
     // Tablero de reparto: una columna por miembro (primero el usuario logeado) más «Sin asignar»,
     // para reasignar las tareas del equipo arrastrándolas o con el menú «Mover a…».
     // Con conTareas=true solo se muestran las columnas de los miembros que tienen alguna tarea.
-    // Las tareas completadas no salen salvo con completadas=true.
+    // Las tareas completadas no salen salvo con completadas=true. Las descartadas no salen
+    // nunca: no son trabajo de nadie.
     @GetMapping("/equipos/{id}/reparto")
     public String repartoEquipo(@PathVariable(value="id") Long idEquipo,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
@@ -653,7 +654,8 @@ public class EquipoController {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
-        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas);
+        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas)
+                .stream().filter(t -> t.getEstado() != EstadoTareaEnum.DESCARTADA).collect(Collectors.toList());
         Map<Long, List<TareaData>> porMiembro = tareas.stream()
                 .filter(t -> t.getUsuarioId() != null)
                 .collect(Collectors.groupingBy(TareaData::getUsuarioId));

@@ -82,7 +82,7 @@
                 <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
                 <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
                        onchange="this.form.submit()" th:checked="${verCompletadas}"/>
-                <label class="chip" for="filtroCompletadas">Mostrar completadas</label>
+                <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
                 <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
                 <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id})}">Categorías del equipo</a>
             </form>
