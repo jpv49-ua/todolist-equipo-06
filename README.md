@@ -26,6 +26,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Estado de las tareas: cada tarea tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`, que se muestran como *Por hacer*, *En progreso* y *Hecha*). En las tareas personales se cambia con un selector en la columna *Estado* del listado. En las tareas de equipo el selector está junto a cada tarea en el detalle del equipo (`/equipos/{id}`), tanto en las de cada miembro como en las sin asignar, y lo puede cambiar cualquier miembro del equipo, aunque no sea el responsable de la tarea. Al cambiarlo se vuelve al detalle con los mismos filtros (categoría, destacadas y completadas), así que una tarea que pasa a *Hecha* desaparece del listado salvo que esté marcado *Mostrar completadas*.
 - Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Cada categoría tiene un color, que se elige al crearla en un desplegable que se abre hacia abajo con las muestras de una paleta predefinida, una debajo de otra (por defecto, gris); el botón del desplegable muestra el color elegido. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría*, que muestra la categoría con su color, y un desplegable (*Todas las categorías* o una de ellas) que filtra en cuanto se elige y muestra el color de la categoría elegida; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo desplegable. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
 - Tareas destacadas: junto al título de cada tarea hay una estrella, como en Gmail, que al pulsarla marca la tarea como destacada (estrella amarilla y rellena) o le quita la marca. Está en el listado de tareas personales y en el detalle del equipo, tanto en las tareas de cada miembro como en las sin asignar. En las tareas de equipo la estrella es de la tarea, así que todos los miembros la ven igual. Los dos listados tienen un chip *Solo destacadas*, que se combina con el desplegable de categoría, y al pulsar una estrella se vuelve al listado con los mismos filtros.
+- Filtro por estado: el listado de tareas personales y el detalle del equipo tienen un desplegable con forma de chip (*Todos los estados*, *Por hacer*, *En progreso* o *Hecha*) que filtra en cuanto se elige, junto al de categoría. En el equipo afecta tanto a las tareas de cada miembro como a las sin asignar. Se combina con la categoría y con *Solo destacadas*. Al elegir un estado deja de importar *Mostrar completadas*: con *Hecha* se ven las tareas hechas aunque la casilla esté desmarcada. El filtro se mantiene al cambiar el estado de una tarea, destacarla, borrarla o deshacer el borrado, y si no hay tareas en ese estado el listado lo dice (*No hay tareas en estado «Hecha».*).
 - Modo claro y oscuro: el botón con la luna / el sol del menú (al pie de la columna, encima del usuario; en móvil, en la barra superior) cambia toda la aplicación entre modo claro y oscuro. En login y registro, que no tienen barra, el botón está en la esquina superior derecha. La elección se guarda en el navegador (`localStorage`), así que se mantiene al cambiar de página, al recargar y al volver a entrar; si nunca se ha elegido, se usa el modo del sistema operativo.
 
 ## Requisitos
@@ -467,6 +468,12 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 - `TareaService.cambiaDestacada(idTarea, destacada)` recibe el valor nuevo en lugar de alternarlo, así que repetir la petición no deshace el cambio.
 - `allTareasUsuario(idUsuario, idCategoria, soloDestacadas)` y `allTareasEquipo(idEquipo, idCategoria, soloDestacadas)` reutilizan el filtro por categoría y, si `soloDestacadas` es `true`, se quedan solo con las destacadas.
 
+### Filtro por estado
+
+- `TareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado)` y `allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas, estado)` aplican los filtros anteriores y se quedan con las tareas del estado pedido; con `estado` a `null` no filtran por estado. Si se pide un estado, `verCompletadas` se ignora (así *Hecha* muestra las hechas).
+- El listado y el detalle del equipo reciben el filtro como parámetro `estado` (`?estado=IN_PROGRESS`). En los formularios de cada tarea viaja como `filtroEstado`, porque en `POST …/estado` el parámetro `estado` es el estado nuevo de la tarea; el fragmento `filtrosListado` lo añade como campo oculto y `añadeFiltros` (en `TareaController` y en `EquipoController`) lo devuelve a la redirección como `estado`.
+- El desplegable es el fragmento `desplegableEstado` de `fragments.html`, común a los dos listados.
+
 ### Reparto de tareas del equipo
 
 `GET /equipos/{id}/reparto` (solo miembros: 401 si no lo es, 404 si el equipo no existe) monta las columnas del tablero con `ColumnaReparto`. `POST /equipos/{id}/tareas/{idTarea}/responsable` cambia el responsable con `TareaService.modificaTareaEquipo` (sin `usuarioId`, la tarea queda sin asignar) y vuelve al reparto con los mismos filtros; deja en el flash el mensaje y la tarea y el responsable anteriores, que usa el botón *Deshacer* para volver a llamar a la misma ruta. El arrastre lo hace `static/js/reparto.js`, que envía un formulario normal; sin JavaScript sigue funcionando el menú *Mover a…*, que es un formulario por tarjeta.
@@ -491,7 +498,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /registro` | Registro de usuarios |
 | `GET /login/{github\|google}`, `GET /login/{github\|google}/callback` | Entrar con GitHub o Google (404 si el proveedor no está configurado) |
 | `GET /about` | Página "acerca de" (versión y fecha de release) |
-| `GET /usuarios/{id}/tareas?categoria={idCategoria}&destacadas=true` | Listado de tareas del usuario, opcionalmente filtrado por categoría y solo con las destacadas |
+| `GET /usuarios/{id}/tareas?categoria={idCategoria}&destacadas=true&estado={estado}` | Listado de tareas del usuario, opcionalmente filtrado por categoría, solo con las destacadas y por estado (`TODO`, `IN_PROGRESS` o `DONE`) |
 | `GET/POST /usuarios/{id}/tareas/nueva` | Crear tarea |
 | `GET/POST /tareas/{id}/editar`, `DELETE /tareas/{id}` | Editar y borrar tarea |
 | `GET /tareas/{id}` | Formulario para añadir o editar el comentario de la tarea |
@@ -508,7 +515,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /cuenta/editar` | Editar el perfil del usuario logeado |
 | `GET/POST /cuenta/contrasena` | Cambiar la contraseña del usuario logeado, o crearla si entró con GitHub o Google y no tiene |
 | `GET /equipos` | Listado de equipos |
-| `GET /equipos/{id}?categoria={idCategoria}&destacadas=true` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría y solo con las destacadas |
+| `GET /equipos/{id}?categoria={idCategoria}&destacadas=true&estado={estado}` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría, solo con las destacadas y por estado |
 | `GET/POST /equipos/nuevo` | Crear equipo (el creador queda como miembro) |
 | `POST /equipos/{id}/unirse`, `POST /equipos/{id}/salir` | Unirse a un equipo o salir de él |
 | `GET/POST /equipos/{id}/editar` | Cambiar el nombre de un equipo (solo administrador) |

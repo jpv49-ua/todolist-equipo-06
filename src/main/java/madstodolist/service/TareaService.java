@@ -342,6 +342,26 @@ public class TareaService {
         return filtraCompletadas(allTareasUsuario(idUsuario, idCategoria, soloDestacadas), verCompletadas);
     }
 
+    // Como la anterior, y además solo las tareas del estado indicado.
+    // Si estado es null no se filtra por estado. Si se pide un estado, se muestran
+    // sus tareas aunque estén hechas y no se haya pedido ver las completadas.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasEquipo(Long idEquipo, Long idCategoria, boolean soloDestacadas,
+                                           boolean verCompletadas, EstadoTareaEnum estado) {
+        return filtraEstado(allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas || estado != null),
+                estado);
+    }
+
+    // Como la anterior, y además solo las tareas del estado indicado.
+    // Si estado es null no se filtra por estado. Si se pide un estado, se muestran
+    // sus tareas aunque estén hechas y no se haya pedido ver las completadas.
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuario(Long idUsuario, Long idCategoria, boolean soloDestacadas,
+                                            boolean verCompletadas, EstadoTareaEnum estado) {
+        return filtraEstado(allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas || estado != null),
+                estado);
+    }
+
     private List<TareaData> filtraCompletadas(List<TareaData> tareas, boolean verCompletadas) {
         if (verCompletadas) {
             return tareas;
@@ -354,6 +374,13 @@ public class TareaService {
             return tareas;
         }
         return tareas.stream().filter(TareaData::isDestacada).collect(Collectors.toList());
+    }
+
+    private List<TareaData> filtraEstado(List<TareaData> tareas, EstadoTareaEnum estado) {
+        if (estado == null) {
+            return tareas;
+        }
+        return tareas.stream().filter(t -> t.getEstado() == estado).collect(Collectors.toList());
     }
 
     // Marca la tarea como destacada o le quita la marca. Recibe el valor nuevo

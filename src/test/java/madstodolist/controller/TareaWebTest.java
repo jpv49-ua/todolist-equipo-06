@@ -429,6 +429,163 @@ public class TareaWebTest {
     }
 
     @Test
+    public void listaTareasFiltraPorEstado() throws Exception {
+        // GIVEN un usuario con "Lavar coche" en progreso y "Renovar DNI" por hacer
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pide el listado filtrado por En progreso
+        // THEN solo sale la tarea en progreso
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI")))));
+    }
+
+    @Test
+    public void listaTareasMuestraElDesplegableDeEstadoConElEstadoElegido() throws Exception {
+        // GIVEN un usuario con una tarea en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pide el listado filtrado por En progreso
+        MvcResult resultado = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String html = resultado.getResponse().getContentAsString();
+
+        // THEN hay un desplegable de estado (distinto de los selectores de cada fila)
+        // con la opción de todos los estados y con En progreso elegido
+        assertThat(html).contains("id=\"filtroEstado\"");
+        String filtro = html.substring(html.indexOf("id=\"filtroEstado\""));
+        filtro = filtro.substring(0, filtro.indexOf("</select>"));
+        assertThat(filtro).contains("<option value=\"\">Todos los estados</option>");
+        assertThat(filtro).contains("<option value=\"IN_PROGRESS\" selected=\"selected\">En progreso</option>");
+    }
+
+    @Test
+    public void cambiarEstadoTareaConservaFiltroDeEstado() throws Exception {
+        // GIVEN el listado filtrado por En progreso, con "Lavar coche" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pasa a Hecha desde ese listado; el filtro viaja como filtroEstado
+        // para no chocar con el parámetro estado, que es el estado nuevo de la tarea
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE")
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                // THEN vuelve al listado con el mismo filtro de estado
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+    }
+
+    @Test
+    public void destacarTareaConservaFiltroDeEstado() throws Exception {
+        // GIVEN el listado filtrado por En progreso, con "Lavar coche" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se destaca la tarea desde ese listado
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true")
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                // THEN vuelve al listado con el mismo filtro de estado
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+    }
+
+    @Test
+    public void borrarTareaConservaElFiltroDeEstado() throws Exception {
+        // GIVEN el listado filtrado por En progreso, con "Lavar coche" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        MockHttpSession sesion = new MockHttpSession();
+
+        // WHEN se borra la tarea desde ese listado
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/borrar").session(sesion)
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                // THEN vuelve al listado con el mismo filtro de estado
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId)).isNull();
+    }
+
+    @Test
+    public void deshacerBorradoConservaFiltroDeEstado() throws Exception {
+        // GIVEN una tarea en progreso borrada desde el listado filtrado por En progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        MockHttpSession sesion = new MockHttpSession();
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/borrar").session(sesion)
+                .param("filtroEstado", "IN_PROGRESS"));
+
+        // WHEN se deshace el borrado desde ese listado
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/deshacer-borrado").session(sesion)
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                // THEN vuelve al listado con el mismo filtro de estado y la tarea recuperada
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=IN_PROGRESS"))
+                .andExpect(flash().attribute("mensaje", "Tarea «Lavar coche» recuperada"));
+    }
+
+    @Test
+    public void listaTareasFiltradaPorEstadoEnviaFiltroEnFormulariosDeCadaTarea() throws Exception {
+        // GIVEN un usuario con "Lavar coche" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pide el listado filtrado por En progreso
+        // THEN los formularios de la tarea (estado, estrella, borrar) llevan el filtro como campo oculto
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"filtroEstado\" value=\"IN_PROGRESS\"")));
+    }
+
+    @Test
+    public void elFormularioDeEstrellaEnviaFiltroDeEstado() throws Exception {
+        // GIVEN un usuario con "Lavar coche" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pide el listado filtrado por En progreso
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN el formulario de la estrella (no solo los otros de la fila) lleva el filtro
+        String estrella = html.substring(html.indexOf("name=\"destacada\""));
+        estrella = estrella.substring(0, estrella.indexOf("</form>"));
+        assertThat(estrella).contains("name=\"filtroEstado\" value=\"IN_PROGRESS\"");
+    }
+
+    @Test
     public void listaTareasSinPendientesLoIndica() throws Exception {
         // GIVEN
         // Un usuario con sus dos tareas hechas
@@ -545,5 +702,21 @@ public class TareaWebTest {
 
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/deshacer-borrado"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void listaTareasFiltradaPorUnEstadoSinTareasMuestraUnMensajeConEseEstado() throws Exception {
+        // GIVEN un usuario con sus dos tareas por hacer y ninguna hecha
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se filtra por Hecha
+        // THEN el listado vacío dice que no hay tareas en ese estado (no que no haya pendientes)
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "DONE"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("No hay tareas en estado «Hecha»."),
+                        not(containsString("No hay tareas pendientes.")))));
     }
 }

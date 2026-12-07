@@ -130,11 +130,25 @@
     </select>
 </form>
 
+<!-- Desplegable del filtro de estado de los listados de tareas (personal y de equipo).
+     Va dentro del formulario de filtros y lo envía al elegir una opción. -->
+<th:block th:fragment="desplegableEstado">
+    <label class="visually-hidden" for="filtroEstado">Estado</label>
+    <select class="form-select chip-select flex-shrink-0" id="filtroEstado" name="estado" onchange="this.form.submit()"
+            th:classappend="${estadoSeleccionado != null} ? 'activo'">
+        <option value="">Todos los estados</option>
+        <option th:each="estado : ${estados}" th:value="${estado}" th:text="${estado.descripcion}"
+                th:selected="${estado == estadoSeleccionado}"></option>
+    </select>
+</th:block>
+
 <!-- Campos ocultos con los filtros activos del listado, para que los formularios vuelvan a él igual -->
 <th:block th:fragment="filtrosListado">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
     <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+    <!-- El estado del filtro va como filtroEstado: estado es el estado nuevo de la tarea en su formulario -->
+    <input type="hidden" name="filtroEstado" th:if="${estadoSeleccionado != null}" th:value="${estadoSeleccionado}"/>
 </th:block>
 
 <!-- Botones «Entrar con GitHub / Google» del login y del registro (ver OAuthController).
@@ -205,9 +219,7 @@
      del modelo de la página) para volver a él con los mismos filtros. -->
 <form th:fragment="botonDestacada (tarea, url)" class="d-inline" method="post" th:action="${url}">
     <input type="hidden" name="destacada" th:value="${!tarea.destacada}"/>
-    <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
-    <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
-    <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+    <th:block th:replace="fragments :: filtrosListado"></th:block>
     <button type="submit" class="btn btn-link btn-sm p-0 me-1 boton-destacada"
             th:classappend="${tarea.destacada} ? 'text-warning' : 'text-body-secondary'"
             th:title="${tarea.destacada} ? 'Quitar de destacadas' : 'Destacar tarea'"

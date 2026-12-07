@@ -75,6 +75,7 @@
                                 th:selected="${categoria.id == categoriaSeleccionada}"></option>
                     </select>
                 </div>
+                <th:block th:replace="fragments :: desplegableEstado"></th:block>
                 <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                        onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
                 <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
@@ -271,7 +272,11 @@
                           th:text="${#lists.size(tareasSinAsignar)}"></span>
                 </h5>
 
-                <p class="text-muted" th:if="${#lists.isEmpty(tareasSinAsignar)}">
+                <!-- Con un filtro de estado, el mensaje dice el estado -->
+                <p class="text-muted" th:if="${#lists.isEmpty(tareasSinAsignar)}"
+                   th:text="${estadoSeleccionado != null}
+                            ? 'No hay tareas sin asignar en estado «' + ${estadoSeleccionado.descripcion} + '».'
+                            : 'No hay tareas pendientes de asignar.'">
                     No hay tareas pendientes de asignar.</p>
 
                 <ul class="list-group" th:unless="${#lists.isEmpty(tareasSinAsignar)}">

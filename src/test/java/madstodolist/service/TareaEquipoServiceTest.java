@@ -262,6 +262,28 @@ public class TareaEquipoServiceTest {
     }
 
     @Test
+    public void allTareasEquipoFiltraPorEstado() {
+        // GIVEN un equipo con una tarea por hacer asignada, una en progreso sin asignar y una hecha
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Cortar la cebolla");
+        Long basura = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.cambiaEstadoTarea(basura, EstadoTareaEnum.IN_PROGRESS);
+        Long platos = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Fregar los platos").getId();
+        tareaService.cambiaEstadoTarea(platos, EstadoTareaEnum.DONE);
+
+        // WHEN, THEN solo salen las del estado pedido, asignadas o no,
+        // y las hechas aunque no se pida ver las completadas
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, EstadoTareaEnum.TODO))
+                .extracting(TareaData::getTitulo).containsExactly("Cortar la cebolla");
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, EstadoTareaEnum.IN_PROGRESS))
+                .extracting(TareaData::getTitulo).containsExactly("Sacar la basura");
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, EstadoTareaEnum.DONE))
+                .extracting(TareaData::getTitulo).containsExactly("Fregar los platos");
+    }
+
+    @Test
     public void restauraTareaRecuperaUnaTareaDeEquipoConSuResponsable() {
 
         Long usuarioId = addUsuarioBD("user@ua");

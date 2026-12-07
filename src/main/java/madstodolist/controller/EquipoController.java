@@ -181,6 +181,7 @@ public class EquipoController {
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
@@ -220,12 +221,13 @@ public class EquipoController {
         if (esMiembro) {
             // Filtradas por categoría, si se ha elegido una, solo las destacadas si se pide
             // y sin las completadas salvo que se pida verlas
-            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas);
+            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas, estado);
             model.addAttribute("tareas", tareas);
             model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
             model.addAttribute("categoriaSeleccionada", idCategoria);
             model.addAttribute("soloDestacadas", soloDestacadas);
             model.addAttribute("verCompletadas", verCompletadas);
+            model.addAttribute("estadoSeleccionado", estado);
             model.addAttribute("estados", EstadoTareaEnum.values());
             // Si hay tareas del equipo borradas, se pueden recuperar con Deshacer o Ctrl+Z
             model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
@@ -500,6 +502,7 @@ public class EquipoController {
                                       @RequestParam(value="categoria", required=false) Long idCategoria,
                                       @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                       @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                      @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                       RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -507,7 +510,7 @@ public class EquipoController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         flash.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -518,6 +521,7 @@ public class EquipoController {
                                              @RequestParam(value="categoria", required=false) Long idCategoria,
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                              @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                             @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -533,13 +537,15 @@ public class EquipoController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
-    // Añade a la redirección los filtros activos del detalle, para volver a él tal como estaba
+    // Añade a la redirección los filtros activos del detalle, para volver a él tal como estaba.
+    // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
+    // estado nuevo de la tarea) y vuelve a la ficha como estado, que es como la lee la ficha.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas) {
+                              boolean verCompletadas, EstadoTareaEnum filtroEstado) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
         }
@@ -548,6 +554,9 @@ public class EquipoController {
         }
         if (verCompletadas) {
             redirect.addAttribute("completadas", true);
+        }
+        if (filtroEstado != null) {
+            redirect.addAttribute("estado", filtroEstado);
         }
     }
 
@@ -578,21 +587,14 @@ public class EquipoController {
                                              @RequestParam(value="categoria", required=false) Long idCategoria,
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                              @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                             @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        if (idCategoria != null) {
-            redirect.addAttribute("categoria", idCategoria);
-        }
-        if (soloDestacadas) {
-            redirect.addAttribute("destacadas", true);
-        }
-        if (verCompletadas) {
-            redirect.addAttribute("completadas", true);
-        }
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -605,13 +607,14 @@ public class EquipoController {
                                           @RequestParam(value="categoria", required=false) Long idCategoria,
                                           @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                           @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                           RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
