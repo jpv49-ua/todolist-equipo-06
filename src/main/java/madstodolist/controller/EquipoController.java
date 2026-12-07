@@ -204,6 +204,7 @@ public class EquipoController {
             model.addAttribute("categoriaSeleccionada", idCategoria);
             model.addAttribute("soloDestacadas", soloDestacadas);
             model.addAttribute("verCompletadas", verCompletadas);
+            model.addAttribute("estadoSeleccionado", estado);
             model.addAttribute("estados", EstadoTareaEnum.values());
             // Si hay tareas del equipo borradas, se pueden recuperar con Deshacer o Ctrl+Z
             model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
