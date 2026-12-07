@@ -117,6 +117,14 @@ public class TareaController {
         return "listaTareas";
     }
 
+    // Datos que necesita el formulario de edición de una tarea personal, además de tareaData
+    private void preparaFormEditarTarea(TareaData tarea, Model model) {
+        model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(tarea.getUsuarioId()));
+        model.addAttribute("prioridades", PrioridadTareaEnum.values());
+    }
+
     @GetMapping("/tareas/{id}/editar")
     public String formEditaTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                  Model model, HttpSession session) {
@@ -128,11 +136,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
-        model.addAttribute("usuario", usuario);
-        model.addAttribute("tarea", tarea);
-        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(tarea.getUsuarioId()));
-        model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        preparaFormEditarTarea(tarea, model);
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setCategoriaId(tarea.getCategoriaId());
         tareaData.setPrioridad(tarea.getPrioridad());
@@ -159,10 +163,7 @@ public class TareaController {
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("usuario", usuarioService.findById(idUsuario));
-            model.addAttribute("tarea", tarea);
-            model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
-            model.addAttribute("prioridades", PrioridadTareaEnum.values());
+            preparaFormEditarTarea(tarea, model);
             return "formEditarTarea";
         }
 
