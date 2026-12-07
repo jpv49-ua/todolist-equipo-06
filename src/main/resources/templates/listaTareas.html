@@ -29,6 +29,7 @@
     <!-- Filtros: categoría, solo destacadas y mostrar completadas. Se combinan entre sí:
          al cambiar cualquiera se envía el formulario con los tres. -->
     <form class="chips" method="get" aria-label="Filtrar tareas" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+        <th:block th:replace="fragments :: cajaBuscar"></th:block>
         <div class="filtro-categoria">
             <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
                   th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
@@ -54,8 +55,15 @@
         <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
     </form>
 
+    <!-- Buscando sin resultados: el mensaje de la búsqueda tiene prioridad sobre los demás. El enlace
+         vuelve al listado con el resto de filtros activos. -->
+    <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas) and !#strings.isEmpty(buscar)}">
+        <span th:text="'No hay tareas que coincidan con «' + ${buscar} + '».'"></span>
+        <a th:href="@{${urlQuitarBusqueda}}">Quitar búsqueda</a>
+    </p>
+
     <!-- Con un filtro de estado, el mensaje dice el estado; si no, depende de si se ven las completadas -->
-    <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas)}"
+    <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas) and #strings.isEmpty(buscar)}"
        th:text="${estadoSeleccionado != null} ? 'No hay tareas en estado «' + ${estadoSeleccionado.descripcion} + '».'
                 : (${verCompletadas} ? 'No hay tareas que mostrar.' : 'No hay tareas pendientes.')">No hay tareas que mostrar.</p>
 

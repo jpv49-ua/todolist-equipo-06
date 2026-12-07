@@ -65,10 +65,11 @@
                     </div>
                 </div>
 
-            <!-- Filtros: categoría, solo destacadas y mostrar completadas (igual que en el listado de
+            <!-- Filtros: búsqueda, categoría, solo destacadas y mostrar completadas (igual que en el listado de
                  tareas personales). Se combinan entre sí: al cambiar cualquiera se envía el formulario. -->
             <form class="chips" method="get" aria-label="Filtrar tareas del equipo" th:if="${esMiembro}"
                   th:action="@{/equipos/{id}(id=${equipo.id})}">
+                <th:block th:replace="fragments :: cajaBuscar"></th:block>
                 <div class="filtro-categoria">
                     <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
                           th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
@@ -93,6 +94,12 @@
                 <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
                 <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id})}">Categorías del equipo</a>
             </form>
+
+            <!-- Buscando sin resultados: el enlace vuelve al equipo con el resto de filtros activos -->
+            <p class="text-body-secondary" th:if="${esMiembro and #lists.isEmpty(tareas) and !#strings.isEmpty(buscar)}">
+                <span th:text="'No hay tareas que coincidan con «' + ${buscar} + '».'"></span>
+                <a th:href="@{${urlQuitarBusqueda}}">Quitar búsqueda</a>
+            </p>
 
             <p th:if="${#lists.isEmpty(miembros)}">Este equipo todavía no tiene miembros.</p>
 

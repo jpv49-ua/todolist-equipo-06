@@ -319,6 +319,14 @@
 </th:block>
 
 <!-- Campos ocultos con los filtros activos del listado, para que los formularios vuelvan a él igual -->
+<!-- Caja de búsqueda del formulario de filtros: busca en el título y la descripción de las tareas.
+     Se lanza con Enter (es el único campo de texto del formulario) y se envía junto al resto de filtros. -->
+<th:block th:fragment="cajaBuscar">
+    <input class="form-control chip-buscar" type="search" name="buscar" th:value="${buscar}"
+           aria-label="Buscar tareas" placeholder="Buscar tareas…"
+           th:classappend="${!#strings.isEmpty(buscar)} ? 'activo'"/>
+</th:block>
+
 <th:block th:fragment="filtrosListado">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
     <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
@@ -326,6 +334,7 @@
     <!-- El estado del filtro va como filtroEstado: estado es el estado nuevo de la tarea en su formulario -->
     <input type="hidden" name="filtroEstado" th:if="${estadoSeleccionado != null}" th:value="${estadoSeleccionado}"/>
     <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
+    <input type="hidden" name="buscar" th:if="${!#strings.isEmpty(buscar)}" th:value="${buscar}"/>
 </th:block>
 
 <!-- Botones «Entrar con GitHub / Google» del login y del registro (ver OAuthController).

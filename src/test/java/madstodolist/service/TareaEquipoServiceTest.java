@@ -370,4 +370,27 @@ public class TareaEquipoServiceTest {
         assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
     }
+
+    @Test
+    public void allTareasEquipoBuscaEnTituloYComentarioSinDistinguirMayusculasNiTildes() {
+        // GIVEN
+        // Un equipo con "Cortar la cebolla" (asignada), "Sacar la basura" (sin asignar,
+        // con el comentario "Antes del CAMIÓN") y "Fregar los platos" (sin comentario),
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Cortar la cebolla");
+        Long basura = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.guardaDescripcion(basura, "Antes del CAMIÓN");
+        tareaService.nuevaTareaEquipo(equipoId, null, "Fregar los platos");
+
+        // WHEN, THEN
+        // se encuentra en el título y en el comentario, sin distinguir mayúsculas ni tildes,
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, null, "CEBOLLA"))
+                .extracting(TareaData::getTitulo).containsExactly("Cortar la cebolla");
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, null, "camion"))
+                .extracting(TareaData::getTitulo).containsExactly("Sacar la basura");
+        // y un texto vacío no filtra.
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, null, " ")).hasSize(3);
+    }
 }

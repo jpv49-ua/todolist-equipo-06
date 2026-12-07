@@ -696,4 +696,125 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(tareaBD.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    //
+    // Buscador de tareas
+    //
+
+    @Test
+    public void allTareasUsuarioBuscaEnElTitulo() {
+        // GIVEN
+        // Un usuario con las tareas "Lavar coche" y "Renovar DNI",
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN
+        // se buscan las tareas con el texto "coche",
+        List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId, null, false, false, null, "coche");
+
+        // THEN
+        // solo sale la tarea cuyo título lo contiene.
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void allTareasUsuarioBuscaEnElComentario() {
+        // GIVEN
+        // Un usuario con las tareas "Lavar coche" y "Renovar DNI", y esta
+        // última con el comentario "Llevar la foto",
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        Long dni = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Renovar DNI")).findFirst().get().getId();
+        tareaService.guardaDescripcion(dni, "Llevar la foto");
+
+        // WHEN
+        // se buscan las tareas con el texto "foto",
+        List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId, null, false, false, null, "foto");
+
+        // THEN
+        // sale la tarea cuyo comentario lo contiene.
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+    }
+
+    @Test
+    public void allTareasUsuarioBuscaSinDistinguirMayusculasNiTildes() {
+        // GIVEN
+        // Un usuario con las tareas "Lavar coche", "Renovar DNI" y "Revisar el Camión",
+        // y "Lavar coche" con el comentario "Con agua y JABÓN",
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Revisar el Camión");
+        tareaService.guardaDescripcion(ids.get("tareaId"), "Con agua y JABÓN");
+
+        // WHEN, THEN
+        // el texto se encuentra aunque cambien las mayúsculas o las tildes,
+        // tanto en el título como en el comentario.
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "camion"))
+                .extracting(TareaData::getTitulo).containsExactly("Revisar el Camión");
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "CAMIÓN"))
+                .extracting(TareaData::getTitulo).containsExactly("Revisar el Camión");
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "jabon"))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "dni"))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+    }
+
+    @Test
+    public void allTareasUsuarioConBusquedaVaciaONulaNoFiltra() {
+        // GIVEN
+        // Un usuario con las tareas "Lavar coche" y "Renovar DNI",
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN, THEN
+        // si el texto es null, está vacío o solo tiene espacios, salen todas,
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, null)).hasSize(2);
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "")).hasSize(2);
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "   ")).hasSize(2);
+        // y los espacios del principio y del final no cuentan.
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "  coche "))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void allTareasUsuarioBuscaSinRomperseConComentariosNulos() {
+        // GIVEN
+        // Un usuario con dos tareas sin comentario,
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+
+        // WHEN
+        // se busca un texto que no está en ningún título,
+        List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId, null, false, false, null, "foto");
+
+        // THEN
+        // no salta ninguna excepción y no sale ninguna tarea.
+        assertThat(tareas).isEmpty();
+    }
+
+    @Test
+    public void allTareasUsuarioCombinaLaBusquedaConCategoriaYEstado() {
+        // GIVEN
+        // Tres tareas con "pagar" en el título: "Pagar la luz" (Casa, en progreso),
+        // "Pagar el agua" (Casa, por hacer) y "Pagar el gimnasio" (sin categoría, en progreso),
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        Long luz = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
+        tareaService.asignaCategorias(luz, List.of(casa));
+        tareaService.cambiaEstadoTarea(luz, EstadoTareaEnum.IN_PROGRESS);
+        Long agua = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el agua").getId();
+        tareaService.asignaCategorias(agua, List.of(casa));
+        Long gimnasio = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el gimnasio").getId();
+        tareaService.cambiaEstadoTarea(gimnasio, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN, THEN
+        // búsqueda sola: las tres,
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, null, "pagar")).hasSize(3);
+        // búsqueda + categoría: las dos de Casa,
+        assertThat(tareaService.allTareasUsuario(usuarioId, casa, false, false, null, "pagar"))
+                .extracting(TareaData::getTitulo).containsExactlyInAnyOrder("Pagar la luz", "Pagar el agua");
+        // búsqueda + estado: las dos en progreso,
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, EstadoTareaEnum.IN_PROGRESS, "pagar"))
+                .extracting(TareaData::getTitulo).containsExactlyInAnyOrder("Pagar la luz", "Pagar el gimnasio");
+        // y las tres cosas a la vez: solo la luz.
+        assertThat(tareaService.allTareasUsuario(usuarioId, casa, false, false, EstadoTareaEnum.IN_PROGRESS, "pagar"))
+                .extracting(TareaData::getTitulo).containsExactly("Pagar la luz");
+    }
 }

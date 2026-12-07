@@ -1020,4 +1020,202 @@ public class TareaWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("01/12/2026 → 15/12/2026")));
     }
+
+    //
+    // Buscador de tareas
+    //
+
+    @Test
+    public void listaTareasFiltraPorElTextoBuscadoYLoMuestraEnLaCaja() throws Exception {
+        // GIVEN
+        // Un usuario con las tareas "Lavar coche" y "Renovar DNI"
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se pide el listado buscando "COCHE",
+        // THEN
+        // solo sale "Lavar coche" y la caja de búsqueda tiene el texto buscado.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("buscar", "COCHE"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("Renovar DNI")),
+                        containsString("type=\"search\""),
+                        containsString("aria-label=\"Buscar tareas\""),
+                        containsString("name=\"buscar\" value=\"COCHE\""))));
+    }
+
+    @Test
+    public void listaTareasSinBusquedaMuestraLaCajaVacia() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se pide el listado sin buscar nada,
+        // THEN
+        // salen las dos tareas y la caja de búsqueda está, vacía.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        containsString("Renovar DNI"),
+                        containsString("placeholder=\"Buscar tareas…\""),
+                        not(containsString("No hay tareas que coincidan")))));
+    }
+
+    // Devuelve el formulario del HTML cuyo action es la url indicada (desde <form hasta </form>)
+    private String formularioConAction(String html, String url) {
+        int i = html.indexOf("action=\"" + url + "\"");
+        assertThat(i).as("formulario con action " + url).isGreaterThanOrEqualTo(0);
+        int inicio = html.lastIndexOf("<form", i);
+        return html.substring(inicio, html.indexOf("</form>", i));
+    }
+
+    @Test
+    public void listaTareasConBusquedaLaEnviaEnLosFormulariosDeCadaTareaYEnDeshacer() throws Exception {
+        // GIVEN
+        // Un usuario con "Lavar coche" y "Renovar DNI" que ha borrado otra tarea
+        // (así el listado tiene el formulario de Deshacer)
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        Long borrada = tareaService.nuevaTareaUsuario(usuarioId, "Tarea borrada").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        MockHttpSession sesion = new MockHttpSession();
+        this.mockMvc.perform(post("/tareas/" + borrada + "/borrar").session(sesion));
+
+        // WHEN
+        // se pide el listado buscando "coche",
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas").session(sesion)
+                        .param("buscar", "coche"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN
+        // los formularios de la tarea (estado, estrella y borrar) y el de Deshacer
+        // llevan la búsqueda como campo oculto.
+        String oculto = "type=\"hidden\" name=\"buscar\" value=\"coche\"";
+        assertThat(formularioConAction(html, "/tareas/" + tareaId + "/estado")).contains(oculto);
+        assertThat(formularioConAction(html, "/tareas/" + tareaId + "/destacada")).contains(oculto);
+        assertThat(formularioConAction(html, "/tareas/" + tareaId + "/borrar")).contains(oculto);
+        assertThat(formularioConAction(html, "/usuarios/" + usuarioId + "/tareas/deshacer-borrado")).contains(oculto);
+    }
+
+    @Test
+    public void listaTareasSinBusquedaNoEnviaElCampoOculto() throws Exception {
+        // GIVEN
+        // Un usuario con dos tareas
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // sin búsqueda, los formularios de las tareas no llevan el campo oculto buscar.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("type=\"hidden\" name=\"buscar\""))));
+    }
+
+    @Test
+    public void cambiarEstadoTareaConservaLaBusqueda() throws Exception {
+        // GIVEN
+        // El listado buscando "coche", con "Lavar coche"
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se pasa la tarea a En progreso desde ese listado,
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "IN_PROGRESS")
+                        .param("buscar", "coche"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // vuelve al listado con la misma búsqueda.
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?buscar=coche"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
+    }
+
+    @Test
+    public void destacarTareaConservaLaBusquedaYElFiltroDeEstado() throws Exception {
+        // GIVEN
+        // El listado filtrado por Por hacer y buscando "coche", con "Lavar coche"
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se destaca la tarea desde ese listado,
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true")
+                        .param("filtroEstado", "TODO")
+                        .param("buscar", "coche"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // vuelve al listado con el mismo estado y la misma búsqueda.
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=TODO&buscar=coche"));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+    }
+
+    @Test
+    public void borrarYDeshacerConservanLaBusqueda() throws Exception {
+        // GIVEN
+        // El listado buscando "coche", con "Lavar coche"
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        MockHttpSession sesion = new MockHttpSession();
+
+        // WHEN
+        // se borra la tarea desde ese listado,
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/borrar").session(sesion)
+                        .param("buscar", "coche"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // vuelve al listado con la misma búsqueda,
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?buscar=coche"));
+
+        // WHEN
+        // y al deshacer el borrado desde ese listado,
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/deshacer-borrado").session(sesion)
+                        .param("buscar", "coche"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // también vuelve con la misma búsqueda y la tarea recuperada.
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?buscar=coche"))
+                .andExpect(flash().attribute("mensaje", "Tarea «Lavar coche» recuperada"));
+    }
+
+    @Test
+    public void listaTareasBuscandoSinResultadosMuestraElMensajeYQuitarBusqueda() throws Exception {
+        // GIVEN
+        // Un usuario con las tareas "Lavar coche" y "Renovar DNI", destacada la primera
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaDestacada(ids.get("tareaId"), true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se busca un texto que no tiene ninguna tarea, filtrando también por
+        // Por hacer y solo destacadas,
+        // THEN
+        // sale el mensaje de la búsqueda (y no el del estado) con el enlace Quitar
+        // búsqueda, que vuelve al listado con el resto de filtros activos.
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "TODO")
+                        .param("destacadas", "true")
+                        .param("buscar", "piscina"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("No hay tareas que coincidan con «piscina»."),
+                        not(containsString("No hay tareas en estado")),
+                        containsString("href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true&amp;estado=TODO\""),
+                        containsString(">Quitar búsqueda</a>"))));
+    }
 }

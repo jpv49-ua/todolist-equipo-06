@@ -17,6 +17,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import javax.servlet.http.HttpSession;
 import java.util.List;
@@ -98,6 +99,7 @@ public class TareaController {
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
                                 @RequestParam(value="orden", required=false) String orden,
+                                @RequestParam(value="buscar", required=false) String buscar,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
@@ -105,7 +107,7 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         String ordenSeleccionado = OrdenTareas.elige(orden, session);
         List<TareaData> tareas = OrdenTareas.aplica(
-                tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado),
+                tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado, buscar),
                 ordenSeleccionado);
         model.addAttribute("ordenSeleccionado", ordenSeleccionado);
         model.addAttribute("usuario", usuario);
@@ -115,6 +117,9 @@ public class TareaController {
         model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("verCompletadas", verCompletadas);
         model.addAttribute("estadoSeleccionado", estado);
+        model.addAttribute("buscar", buscar);
+        model.addAttribute("urlQuitarBusqueda", urlListado("/usuarios/" + idUsuario + "/tareas",
+                idCategoria, soloDestacadas, verCompletadas, estado));
         // Si hay tareas personales borradas, se pueden recuperar con Deshacer o Ctrl+Z
         model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
@@ -259,6 +264,7 @@ public class TareaController {
                                           @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                           @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                           @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                          @RequestParam(value="buscar", required=false) String buscar,
                                           RedirectAttributes redirect, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -269,7 +275,7 @@ public class TareaController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         redirect.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -280,6 +286,7 @@ public class TareaController {
                                        @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                        @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                        @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                       @RequestParam(value="buscar", required=false) String buscar,
                                        RedirectAttributes redirect, HttpSession session) {
         comprobarUsuarioLogeado(idUsuario);
 
@@ -294,7 +301,7 @@ public class TareaController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
@@ -305,6 +312,7 @@ public class TareaController {
                                     @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                     @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                     @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                    @RequestParam(value="buscar", required=false) String buscar,
                                     RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -315,7 +323,7 @@ public class TareaController {
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
         flash.addFlashAttribute("mensaje", "Estado de la tarea modificado correctamente");
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -328,6 +336,7 @@ public class TareaController {
                                        @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                        @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                        @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                       @RequestParam(value="buscar", required=false) String buscar,
                                        RedirectAttributes redirect, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -337,15 +346,34 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    // URL del listado con los filtros activos indicados (sin la búsqueda): la del enlace Quitar búsqueda
+    private String urlListado(String ruta, Long idCategoria, boolean soloDestacadas, boolean verCompletadas,
+                              EstadoTareaEnum estado) {
+        UriComponentsBuilder url = UriComponentsBuilder.fromPath(ruta);
+        if (idCategoria != null) {
+            url.queryParam("categoria", idCategoria);
+        }
+        if (soloDestacadas) {
+            url.queryParam("destacadas", true);
+        }
+        if (verCompletadas) {
+            url.queryParam("completadas", true);
+        }
+        if (estado != null) {
+            url.queryParam("estado", estado);
+        }
+        return url.toUriString();
     }
 
     // Añade a la redirección los filtros activos del listado, para volver a él tal como estaba.
     // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
     // estado nuevo de la tarea) y vuelve al listado como estado, que es como lo lee el listado.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas, EstadoTareaEnum filtroEstado) {
+                              boolean verCompletadas, EstadoTareaEnum filtroEstado, String buscar) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
         }
@@ -357,6 +385,9 @@ public class TareaController {
         }
         if (filtroEstado != null) {
             redirect.addAttribute("estado", filtroEstado);
+        }
+        if (buscar != null && !buscar.trim().isEmpty()) {
+            redirect.addAttribute("buscar", buscar);
         }
     }
 }
