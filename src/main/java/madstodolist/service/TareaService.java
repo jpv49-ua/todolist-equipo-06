@@ -346,6 +346,16 @@ public class TareaService {
     // Si estado es null no se filtra por estado. Si se pide un estado, se muestran
     // sus tareas aunque estén hechas y no se haya pedido ver las completadas.
     @Transactional(readOnly = true)
+    public List<TareaData> allTareasEquipo(Long idEquipo, Long idCategoria, boolean soloDestacadas,
+                                           boolean verCompletadas, EstadoTareaEnum estado) {
+        return filtraEstado(allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas || estado != null),
+                estado);
+    }
+
+    // Como la anterior, y además solo las tareas del estado indicado.
+    // Si estado es null no se filtra por estado. Si se pide un estado, se muestran
+    // sus tareas aunque estén hechas y no se haya pedido ver las completadas.
+    @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario, Long idCategoria, boolean soloDestacadas,
                                             boolean verCompletadas, EstadoTareaEnum estado) {
         return filtraEstado(allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas || estado != null),
