@@ -1,3 +1,5 @@
+DELETE FROM rol_usuario;
+DELETE FROM roles_equipo;
 DELETE FROM equipo_usuario;
 DELETE FROM tareas;
 DELETE FROM categorias;
