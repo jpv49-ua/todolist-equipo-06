@@ -55,6 +55,9 @@ public class GitHubEquipoWebTest {
     SincronizacionGitHub sincronizacion;
 
     @Autowired
+    madstodolist.service.HitoService hitoService;
+
+    @Autowired
     JdbcTemplate jdbc;
 
     @MockBean
@@ -232,5 +235,45 @@ public class GitHubEquipoWebTest {
         this.mockMvc.perform(get("/equipos/" + equipo + "/github")).andExpect(status().isUnauthorized());
         this.mockMvc.perform(post("/equipos/" + equipo + "/github/conectar").param("repo", REPO))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void borrarUnaCategoriaOUnHitoDelEquipoBorraSuLabelOSuMilestone() throws Exception {
+        when(api.labels(anyString(), eq(REPO))).thenReturn(List.of(new LabelGitHub("11", "backend", "0062cc")));
+        when(api.milestones(anyString(), eq(REPO))).thenReturn(List.of(new MilestoneGitHub(1, "v1")
+                .actualizado(LocalDateTime.now().minusHours(1))));
+        conectaConUnaIssue();
+        Long categoria = jdbc.queryForObject("SELECT id FROM categorias WHERE nombre = 'backend'", Long.class);
+        Long hito = jdbc.queryForObject("SELECT id FROM hitos WHERE nombre = 'v1'", Long.class);
+
+        this.mockMvc.perform(get("/equipos/" + equipo + "/hitos"))
+                .andExpect(content().string(containsString("href=\"https://github.com/" + REPO + "/milestone/1\"")));
+
+        this.mockMvc.perform(post("/categorias/" + categoria + "/borrar")).andExpect(status().is3xxRedirection());
+        this.mockMvc.perform(post("/equipos/" + equipo + "/hitos/" + hito + "/borrar")).andExpect(status().is3xxRedirection());
+
+        verify(api).borraLabel("tok-ana-gh", REPO, "backend");
+        verify(api).borraMilestone("tok-ana-gh", REPO, 1);
+    }
+
+    @Test
+    public void losHitosDeLaAppSePuedenSubirYSinGitHubVinculadoNoSeCambianLosDeGitHub() throws Exception {
+        Long deAntes = hitoService.nuevoHito(equipo, "De antes", null, null).getId();
+        when(api.milestones(anyString(), eq(REPO))).thenReturn(List.of(new MilestoneGitHub(1, "v1")
+                .actualizado(LocalDateTime.now().minusHours(1))));
+        conectaConUnaIssue();
+        Long v1 = jdbc.queryForObject("SELECT id FROM hitos WHERE nombre = 'v1'", Long.class);
+
+        this.mockMvc.perform(get("/equipos/" + equipo + "/hitos"))
+                .andExpect(content().string(containsString("action=\"/equipos/" + equipo + "/github/subir-hito/" + deAntes + "\"")));
+        when(api.creaMilestone(anyString(), eq(REPO), any())).thenReturn(new MilestoneGitHub(2, "De antes")
+                .actualizado(LocalDateTime.now()));
+        this.mockMvc.perform(post("/equipos/" + equipo + "/github/subir-hito/" + deAntes))
+                .andExpect(flash().attribute("mensaje", containsString("#2")));
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(eva);
+        this.mockMvc.perform(post("/equipos/" + equipo + "/hitos/" + v1 + "/cerrado").param("cerrado", "true"))
+                .andExpect(flash().attribute("error", containsString("Vincula tu cuenta de GitHub")));
+        assertThat(hitoService.findById(v1).isCerrado()).isFalse();
     }
 }
