@@ -162,6 +162,8 @@ public class InitDbService {
                             Categoria categoria, boolean destacada, String descripcion,
                             int diasInicio, int diasFin) {
         Tarea tarea = usuario != null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
+        // Cada tarea la creó su usuario (las de equipo sin asignar quedan sin creador)
+        tarea.setCreadaPor(usuario);
         tarea.setEquipo(equipo);
         tarea.setEstado(estado);
         tarea.setCategoria(categoria);

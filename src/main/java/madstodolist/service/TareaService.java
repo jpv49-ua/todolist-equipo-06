@@ -49,14 +49,22 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
         Tarea tarea = new Tarea(usuario, tituloTarea);
+        tarea.setCreadaPor(usuario);
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
 
-    // Crea una tarea asociada a un equipo. El responsable es opcional:
+    // Crea una tarea asociada a un equipo, sin saber quién la crea. El responsable es opcional:
     // si es null, la tarea queda sin asignar.
     @Transactional
     public TareaData nuevaTareaEquipo(Long idEquipo, Long idResponsable, String tituloTarea) {
+        return nuevaTareaEquipo(idEquipo, idResponsable, tituloTarea, null);
+    }
+
+    // Como la anterior, y además guarda quién la crea (idCreador, opcional), que puede
+    // no ser su responsable
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Long idResponsable, String tituloTarea, Long idCreador) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al equipo " + idEquipo);
         if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
             throw new TareaServiceException("El título de la tarea no puede estar vacío");
@@ -75,6 +83,9 @@ public class TareaService {
                 throw new TareaServiceException("Usuario " + idResponsable + " no pertenece al equipo " + idEquipo);
             }
             tarea.setUsuario(responsable);
+        }
+        if (idCreador != null) {
+            usuarioRepository.findById(idCreador).ifPresent(tarea::setCreadaPor);
         }
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -181,7 +192,7 @@ public class TareaService {
     }
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
-    // La tarea recuperada tiene un id nuevo, y conserva título, descripción, estado, destacada, prioridad y fechas.
+    // La tarea recuperada tiene un id nuevo, y conserva título, descripción, estado, destacada, prioridad, fechas, creador y fecha de creación.
     // Si su categoría ya no existe, vuelve sin categoría; si era de un equipo y el responsable
     // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
@@ -218,6 +229,11 @@ public class TareaService {
         }
         tarea.setFechaInicio(copia.getFechaInicio());
         tarea.setFechaFin(copia.getFechaFin());
+        tarea.setCreadaEn(copia.getCreadaEn());
+        tarea.setGithubAutor(copia.getGithubAutor());
+        if (copia.getCreadaPorId() != null) {
+            usuarioRepository.findById(copia.getCreadaPorId()).ifPresent(tarea::setCreadaPor);
+        }
         if (copia.getCategoriaId() != null) {
             categoriaRepository.findById(copia.getCategoriaId()).ifPresent(tarea::setCategoria);
         }

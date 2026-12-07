@@ -8,6 +8,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 // Data Transfer Object para la clase Tarea
@@ -26,7 +27,14 @@ public class TareaData implements Serializable {
     private EstadoTareaEnum estado;
     private Long categoriaId;        // ID de la categoría (null si no tiene)
     private String categoriaNombre;  // Nombre de la categoría, para mostrarlo en las vistas
-    private ColorCategoriaEnum categoriaColor;  // Color de la categoría, para mostrarlo en las vistas
+    private ColorCategoriaEnum categoriaColor;
+    // Quién creó la tarea y cuándo, y cuándo se cambió por última vez
+    private Long creadaPorId;
+    private String creadaPorNombre;
+    private String creadaPorEmail;
+    private String githubAutor;
+    private LocalDateTime creadaEn;
+    private LocalDateTime actualizadaEn;  // Color de la categoría, para mostrarlo en las vistas
     private boolean destacada;       // Marcada con la estrella
     private PrioridadTareaEnum prioridad;
     // Fechas opcionales. Los formularios las envían en ISO (aaaa-mm-dd), el formato de <input type="date">
@@ -164,6 +172,30 @@ public class TareaData implements Serializable {
     public void setFechaFin(LocalDate fechaFin) {
         this.fechaFin = fechaFin;
     }
+
+    public Long getCreadaPorId() { return creadaPorId; }
+
+    public void setCreadaPorId(Long creadaPorId) { this.creadaPorId = creadaPorId; }
+
+    public String getCreadaPorNombre() { return creadaPorNombre; }
+
+    public void setCreadaPorNombre(String creadaPorNombre) { this.creadaPorNombre = creadaPorNombre; }
+
+    public String getCreadaPorEmail() { return creadaPorEmail; }
+
+    public void setCreadaPorEmail(String creadaPorEmail) { this.creadaPorEmail = creadaPorEmail; }
+
+    public String getGithubAutor() { return githubAutor; }
+
+    public void setGithubAutor(String githubAutor) { this.githubAutor = githubAutor; }
+
+    public LocalDateTime getCreadaEn() { return creadaEn; }
+
+    public void setCreadaEn(LocalDateTime creadaEn) { this.creadaEn = creadaEn; }
+
+    public LocalDateTime getActualizadaEn() { return actualizadaEn; }
+
+    public void setActualizadaEn(LocalDateTime actualizadaEn) { this.actualizadaEn = actualizadaEn; }
 
     // Sobreescribimos equals y hashCode para que dos tareas sean iguales
     // si tienen el mismo ID (ignoramos el resto de atributos)

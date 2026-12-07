@@ -173,6 +173,27 @@
     </select>
 </th:block>
 
+<!-- Quién creó la tarea y cuándo, y cuándo se cambió por última vez, como en GitHub:
+     «Creada por Ana García hace 3 días · editada hace 5 min» -->
+<span th:fragment="autoriaTarea (tarea)" class="autoria-tarea small text-body-secondary">
+    <th:block th:text="'Creada'
+        + (${tarea.creadaPorId != null}
+            ? ' por ' + (${tarea.creadaPorNombre != null} ? ${tarea.creadaPorNombre} : ${tarea.creadaPorEmail})
+            : (${tarea.githubAutor != null} ? ' por @' + ${tarea.githubAutor} : ''))
+        + ' ' + ${@tiempo.hace(tarea.creadaEn)}"></th:block><th:block
+        th:if="${tarea.actualizadaEn != null}" th:text="' · editada ' + ${@tiempo.hace(tarea.actualizadaEn)}"></th:block>
+</span>
+
+<!-- Orden de las tareas en los listados (OrdenTareas.java). Se recuerda en la sesión. -->
+<th:block th:fragment="desplegableOrden">
+    <label class="visually-hidden" for="ordenTareas">Orden</label>
+    <select class="form-select chip-select flex-shrink-0" id="ordenTareas" name="orden" onchange="this.form.submit()"
+            th:classappend="${ordenSeleccionado == 'recientes'} ? 'activo'">
+        <option value="">Orden habitual</option>
+        <option value="recientes" th:selected="${ordenSeleccionado == 'recientes'}">Más recientes</option>
+    </select>
+</th:block>
+
 <!-- Campos ocultos con los filtros activos del listado, para que los formularios vuelvan a él igual -->
 <th:block th:fragment="filtrosListado">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>

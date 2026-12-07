@@ -21,6 +21,9 @@
 --  11. El comentario de la tarea pasa a ser su descripción, en Markdown y sin límite
 --      de longitud (como el cuerpo de una issue de GitHub). Se renombra la columna,
 --      así que las tareas conservan el texto que tenían
+--  12. Quién creó cada tarea (opcional), su usuario de GitHub si viene de una issue cuyo
+--      autor no tiene cuenta en la app, y cuándo se creó y se cambió por última vez.
+--      Las tareas existentes quedan sin creador y con la fecha de la migración
 --
 
 -- 1. Categorías de tareas
@@ -99,3 +102,10 @@ ALTER TABLE public.tareas ADD COLUMN fecha_fin date;
 -- 11. Descripción de la tarea: es el antiguo comentario, renombrado y sin límite de longitud
 ALTER TABLE public.tareas RENAME COLUMN comentario TO descripcion;
 ALTER TABLE public.tareas ALTER COLUMN descripcion TYPE text;
+
+-- 12. Autoría y fechas de creación y de última modificación de la tarea
+ALTER TABLE public.tareas ADD COLUMN creada_por_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_creada_por FOREIGN KEY (creada_por_id) REFERENCES public.usuarios(id);
+ALTER TABLE public.tareas ADD COLUMN github_autor character varying(39);
+ALTER TABLE public.tareas ADD COLUMN creada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;
+ALTER TABLE public.tareas ADD COLUMN actualizada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;

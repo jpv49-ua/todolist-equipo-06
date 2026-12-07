@@ -27,6 +27,7 @@ import madstodolist.controller.exception.UsuarioNoLiderEquipoException;
 import madstodolist.dto.RolEquipoData;
 
 import java.util.Map;
+import javax.servlet.http.HttpSession;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -183,7 +184,8 @@ public class EquipoController {
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
-                                Model model) {
+                                @RequestParam(value="orden", required=false) String orden,
+                                Model model, HttpSession session) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         EquipoData equipo;
@@ -222,8 +224,12 @@ public class EquipoController {
         if (esMiembro) {
             // Filtradas por categoría, si se ha elegido una, solo las destacadas si se pide
             // y sin las completadas salvo que se pida verlas
-            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas, estado);
+            String ordenSeleccionado = OrdenTareas.elige(orden, session);
+            List<TareaData> tareas = OrdenTareas.aplica(
+                    tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas, estado),
+                    ordenSeleccionado);
             model.addAttribute("tareas", tareas);
+            model.addAttribute("ordenSeleccionado", ordenSeleccionado);
             model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
             model.addAttribute("categoriaSeleccionada", idCategoria);
             model.addAttribute("soloDestacadas", soloDestacadas);
@@ -455,7 +461,8 @@ public class EquipoController {
         try {
             // Las fechas se comprueban antes de crear la tarea, para no crearla a medias
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
-            TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo());
+            TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getUsuarioId(), tareaData.getTitulo(),
+                    usuario.getId());
             if (tareaData.getCategoriaId() != null) {
                 tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
             }

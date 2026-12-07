@@ -21,6 +21,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Cambio de contraseña (`/cuenta/contrasena`): desde su página de cuenta, cada usuario puede cambiar su contraseña indicando la actual y escribiendo dos veces la nueva. Quien entró con GitHub o Google y aún no tiene contraseña ve *Crear contraseña*, que no pide la actual. La actual tiene que ser correcta, la nueva no puede estar vacía ni ser igual a la actual, y las dos nuevas tienen que coincidir. Los campos del formulario nunca vienen rellenos. El resto de datos del usuario no se modifica.
 - Descripción de las tareas (hasta la 1.3.0 era el *comentario*): cada tarea puede tener una descripción en Markdown y sin límite de longitud, como el cuerpo de una issue de GitHub. Se escribe al crear y al editar la tarea, personal o de equipo, y también en la página `/tareas/{id}`, que la muestra convertida a HTML (el HTML que traiga el texto se muestra como texto, no entra en la página). En el listado, la columna *Descripción* muestra solo su primera línea, sin las marcas de Markdown, y los botones para añadirla, editarla y borrarla.
 - Estado *Descartada*: además de *Por hacer*, *En progreso* y *Hecha*, una tarea se puede marcar como *Descartada* cuando ya no se va a hacer (en GitHub, una issue cerrada como *not planned*). No se borra: se oculta como las hechas, sale tachada con la casilla *Mostrar completadas y descartadas* o con el filtro de estado, y no aparece en el reparto del equipo.
+- Autoría de las tareas: cada tarea guarda quién la creó (en una tarea de equipo, quien la crea, aunque sea para otro) y cuándo, y cuándo se cambió por última vez. La página de la tarea lo muestra como GitHub: «Creada por Ana García hace 3 días · editada hace 5 min». El listado de tareas y el detalle del equipo se pueden ordenar por *Más recientes*; el orden elegido se recuerda mientras dura la sesión.
 - Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo. Si el equipo tiene tareas, antes de eliminarlo se muestra un aviso con sus tareas y se puede elegir entre eliminar el equipo junto con sus tareas o cancelar.
 - Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
 - Reparto de tareas del equipo: el detalle del equipo tiene dos pestañas, *Miembros* y *Reparto* (`/equipos/{id}/reparto`). El reparto es un tablero con una columna por miembro (primero el usuario logeado) y otra de *Sin asignar*, que en escritorio queda fija a la izquierda. Las columnas tienen siempre el mismo ancho y, si no caben, el tablero se desliza en horizontal. Una tarea se reasigna de tres formas: arrastrándola a otra columna (cerca del borde derecho el tablero se desplaza solo), soltándola en un avatar de la tira de miembros de arriba (así se llega a cualquiera sin desplazar el tablero) o con el menú *Mover a…* de la tarjeta, que es el que se usa en el móvil y con el teclado. Después aparece un aviso con *Deshacer*. Los avatares llevan dos iniciales (nombre y último apellido, o las dos primeras letras del email) y un color fijo que sale del id del usuario, así que dos miembros con las mismas iniciales se distinguen por el color; al pasar el ratón o arrastrar encima se ve el nombre completo, y en el móvil el nombre de pila va debajo. Se puede filtrar por categoría, por destacadas y mostrar solo los miembros con tareas.
@@ -380,7 +381,7 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, y el cambio de `tareas.comentario` a `tareas.descripcion`, son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
+Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, el cambio de `tareas.comentario` a `tareas.descripcion` y las columnas de autoría (`creada_por_id`, `github_autor`, `creada_en` y `actualizada_en`), son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
 
 ```bash
 # Contenedores locales (o recargarlos con ./arrancar.sh prod --reset --datos)
@@ -395,6 +396,13 @@ ALTER TABLE public.tareas ADD COLUMN fecha_fin date;" \
 # El comentario pasa a ser la descripción: se renombra la columna para no perder los textos
 echo "ALTER TABLE public.tareas RENAME COLUMN comentario TO descripcion;
 ALTER TABLE public.tareas ALTER COLUMN descripcion TYPE text;" \
+  | docker exec -i postgres-prod psql -U mads mads -1
+# Autoría y fechas de creación y de última modificación
+echo "ALTER TABLE public.tareas ADD COLUMN creada_por_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_creada_por FOREIGN KEY (creada_por_id) REFERENCES public.usuarios(id);
+ALTER TABLE public.tareas ADD COLUMN github_autor character varying(39);
+ALTER TABLE public.tareas ADD COLUMN creada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;
+ALTER TABLE public.tareas ADD COLUMN actualizada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;" \
   | docker exec -i postgres-prod psql -U mads mads -1
 ```
 

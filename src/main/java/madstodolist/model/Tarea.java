@@ -4,6 +4,7 @@ import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 @Entity
@@ -58,6 +59,24 @@ public class Tarea implements Serializable {
     // Fechas opcionales de inicio y de fin de la tarea (solo el día, sin hora)
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
+
+    // Quién creó la tarea (opcional: las tareas anteriores a la 1.4.0 no lo saben, y las que
+    // vienen de una issue de GitHub cuyo autor no tiene cuenta en la app solo guardan su
+    // usuario de GitHub en githubAutor)
+    @ManyToOne
+    @JoinColumn(name = "creada_por_id")
+    private Usuario creadaPor;
+
+    @Column(name = "github_autor", length = 39)
+    private String githubAutor;
+
+    // Cuándo se creó y cuándo se cambió por última vez. Se rellenan solas al guardar
+    // (alCrear y alCambiar). El default de las columnas permite añadirlas a una tabla con filas.
+    @Column(name = "creada_en", nullable = false, columnDefinition = "timestamp not null default current_timestamp")
+    private LocalDateTime creadaEn;
+
+    @Column(name = "actualizada_en", nullable = false, columnDefinition = "timestamp not null default current_timestamp")
+    private LocalDateTime actualizadaEn;
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -132,6 +151,35 @@ public class Tarea implements Serializable {
     public LocalDate getFechaFin() { return fechaFin; }
 
     public void setFechaFin(LocalDate fechaFin) { this.fechaFin = fechaFin; }
+
+    public Usuario getCreadaPor() { return creadaPor; }
+
+    public void setCreadaPor(Usuario creadaPor) { this.creadaPor = creadaPor; }
+
+    public String getGithubAutor() { return githubAutor; }
+
+    public void setGithubAutor(String githubAutor) { this.githubAutor = githubAutor; }
+
+    public LocalDateTime getCreadaEn() { return creadaEn; }
+
+    // Solo para conservar la fecha de una tarea recuperada o de una issue importada
+    public void setCreadaEn(LocalDateTime creadaEn) { this.creadaEn = creadaEn; }
+
+    public LocalDateTime getActualizadaEn() { return actualizadaEn; }
+
+    @PrePersist
+    void alCrear() {
+        LocalDateTime ahora = LocalDateTime.now();
+        if (creadaEn == null) {
+            creadaEn = ahora;
+        }
+        actualizadaEn = ahora;
+    }
+
+    @PreUpdate
+    void alCambiar() {
+        actualizadaEn = LocalDateTime.now();
+    }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
 

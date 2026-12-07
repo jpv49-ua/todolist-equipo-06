@@ -76,6 +76,7 @@
                     </select>
                 </div>
                 <th:block th:replace="fragments :: desplegableEstado"></th:block>
+                <th:block th:replace="fragments :: desplegableOrden"></th:block>
                 <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                        onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
                 <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>

@@ -122,6 +122,9 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_
     (42, 'Añadir el modo oscuro',                   5,    2,    'IN_PROGRESS', NULL, false, NULL, CURRENT_DATE - 4, CURRENT_DATE + 10),
     (43, 'Publicar el anuncio en redes sociales',   4,    3,    'DONE',        NULL, false, NULL, CURRENT_DATE - 10, CURRENT_DATE - 7);
 
+-- Cada tarea la creó su usuario (las de equipo sin asignar quedan sin creador)
+UPDATE public.tareas SET creada_por_id = usuario_id;
+
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
 SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios));
 SELECT setval('public.equipos_id_seq',    (SELECT max(id) FROM public.equipos));

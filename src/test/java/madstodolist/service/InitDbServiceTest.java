@@ -51,6 +51,7 @@ public class InitDbServiceTest {
         // las hechas ya acabaron, las que están en progreso siguen abiertas hoy y
         // las pendientes empiezan más adelante
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_inicio IS NULL OR fecha_fin IS NULL")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE creada_por_id IS NULL")).isEqualTo(4);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_fin < fecha_inicio")).isZero();
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'DONE' AND fecha_fin >= CURRENT_DATE")).isZero();
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'IN_PROGRESS' "
