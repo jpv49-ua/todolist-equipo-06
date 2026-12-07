@@ -6,6 +6,10 @@
 --      y tiene un color (por defecto, GRIS)
 --   2. Categoría (opcional) de cada tarea
 --   3. Tareas destacadas (estrella). Las tareas existentes quedan sin destacar
+--   4. Usuario de GitHub (opcional) de cada usuario, para entrar con GitHub.
+--      No puede haber dos usuarios con el mismo. Los usuarios existentes quedan sin él.
+--      La contraseña ya admitía nulos desde la 1.2.0: los usuarios que se crean al
+--      entrar con GitHub o Google no tienen contraseña.
 --
 
 -- 1. Categorías de tareas
@@ -26,3 +30,7 @@ ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (catego
 
 -- 3. Tarea destacada. Las tareas existentes quedan sin destacar
 ALTER TABLE public.tareas ADD COLUMN destacada boolean NOT NULL DEFAULT false;
+
+-- 4. Usuario de GitHub (39 caracteres es el máximo que permite GitHub)
+ALTER TABLE public.usuarios ADD COLUMN github_login character varying(39);
+ALTER TABLE public.usuarios ADD CONSTRAINT usuarios_github_login_key UNIQUE (github_login);

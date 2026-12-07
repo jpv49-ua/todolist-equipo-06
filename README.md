@@ -2,7 +2,7 @@
 
 Aplicación ToDoList de la asignatura [MADS](https://cvnet.cpd.ua.es/Guia-Docente/GuiaDocente/Index?wlengua=es&wcodasi=34037&scaca=2026-27) desarrollada con Spring Boot y plantillas Thymeleaf.
 
-Versión actual: **1.5.0-SNAPSHOT**
+Versión actual: **1.4.0-SNAPSHOT**
 
 ## Funcionalidades
 
@@ -80,7 +80,7 @@ $ ./mvnw spring-boot:run
 
 ```
 $ ./mvnw clean package
-$ java -jar target/todolist-equipo-06-1.5.0-SNAPSHOT.jar
+$ java -jar target/todolist-equipo-06-1.4.0-SNAPSHOT.jar
 ```
 
 ### Con Docker
@@ -119,7 +119,7 @@ $ sql/cargar-bd.sh --reset --datos
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres-prod
 ```
 
-`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql`, `schema-1.3.0-1.4.0.sql` y `schema-1.4.0-1.5.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
+`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql` y `schema-1.3.0-1.4.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
 
 - `--reset` borra antes todo el esquema `public`, así que se pierden los datos. Sin `--reset` solo funciona con una base de datos vacía: si ya tiene tablas, avisa y no hace nada.
 - `--datos` carga al final los [datos de prueba](#datos-de-prueba) (`sql/datos-prueba-1.4.0.sql`).
@@ -137,7 +137,6 @@ $ docker run -d --name postgres-prod --network network-equipo -e POSTGRES_USER=m
 $ docker exec -i postgres-prod psql -U mads mads < sql/backup11112026.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
-$ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
 
 # O, en lugar del backup, esquema + datos de prueba (borra lo que haya)
 $ CONTENEDOR=postgres-prod sql/cargar-bd.sh --reset --datos
@@ -315,7 +314,7 @@ En el login y el registro salen los botones **Entrar con GitHub** y **Entrar con
 2. El proveedor pide permiso al usuario y vuelve a `/login/{github|google}/callback` con un código y el mismo *state*. Si el *state* no coincide, no se inicia sesión.
 3. La app cambia el código por un token, lee con él el usuario de GitHub o la cuenta de Google y el **email verificado**. El token no se guarda.
 4. `UsuarioService.loginExterno` elige el usuario:
-   - con GitHub, el que tiene ese usuario de GitHub (columna `usuarios.github_login`, nueva en el esquema 1.5.0);
+   - con GitHub, el que tiene ese usuario de GitHub (columna `usuarios.github_login`, nueva en el esquema 1.4.0);
    - si no, el que tiene ese email, que queda vinculado a la cuenta de GitHub y conserva su contraseña;
    - si no hay ninguno, crea uno nuevo **sin contraseña** y sin ser administrador.
 5. Un usuario bloqueado no puede entrar. Si no, se inicia la sesión igual que con contraseña (`ManagerUserSession`).
@@ -376,17 +375,16 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-El esquema 1.5.0 añade `usuarios.github_login`. Para aplicarlo a una base de datos que ya tiene datos, sin borrarlos:
+La columna `usuarios.github_login` es el último cambio de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlo no la tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]». Para añadirla sin borrar datos:
 
 ```bash
-# Supabase
-BD_URL='postgresql://...' sql/cargar-bd-remota.sh --migracion schema-1.4.0-1.5.0.sql
-# Contenedores locales (o recargarlos con ./arrancar.sh postgres --reset --datos)
-docker exec -i postgres-develop psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
-docker exec -i postgres-prod psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
+# Contenedores locales (o recargarlos con ./arrancar.sh prod --reset --datos)
+echo "ALTER TABLE public.usuarios ADD COLUMN github_login character varying(39);
+ALTER TABLE public.usuarios ADD CONSTRAINT usuarios_github_login_key UNIQUE (github_login);" \
+  | docker exec -i postgres-prod psql -U mads mads -1
 ```
 
-Hay que aplicarlo **antes** de desplegar la versión 1.5.0: con `ddl-auto=validate`, la app no arranca si falta la columna.
+En Supabase, las mismas dos sentencias en el *SQL Editor*. Con el perfil `postgres` no hace falta: usa `ddl-auto=update` y Hibernate la crea solo.
 
 ## Tests
 
