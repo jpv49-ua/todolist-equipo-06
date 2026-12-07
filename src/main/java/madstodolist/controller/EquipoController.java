@@ -166,6 +166,7 @@ public class EquipoController {
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
@@ -197,7 +198,7 @@ public class EquipoController {
         if (esMiembro) {
             // Filtradas por categoría, si se ha elegido una, solo las destacadas si se pide
             // y sin las completadas salvo que se pida verlas
-            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas);
+            List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas, estado);
             model.addAttribute("tareas", tareas);
             model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
             model.addAttribute("categoriaSeleccionada", idCategoria);
