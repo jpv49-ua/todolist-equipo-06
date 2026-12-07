@@ -566,6 +566,26 @@ public class TareaWebTest {
     }
 
     @Test
+    public void elFormularioDeEstrellaEnviaFiltroDeEstado() throws Exception {
+        // GIVEN un usuario con "Lavar coche" en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pide el listado filtrado por En progreso
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN el formulario de la estrella (no solo los otros de la fila) lleva el filtro
+        String estrella = html.substring(html.indexOf("name=\"destacada\""));
+        estrella = estrella.substring(0, estrella.indexOf("</form>"));
+        assertThat(estrella).contains("name=\"filtroEstado\" value=\"IN_PROGRESS\"");
+    }
+
+    @Test
     public void listaTareasSinPendientesLoIndica() throws Exception {
         // GIVEN
         // Un usuario con sus dos tareas hechas
