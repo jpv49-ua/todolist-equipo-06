@@ -677,4 +677,23 @@ public class TareaEquipoWebTest {
         estrella = estrella.substring(0, estrella.indexOf("</form>"));
         assertThat(estrella).contains("name=\"filtroEstado\" value=\"IN_PROGRESS\"");
     }
+
+    @Test
+    public void detalleEquipoFiltradoPorUnEstadoSinTareasSinAsignarMuestraUnMensajeConEseEstado() throws Exception {
+        // GIVEN un equipo con una tarea sin asignar por hacer y ninguna hecha
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se filtra la ficha por Hecha
+        // THEN el bloque de tareas sin asignar dice que no hay ninguna en ese estado
+        this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "DONE"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("No hay tareas sin asignar en estado «Hecha»."),
+                        not(containsString("No hay tareas pendientes de asignar.")))));
+    }
 }
