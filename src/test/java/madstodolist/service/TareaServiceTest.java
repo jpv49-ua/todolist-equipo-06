@@ -403,6 +403,22 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void allTareasUsuarioFiltraPorEstado() {
+        // GIVEN un usuario con tres tareas: por hacer, en progreso y hecha
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        Long hecha = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
+        tareaService.cambiaEstadoTarea(hecha, EstadoTareaEnum.DONE);
+
+        // WHEN, THEN solo salen las tareas del estado pedido
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, true, EstadoTareaEnum.TODO))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, true, EstadoTareaEnum.IN_PROGRESS))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
     public void restauraTareaRecuperaUnaTareaPersonalBorradaConTodosSusDatos() {
         // GIVEN una tarea personal con comentario, en progreso, destacada y con categoría
         Map<String, Long> ids = addUsuarioTareasBD();
