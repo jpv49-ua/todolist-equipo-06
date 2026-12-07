@@ -32,6 +32,22 @@ INSERT INTO public.equipo_usuario (fk_equipo, fk_usuario) VALUES
     (2, 1), (2, 5), (2, 3),
     (3, 4), (3, 5);
 
+-- Líder de cada equipo: user lidera Proyecto Web, en App Móvil es un miembro más
+UPDATE public.equipos SET administrador_id = 1 WHERE id = 1;
+UPDATE public.equipos SET administrador_id = 5 WHERE id = 2;
+UPDATE public.equipos SET administrador_id = 4 WHERE id = 3;
+
+-- Roles de los equipos y su reparto entre los miembros
+INSERT INTO public.roles_equipo (id, nombre, equipo_id) VALUES
+                                                            (1, 'Frontend', 1),
+                                                            (2, 'Backend',  1),
+                                                            (3, 'Diseño',   2);
+
+INSERT INTO public.rol_usuario (fk_rol, fk_usuario) VALUES
+                                                        (1, 3),
+                                                        (2, 4), (2, 1),
+                                                        (3, 5);
+
 -- Categorías: personales de user, Ana, Luis y Marta, y de los equipos Proyecto Web y App Móvil
 INSERT INTO public.categorias (id, nombre, color, usuario_id, equipo_id) VALUES
     (1, 'Personal', 'AZUL',     1,    NULL),
@@ -108,3 +124,4 @@ SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios))
 SELECT setval('public.equipos_id_seq',    (SELECT max(id) FROM public.equipos));
 SELECT setval('public.categorias_id_seq', (SELECT max(id) FROM public.categorias));
 SELECT setval('public.tareas_id_seq',     (SELECT max(id) FROM public.tareas));
+SELECT setval('public.roles_equipo_id_seq', (SELECT max(id) FROM public.roles_equipo));
