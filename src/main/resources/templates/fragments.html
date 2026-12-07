@@ -136,6 +136,8 @@
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
     <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+    <!-- El estado del filtro va como filtroEstado: estado es el estado nuevo de la tarea en su formulario -->
+    <input type="hidden" name="filtroEstado" th:if="${estadoSeleccionado != null}" th:value="${estadoSeleccionado}"/>
 </th:block>
 
 <!-- Botones «Entrar con GitHub / Google» del login y del registro (ver OAuthController).
