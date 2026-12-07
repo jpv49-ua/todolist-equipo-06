@@ -596,4 +596,20 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(tareaBD.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    @Test
+    public void asignaFechasConFinAnteriorAlInicioLanzaExcepcionYNoLasGuarda() {
+        // GIVEN una tarea sin fechas
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN, THEN
+        // asignarle una fecha de fin anterior a la de inicio lanza una excepción
+        assertThatThrownBy(() -> tareaService.asignaFechas(tareaId,
+                LocalDate.of(2026, 12, 15), LocalDate.of(2026, 12, 1)))
+                .isInstanceOf(TareaServiceException.class);
+        // y la tarea sigue sin fechas
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.getFechaInicio()).isNull();
+        assertThat(tareaBD.getFechaFin()).isNull();
+    }
 }
