@@ -242,7 +242,7 @@ La app se puede usar desde Internet con dos servicios gratuitos:
 - **Supabase** guarda la base de datos PostgreSQL.
 
 El despliegue no cambia nada en local: los perfiles `dev`, `postgres` y `postgres-prod` se arrancan igual con `arrancar.sh`. Lo único propio de Render está en dos ficheros nuevos y en sus variables de entorno:
-- `Dockerfile.render`: compila la app dentro de la imagen, porque Render construye desde el repositorio limpio, sin `target/`. El `Dockerfile` de siempre sigue siendo el que usa `./arrancar.sh prod`.
+- `Dockerfile.render`: compila la app dentro de la imagen, porque Render construye desde el repositorio limpio, sin `target/`. El `Dockerfile` de siempre sigue siendo el que usa `./arrancar.sh prod`. Además arranca la app con la consola de H2 (`/h2-console`) desactivada, que en local sigue activa.
 - `sql/cargar-bd-remota.sh`: carga el esquema y los datos de prueba en una base de datos remota.
 
 ### 1. Base de datos en Supabase
