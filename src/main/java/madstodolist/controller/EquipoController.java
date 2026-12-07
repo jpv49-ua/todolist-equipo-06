@@ -149,6 +149,16 @@ public class EquipoController {
         return miembros;
     }
 
+    //Si el equipo es privado y el usuario sigue sin ser miembro, el fallo ha sido de contraseña y vale la pena devolverle al formulario para reintentarlo
+    private boolean esPrivadoYSigueFuera(Long idEquipo, Long idUsuario) {
+        try {
+            return equipoService.recuperarEquipo(idEquipo).isPrivado()
+                    && !equipoService.esMiembroDeEquipo(idEquipo, idUsuario);
+        } catch (EquipoServiceException e) {
+            return false;
+        }
+    }
+
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
@@ -296,8 +306,11 @@ public class EquipoController {
             equipoService.unirseAEquipo(idEquipo, usuario.getId(), password);
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
-            //Si la contraseña falla, vuelve al formulario para reintentarlo
-            return "redirect:/equipos/" + idEquipo + "/unirse";
+            // Solo se vuelve al formulario si tiene sentido reintentar la contraseña
+            if (esPrivadoYSigueFuera(idEquipo, usuario.getId())) {
+                return "redirect:/equipos/" + idEquipo + "/unirse";
+            }
+            return "redirect:/equipos/" + idEquipo;
         }
         flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
         return "redirect:/equipos/" + idEquipo;
