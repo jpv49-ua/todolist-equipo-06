@@ -317,6 +317,23 @@ public class GitHubApiRest implements GitHubApi {
     }
 
     @Override
+    public Integer prQueCerro(String token, String repo, int numero) {
+        String[] partes = repo.split("/", 2);
+        String consulta = "query($dueno: String!, $nombre: String!, $numero: Int!) { repository(owner: $dueno, name: $nombre) { "
+                + "issue(number: $numero) { timelineItems(itemTypes: [CLOSED_EVENT], last: 1) { nodes { "
+                + "... on ClosedEvent { closer { ... on PullRequest { number merged } ... on Commit { oid } } } } } } } }";
+        JsonNode eventos = graphql(token, consulta, variables("dueno", partes[0], "nombre", partes[1], "numero", numero),
+                "la issue #" + numero).path("repository").path("issue").path("timelineItems").path("nodes");
+        for (JsonNode evento : eventos) {
+            JsonNode cierre = evento.path("closer");
+            if (cierre.hasNonNull("number") && cierre.path("merged").asBoolean(false)) {
+                return cierre.get("number").asInt();
+            }
+        }
+        return null;
+    }
+
+    @Override
     public ProyectoGitHub proyecto(String token, String url) {
         Matcher m = URL_PROYECTO.matcher(url == null ? "" : url.trim());
         if (!m.matches()) {

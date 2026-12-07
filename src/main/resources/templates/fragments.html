@@ -120,9 +120,16 @@
    th:href="|${equipo.githubUrl}/issues/${tarea.githubIssue}|" th:text="|#${tarea.githubIssue}|"
    th:title="|Issue #${tarea.githubIssue} en GitHub|" target="_blank" rel="noopener">#1</a>
 
+<!-- Tarea hecha al mergear una pull request de GitHub, con enlace -->
+<small th:fragment="prQueCerro (tarea, equipo)" class="text-body-secondary ms-1"
+       th:if="${tarea.githubCerradaPorPr != null and equipo.githubRepo != null}">Hecha al mergear la
+    <a th:href="|${equipo.githubUrl}/pull/${tarea.githubCerradaPorPr}|" th:text="|PR #${tarea.githubCerradaPorPr}|"
+       target="_blank" rel="noopener">PR</a></small>
+
 <!-- En un equipo conectado, la issue de la tarea o el botón para subirla a GitHub -->
 <th:block th:fragment="githubTarea (tarea, equipo)">
     <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
+    <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
     <form class="d-inline" method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
           th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
         <button class="btn btn-link btn-sm p-0 ms-1 align-baseline" type="submit"

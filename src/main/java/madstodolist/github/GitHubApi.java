@@ -43,6 +43,9 @@ public interface GitHubApi {
 
     void borraMilestone(String token, String repo, int numero);
 
+    // Número de la pull request mergeada que cerró la issue la última vez (null si se cerró de otra forma)
+    Integer prQueCerro(String token, String repo, int numero);
+
     // --- Tableros de GitHub Projects (API GraphQL) ---
 
     // El tablero de esa dirección (https://github.com/users/<dueño>/projects/<n> o .../orgs/...),

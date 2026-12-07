@@ -39,6 +39,7 @@
 --  19. Equipos conectados a un repositorio de GitHub y tareas sincronizadas con sus issues
 --  20. Tablero de GitHub Projects de cada equipo conectado y tarjeta de cada tarea
 --  21. Labels de GitHub de las categorías y sincronización de los hitos con los milestones
+--  22. Pull request que cerró la issue de cada tarea
 --
 
 -- 1. Categorías de tareas
@@ -224,3 +225,6 @@ ALTER TABLE public.hitos ADD COLUMN github_huella character varying(64);
 ALTER TABLE public.hitos ADD COLUMN github_pendiente boolean NOT NULL DEFAULT false;
 ALTER TABLE public.hitos ADD COLUMN actualizado_en timestamp without time zone NOT NULL DEFAULT now();
 ALTER TABLE public.hitos ADD CONSTRAINT hitos_equipo_milestone_unico UNIQUE (equipo_id, github_milestone);
+
+-- 22. Número de la pull request mergeada que cerró la issue de la tarea (null: no la cerró una PR)
+ALTER TABLE public.tareas ADD COLUMN github_cerrada_por_pr integer;

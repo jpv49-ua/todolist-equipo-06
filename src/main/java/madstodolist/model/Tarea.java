@@ -126,6 +126,13 @@ public class Tarea implements Serializable {
     private String githubItemId;
     @Column(name = "github_tablero_actualizada_en")
     private LocalDateTime githubTableroActualizadaEn;
+    // Pull request mergeada que cerró su issue (y la dejó hecha)
+    @Column(name = "github_cerrada_por_pr")
+    private Integer githubCerradaPorPr;
+
+    public Integer getGithubCerradaPorPr() { return githubCerradaPorPr; }
+
+    public void setGithubCerradaPorPr(Integer githubCerradaPorPr) { this.githubCerradaPorPr = githubCerradaPorPr; }
 
     // Al aplicar un cambio de GitHub se guarda su fecha en actualizadaEn, en lugar de la de ahora
     @Transient

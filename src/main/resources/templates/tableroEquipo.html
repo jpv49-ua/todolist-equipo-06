@@ -84,6 +84,7 @@
                         <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
                     </div>
                     <div class="tarjeta-tablero-detalles">
+                        <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
                         <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                         <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
                         <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>

@@ -284,7 +284,7 @@ public class GitHubEquipoWebTest {
 
         this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
                 .andExpect(content().string(allOf(
-                        containsString("Hecha al mergear la PR"),
+                        containsString("Hecha al mergear la"),
                         containsString("href=\"https://github.com/" + REPO + "/pull/91\""))));
         this.mockMvc.perform(get("/equipos/" + equipo + "?completadas=true"))
                 .andExpect(content().string(containsString("href=\"https://github.com/" + REPO + "/pull/91\"")));

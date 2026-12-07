@@ -181,7 +181,7 @@ public class SincronizacionGitHub {
             issues.stream()
                     .filter(i -> i.isAbierta() || (i.getCerradaEn() != null && i.getCerradaEn().isAfter(limite)))
                     .sorted(Comparator.comparingInt(IssueGitHub::getNumero))
-                    .forEach(i -> importa(equipo, i));
+                    .forEach(i -> importa(equipo, i, token));
             equipoRepository.save(equipo);
             logger.info("Equipo {} conectado a {} ({} issues)", idEquipo, datos.getNombreCompleto(), issues.size());
             return null;
@@ -521,11 +521,12 @@ public class SincronizacionGitHub {
                     boolean importar = issue.isAbierta() || (!SIN_HACER.equals(issue.getMotivoCierre())
                             && issue.getCerradaEn() != null && issue.getCerradaEn().isAfter(limite));
                     if (importar) {
-                        importa(equipo, issue);
+                        importa(equipo, issue, token);
                     }
                 } else if (cambiadaEnGitHub(tarea, issue)
                         && (!tieneCambiosLocales(tarea) || segundos(issue.getActualizadaEn()).isAfter(tarea.getActualizadaEn()))) {
                     aplica(tarea, issue);
+                    apuntaPr(tarea, issue, equipo, token);
                     marcaSincronizada(tarea, issue);
                 }
             }
@@ -544,7 +545,7 @@ public class SincronizacionGitHub {
     }
 
     // Crea la tarea de una issue
-    private void importa(Equipo equipo, IssueGitHub issue) {
+    private void importa(Equipo equipo, IssueGitHub issue, String token) {
         Tarea tarea = new Tarea(equipo, recorta(issue.getTitulo()));
         tarea.setGithubIssue(issue.getNumero());
         tarea.setGithubAutor(issue.getAutor());
@@ -557,8 +558,26 @@ public class SincronizacionGitHub {
         tarea.setPosicion(tareaRepository.findByEquipoIdOrderByIdAsc(equipo.getId()).stream()
                 .map(Tarea::getPosicion).filter(Objects::nonNull).max(Integer::compare).orElse(0) + 1);
         aplica(tarea, issue);
+        apuntaPr(tarea, issue, equipo, token);
         tareaRepository.save(tarea);
         marcaSincronizada(tarea, issue);
+    }
+
+    // Si la issue se ha cerrado como hecha, qué pull request mergeada la cerró (si se puede saber)
+    private void apuntaPr(Tarea tarea, IssueGitHub issue, Equipo equipo, String token) {
+        if (issue.isAbierta() || SIN_HACER.equals(issue.getMotivoCierre())) {
+            tarea.setGithubCerradaPorPr(null);
+            return;
+        }
+        if (tarea.getGithubCerradaPorPr() != null) {
+            return;
+        }
+        try {
+            tarea.setGithubCerradaPorPr(api.prQueCerro(token, equipo.getGithubRepo(), issue.getNumero()));
+        } catch (GitHubApiException e) {
+            logger.warn("No se ha podido saber qué cerró la issue #{} de {}: {}", issue.getNumero(),
+                    equipo.getGithubRepo(), e.getMessage());
+        }
     }
 
     // Pasa a la tarea lo que tiene la issue
