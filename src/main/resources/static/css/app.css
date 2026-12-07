@@ -604,6 +604,24 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     font-weight: 600;
 }
 
+/* Caja de búsqueda con forma de chip, al principio de los filtros */
+.chip-buscar {
+    flex-shrink: 0;
+    width: 14rem;
+    min-height: 36px;
+    padding: .25rem .875rem;
+    border-radius: 999px;
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--menu-texto);
+}
+
+.chip-buscar.activo {
+    border-color: var(--bs-body-color);
+    color: var(--bs-body-color);
+    font-weight: 600;
+}
+
 .chip-enlace {
     border-color: transparent;
     color: var(--acento);
