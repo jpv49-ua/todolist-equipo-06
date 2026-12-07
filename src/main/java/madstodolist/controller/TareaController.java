@@ -91,6 +91,7 @@ public class TareaController {
         model.addAttribute("categoriaSeleccionada", idCategoria);
         model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("verCompletadas", verCompletadas);
+        model.addAttribute("estadoSeleccionado", estado);
         // Si hay tareas personales borradas, se pueden recuperar con Deshacer o Ctrl+Z
         model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
