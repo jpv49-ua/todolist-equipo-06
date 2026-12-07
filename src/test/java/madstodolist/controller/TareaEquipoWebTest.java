@@ -928,4 +928,31 @@ public class TareaEquipoWebTest {
         assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 5));
         assertThat(tarea.getFechaFin()).isNull();
     }
+
+    @Test
+    public void editarTareaEquipoConFinAnteriorAlInicioNoCambiaNadaYAvisaDelError() throws Exception {
+        // GIVEN una tarea del equipo con fecha de inicio y de fin
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se edita con un título nuevo y una fecha de fin anterior a la de inicio
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Pelar patatas")
+                        .param("usuarioId", anaId.toString())
+                        .param("fechaInicio", "2026-12-10")
+                        .param("fechaFin", "2026-12-05"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(flash().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
+
+        // THEN la tarea no ha cambiado
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getTitulo()).isEqualTo("Cortar la cebolla");
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
 }
