@@ -31,4 +31,17 @@ public class CalendarioMesTest {
         assertThat(calendario.getSemanas().get(0).get(6).getFecha()).isEqualTo(LocalDate.of(2026, 12, 6));
         assertThat(calendario.getSemanas().get(4).get(6).getFecha()).isEqualTo(LocalDate.of(2027, 1, 3));
     }
+
+    @Test
+    public void cadaDiaSabeSiEsDelMesYSiEsHoy() {
+        CalendarioMes calendario = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7), List.of());
+
+        DiaCalendario lunes30Noviembre = calendario.getSemanas().get(0).get(0);
+        DiaCalendario martes1Diciembre = calendario.getSemanas().get(0).get(1);
+        DiaCalendario lunes7Diciembre = calendario.getSemanas().get(1).get(0);
+        assertThat(lunes30Noviembre.isDelMes()).isFalse();
+        assertThat(martes1Diciembre.isDelMes()).isTrue();
+        assertThat(martes1Diciembre.isHoy()).isFalse();
+        assertThat(lunes7Diciembre.isHoy()).isTrue();
+    }
 }
