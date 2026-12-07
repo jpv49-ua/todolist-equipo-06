@@ -867,4 +867,26 @@ public class TareaWebTest {
         assertThat(nueva.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(nueva.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    @Test
+    public void nuevaTareaConFinAnteriorAlInicioNoSeCreaYMuestraElError() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se intenta crear una tarea con la fecha de fin anterior a la de inicio
+        // THEN se vuelve al formulario con el error y con lo que se había escrito
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar examen MADS")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("La fecha de fin no puede ser anterior a la de inicio"),
+                        containsString("value=\"Estudiar examen MADS\""))));
+
+        // y la tarea no se ha creado
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo).doesNotContain("Estudiar examen MADS");
+    }
 }
