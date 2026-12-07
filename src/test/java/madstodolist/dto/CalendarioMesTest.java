@@ -44,4 +44,37 @@ public class CalendarioMesTest {
         assertThat(martes1Diciembre.isHoy()).isFalse();
         assertThat(lunes7Diciembre.isHoy()).isTrue();
     }
+
+    @Test
+    public void cadaDiaTieneLasTareasQueLoOcupan() {
+        // GIVEN una tarea del 3 al 5 de diciembre y otra con solo fecha de fin el 10
+        TareaData delTresAlCinco = tarea("Preparar el viaje", LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 5));
+        TareaData soloFin = tarea("Pagar el seguro", null, LocalDate.of(2026, 12, 10));
+
+        CalendarioMes calendario = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7),
+                List.of(delTresAlCinco, soloFin));
+
+        // THEN cada una sale en los días que ocupa y en ninguno más
+        assertThat(dia(calendario, 2).getTareas()).isEmpty();
+        assertThat(dia(calendario, 3).getTareas()).containsExactly(delTresAlCinco);
+        assertThat(dia(calendario, 5).getTareas()).containsExactly(delTresAlCinco);
+        assertThat(dia(calendario, 6).getTareas()).isEmpty();
+        assertThat(dia(calendario, 9).getTareas()).isEmpty();
+        assertThat(dia(calendario, 10).getTareas()).containsExactly(soloFin);
+    }
+
+    private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
+        TareaData tarea = new TareaData();
+        tarea.setTitulo(titulo);
+        tarea.setFechaInicio(inicio);
+        tarea.setFechaFin(fin);
+        return tarea;
+    }
+
+    // Día de diciembre de 2026 en la cuadrícula
+    private static DiaCalendario dia(CalendarioMes calendario, int diaDelMes) {
+        return calendario.getSemanas().stream().flatMap(List::stream)
+                .filter(dia -> dia.getFecha().equals(LocalDate.of(2026, 12, diaDelMes)))
+                .findFirst().orElseThrow();
+    }
 }
