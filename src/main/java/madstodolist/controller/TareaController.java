@@ -209,8 +209,9 @@ public class TareaController {
     @PostMapping("/tareas/{id}/borrar")
     public String borrarTareaDesdeListado(@PathVariable(value="id") Long idTarea,
                                           @RequestParam(value="categoria", required=false) Long idCategoria,
-                                  @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
-                                  @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                          @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                           RedirectAttributes redirect, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -221,7 +222,7 @@ public class TareaController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         redirect.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, null);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
