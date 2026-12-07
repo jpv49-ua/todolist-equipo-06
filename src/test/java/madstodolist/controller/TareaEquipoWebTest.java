@@ -869,4 +869,20 @@ public class TareaEquipoWebTest {
         // y la tarea no se ha creado
         assertThat(tareaService.allTareasEquipo(equipoId)).isEmpty();
     }
+
+    @Test
+    public void getNuevaTareaEquipoMuestraLosCamposDeFechaDeInicioYDeFin() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN el formulario de nueva tarea del equipo tiene los dos campos de fecha
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"");
+    }
 }
