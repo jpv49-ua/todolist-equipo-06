@@ -18,6 +18,8 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -818,5 +820,31 @@ public class TareaEquipoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("style=\"background-color: " + PrioridadTareaEnum.ALTA.getHex() + "\">Alta</span>"),
                         containsString("style=\"background-color: " + PrioridadTareaEnum.BAJA.getHex() + "\">Baja</span>"))));
+    }
+
+    //
+    // Fechas de inicio y de fin de las tareas de equipo
+    //
+
+    @Test
+    public void nuevaTareaEquipoConFechasLasGuarda() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN crea una tarea del equipo con fecha de inicio y de fin
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("fechaInicio", "2026-12-01")
+                        .param("fechaFin", "2026-12-15"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+
+        // THEN la tarea queda guardada con las dos fechas
+        TareaData tarea = tareaService.allTareasEquipo(equipoId).get(0);
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
 }
