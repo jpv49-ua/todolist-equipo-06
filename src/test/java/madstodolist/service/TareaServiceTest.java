@@ -638,4 +638,11 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaInicio()).isNull();
         assertThat(tareaBD.getFechaFin()).isNull();
     }
+
+    @Test
+    public void asignaFechasATareaInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaService.asignaFechas(999999L,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15)))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }
