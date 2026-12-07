@@ -16,6 +16,9 @@ public class Equipo  implements Serializable {
     @NotNull
     private String nombre;
 
+    //Hash BCrypt de la contraseña del equipo --> null o vacío => equipo público, cualquiera puede unirse.
+    private String password;
+
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
     // relación a muchos.
@@ -58,6 +61,14 @@ public class Equipo  implements Serializable {
 
     public void setUsuarios(Set<Usuario> usuarios) {
         this.usuarios = usuarios;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public void addUsuario(Usuario usuario) {

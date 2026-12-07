@@ -12,6 +12,7 @@ import org.modelmapper.ModelMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -39,10 +40,22 @@ public class EquipoService {
     @Autowired
     TareaRepository tareaRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
+    }
+
+    //Password == null  => equipo público
+    //Password en blanco => error: han marcado privado sin escribir nada
+    private String hashearPassword(String password) {
+        if (password == null) return null;
+        if (password.trim().isEmpty())
+            throw new EquipoServiceException("Un equipo privado necesita una contraseña");
+        return passwordEncoder.encode(password);
     }
 
     @Transactional
@@ -50,22 +63,30 @@ public class EquipoService {
         comprobarNombreValido(nombre);
         Equipo equipo = new Equipo(nombre);
         equipoRepository.save(equipo);
-        return modelMapper.map(equipo, EquipoData.class);
+        return aEquipoData(equipo);
     }
 
     //Crea un equipo con un líder
     @Transactional
     public EquipoData crearEquipo(String nombre, Long idAdministrador) {
+        return crearEquipo(nombre, idAdministrador, null);
+    }
+
+    //Crea un equipo con líder y, opcionalmente, contraseña. password null => equipo público
+    @Transactional
+    public EquipoData crearEquipo(String nombre, Long idAdministrador, String password) {
         comprobarNombreValido(nombre);
+        String hash = hashearPassword(password);
         Usuario administrador = usuarioRepository.findById(idAdministrador).orElse(null);
         if (administrador == null) {
             throw new EquipoServiceException("Usuario " + idAdministrador + " no existe");
         }
         Equipo equipo = new Equipo(nombre);
         equipo.setAdministrador(administrador);
+        equipo.setPassword(hash);
         equipo.addUsuario(administrador);
         equipoRepository.save(equipo);
-        return modelMapper.map(equipo, EquipoData.class);
+        return aEquipoData(equipo);
     }
 
     @Transactional
@@ -76,7 +97,7 @@ public class EquipoService {
             throw new EquipoServiceException("Equipo " + id + " no existe");
         }
         equipo.setNombre(nombre);
-        return modelMapper.map(equipo, EquipoData.class);
+        return aEquipoData(equipo);
     }
 
     @Transactional
@@ -106,14 +127,14 @@ public class EquipoService {
         if (equipo == null) {
             throw new EquipoServiceException("Equipo " + id + " no existe");
         }
-        return modelMapper.map(equipo, EquipoData.class);
+        return aEquipoData(equipo);
     }
 
     @Transactional(readOnly = true)
     public List<EquipoData> findAllOrdenadoPorNombre() {
         return equipoRepository.findAll().stream()
                 .sorted(Comparator.comparing(Equipo::getNombre))
-                .map(equipo -> modelMapper.map(equipo, EquipoData.class))
+                .map(equipo -> aEquipoData(equipo))
                 .collect(Collectors.toList());
     }
 
@@ -131,6 +152,47 @@ public class EquipoService {
             throw new EquipoServiceException("Usuario " + id1 + " ya pertenece al equipo " + id);
         }
         equipo.addUsuario(usuario);
+    }
+
+    //Actualiza la privacidad del equipo desde el formulario de editar.
+    //Si sigue siendo privado y no escriben contraseña nueva, se mantiene la que tenía.
+    @Transactional
+    public void actualizarPrivacidadEquipo(Long idEquipo, boolean privado, String password) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null) {
+            throw new EquipoServiceException("Equipo " + idEquipo + " no existe");
+        }
+        if (!privado) {
+            equipo.setPassword(null);
+            return;
+        }
+        boolean sinEscribir = password == null || password.trim().isEmpty();
+        if (sinEscribir) {
+            if (!esPrivado(equipo)) {
+                throw new EquipoServiceException("Un equipo privado necesita una contraseña");
+            }
+            return;
+        }
+        equipo.setPassword(passwordEncoder.encode(password));
+    }
+
+    //Un usuario se une a un equipo. Si es privado, tiene que acertar la contraseña
+    @Transactional
+    public void unirseAEquipo(Long idEquipo, Long idUsuario, String password) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null) {
+            throw new EquipoServiceException("Equipo " + idEquipo + " no existe");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) {
+            throw new EquipoServiceException("Usuario " + idUsuario + " no existe");
+        }
+        //El administrador de la aplicación entra en cualquier equipo
+        if (esPrivado(equipo) && !usuario.isAdmin()
+                && (password == null || !passwordEncoder.matches(password, equipo.getPassword()))) {
+            throw new EquipoServiceException("Contraseña incorrecta");
+        }
+        añadirUsuarioAEquipo(idEquipo, idUsuario);
     }
 
     //Saca a un usuario del equipo, ya sea porque se va o porque lo expulsan.
@@ -213,7 +275,7 @@ public class EquipoService {
         }
         return usuario.getEquipos().stream()
                 .sorted(Comparator.comparing(Equipo::getNombre))
-                .map(equipo -> modelMapper.map(equipo, EquipoData.class))
+                .map(equipo -> aEquipoData(equipo))
                 .collect(Collectors.toList());
     }
 
@@ -232,5 +294,17 @@ public class EquipoService {
                     + " no pertenece al equipo " + equipoId);
         }
         equipo.setAdministrador(nuevo);
+    }
+
+    private boolean esPrivado(Equipo equipo) {
+        return equipo.getPassword() != null && !equipo.getPassword().isEmpty();
+    }
+
+    // Convierte a DTO rellenando 'privado', que ModelMapper no puede
+    // deducir porque en el modelo no existe ese campo.
+    private EquipoData aEquipoData(Equipo equipo) {
+        EquipoData equipoData = modelMapper.map(equipo, EquipoData.class);
+        equipoData.setPrivado(esPrivado(equipo));
+        return equipoData;
     }
 }

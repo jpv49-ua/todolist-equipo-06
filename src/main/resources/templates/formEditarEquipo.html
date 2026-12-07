@@ -19,6 +19,12 @@
             <label for="nombre">Nombre del equipo:</label>
             <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text"/>
         </div>
+            <div class="mb-3" id="bloquePassword">
+                <label for="password">Contraseña del equipo:</label>
+                <input class="form-control" id="password" name="password" type="password"
+                       autocomplete="new-password"/>
+                <div class="form-text">Déjala en blanco para mantener la contraseña actual.</div>
+            </div>
         <button class="btn btn-outline-primary" type="submit">Guardar cambios</button>
         <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
         </div>

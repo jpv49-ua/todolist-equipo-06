@@ -31,7 +31,6 @@ import madstodolist.controller.exception.UsuarioNoLiderEquipoException;
 import madstodolist.dto.RolEquipoData;
 import madstodolist.service.RolEquipoService;
 import madstodolist.service.RolEquipoServiceException;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Map;
 
@@ -39,7 +38,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -235,11 +233,14 @@ public class EquipoController {
     }
 
     @PostMapping("/equipos/nuevo")
-    public String nuevoEquipo(@ModelAttribute EquipoData equipoData, Model model, RedirectAttributes flash) {
+    public String nuevoEquipo(@ModelAttribute EquipoData equipoData,
+                              @RequestParam(value="password", required=false) String password,
+                              Model model, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         try {
-            equipoService.crearEquipo(equipoData.getNombre(), usuario.getId());
+            equipoService.crearEquipo(equipoData.getNombre(), usuario.getId(),
+                    equipoData.isPrivado() ? password : null);
         } catch (EquipoServiceException e) {
             model.addAttribute("usuario", usuario);
             model.addAttribute("logeado", true);
@@ -250,16 +251,40 @@ public class EquipoController {
         return "redirect:/equipos";
     }
 
+    @GetMapping("/equipos/{id}/unirse")
+    public String formUnirseAEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException e) {
+            throw new EquipoNotFoundException();
+        }
+        //A un equipo público se entra directamente desde el listado, sin formulario
+        if (!equipo.isPrivado()) {
+            return "redirect:/equipos";
+        }
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("logeado", true);
+        model.addAttribute("equipo", equipo);
+        return "formUnirseEquipo";
+    }
+
     @PostMapping("/equipos/{id}/unirse")
-    public String unirseAEquipo(@PathVariable(value="id") Long idEquipo, RedirectAttributes flash) {
+    public String unirseAEquipo(@PathVariable(value="id") Long idEquipo,
+                                @RequestParam(value="password", required=false) String password,
+                                RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         try {
-            equipoService.añadirUsuarioAEquipo(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
+            equipoService.unirseAEquipo(idEquipo, usuario.getId(), password);
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            //Si la contraseña falla, vuelve al formulario para reintentarlo
+            return "redirect:/equipos/" + idEquipo + "/unirse";
         }
+        flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -296,6 +321,7 @@ public class EquipoController {
 
     @PostMapping("/equipos/{id}/editar")
     public String editarEquipo(@PathVariable(value="id") Long idEquipo, @ModelAttribute EquipoData equipoData,
+                               @RequestParam(value="password", required=false) String password,
                                Model model, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
@@ -308,6 +334,7 @@ public class EquipoController {
 
         try {
             equipoService.modificarNombreEquipo(idEquipo, equipoData.getNombre());
+            equipoService.actualizarPrivacidadEquipo(idEquipo, equipoData.isPrivado(), password);
         } catch (EquipoServiceException e) {
             equipoData.setId(idEquipo);
             model.addAttribute("usuario", usuario);

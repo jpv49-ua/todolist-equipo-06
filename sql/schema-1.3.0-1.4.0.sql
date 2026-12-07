@@ -68,3 +68,6 @@ CREATE TABLE public.rol_usuario (
                                     CONSTRAINT fk_rol_usuario_rol FOREIGN KEY (fk_rol) REFERENCES public.roles_equipo(id),
                                     CONSTRAINT fk_rol_usuario_usuario FOREIGN KEY (fk_usuario) REFERENCES public.usuarios(id)
 );
+-- 7. Contraseña de equipo
+-- Los equipos que ya existen se quedan con password NULL, es decir, públicos.
+ALTER TABLE public.equipos ADD COLUMN password character varying(255);
