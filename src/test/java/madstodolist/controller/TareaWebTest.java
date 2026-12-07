@@ -1262,4 +1262,16 @@ public class TareaWebTest {
                         containsString(" de " + LocalDate.now().getYear()),
                         containsString("aria-current=\"date\""))));
     }
+
+    @Test
+    public void elMenuTieneUnEnlaceAlCalendario() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El menú lateral enlaza con el calendario del usuario
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<a[^>]*href=\"/usuarios/" + usuarioId + "/calendario\"[^>]*>Calendario</a>");
+    }
 }
