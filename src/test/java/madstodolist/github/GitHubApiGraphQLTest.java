@@ -136,4 +136,23 @@ public class GitHubApiGraphQLTest {
 
         servidor.verify();
     }
+
+    @Test
+    public void laPrQueCerroUnaIssueEsLaDeSuUltimoCierreSiEstaMergeada() {
+        servidor.expect(once(), requestTo(GRAPHQL))
+                .andExpect(jsonPath("$.query", containsString("ClosedEvent")))
+                .andExpect(jsonPath("$.variables.dueno").value("d"))
+                .andExpect(jsonPath("$.variables.nombre").value("r"))
+                .andExpect(jsonPath("$.variables.numero").value(5))
+                .andRespond(withSuccess(json("{'data':{'repository':{'issue':{'timelineItems':{'nodes':["
+                        + "{'closer':{'number':91,'merged':true}}]}}}}}"), MediaType.APPLICATION_JSON));
+        servidor.expect(once(), requestTo(GRAPHQL))
+                .andRespond(withSuccess(json("{'data':{'repository':{'issue':{'timelineItems':{'nodes':["
+                        + "{'closer':{'oid':'abc123'}}]}}}}}"), MediaType.APPLICATION_JSON));
+
+        assertThat(api.prQueCerro("tok", "d/r", 5)).isEqualTo(91);
+        // Cerrada por un commit, no por una PR
+        assertThat(api.prQueCerro("tok", "d/r", 6)).isNull();
+        servidor.verify();
+    }
 }

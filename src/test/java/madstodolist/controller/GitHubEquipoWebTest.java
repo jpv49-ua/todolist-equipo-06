@@ -276,4 +276,17 @@ public class GitHubEquipoWebTest {
                 .andExpect(flash().attribute("error", containsString("Vincula tu cuenta de GitHub")));
         assertThat(hitoService.findById(v1).isCerrado()).isFalse();
     }
+
+    @Test
+    public void lasTareasHechasAlMergearUnaPrLoDicenConUnEnlace() throws Exception {
+        Long idTarea = conectaConUnaIssue();
+        jdbc.update("UPDATE tareas SET estado = 'DONE', github_cerrada_por_pr = 91 WHERE id = ?", idTarea);
+
+        this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
+                .andExpect(content().string(allOf(
+                        containsString("Hecha al mergear la PR"),
+                        containsString("href=\"https://github.com/" + REPO + "/pull/91\""))));
+        this.mockMvc.perform(get("/equipos/" + equipo + "?completadas=true"))
+                .andExpect(content().string(containsString("href=\"https://github.com/" + REPO + "/pull/91\"")));
+    }
 }
