@@ -847,4 +847,26 @@ public class TareaEquipoWebTest {
         assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    @Test
+    public void nuevaTareaEquipoConFinAnteriorAlInicioNoSeCreaYAvisaDelError() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN intenta crear una tarea con la fecha de fin anterior a la de inicio
+        // THEN vuelve al formulario con el error, como el resto de errores de las tareas de equipo
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-01"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/nueva"))
+                .andExpect(flash().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
+
+        // y la tarea no se ha creado
+        assertThat(tareaService.allTareasEquipo(equipoId)).isEmpty();
+    }
 }
