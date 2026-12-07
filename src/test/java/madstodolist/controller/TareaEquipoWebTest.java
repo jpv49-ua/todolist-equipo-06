@@ -1236,4 +1236,17 @@ public class TareaEquipoWebTest {
         assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/equipos/"
                 + equipoId + "/calendario\"[^>]*>Calendario</a>");
     }
+
+    @Test
+    public void quienNoEsMiembroNoVeElBotonDelCalendarioDelEquipo() throws Exception {
+        // GIVEN un equipo público del que el usuario logeado no es miembro
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN ve el equipo pero no el enlace a su calendario
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("/equipos/" + equipoId + "/calendario"))));
+    }
 }
