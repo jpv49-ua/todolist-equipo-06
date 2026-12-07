@@ -36,6 +36,7 @@
             </select>
         </div>
         <div th:replace="fragments :: camposFechas"></div>
+        <div th:replace="fragments :: campoDescripcion"></div>
         <button class="btn btn-outline-primary" type="submit">Crear tarea</button>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
         </div>

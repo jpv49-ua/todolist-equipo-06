@@ -463,6 +463,7 @@ public class EquipoController {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
             tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/nueva";
@@ -505,6 +506,7 @@ public class EquipoController {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }
             tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";

@@ -65,7 +65,7 @@
             <th>Categoría</th>
             <th>Prioridad</th>
             <th>Fechas</th>
-            <th>Comentario</th>
+            <th>Descripción</th>
             <th>Estado</th>
             <th><span class="visually-hidden">Acciones</span></th>
         </tr>
@@ -88,18 +88,18 @@
             <td class="celda-fechas">
                 <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
             </td>
-            <td class="celda-comentario small">
-                <!-- Sin comentario: solo se puede añadir -->
-                <a th:if="${#strings.isEmpty(tarea.comentario)}" class="text-decoration-none"
-                   th:href="@{/tareas/{id}(id=${tarea.id})}">+ añadir comentario</a>
-                <!-- Con comentario: se muestra y se puede editar o borrar -->
-                <th:block th:unless="${#strings.isEmpty(tarea.comentario)}">
-                    <span class="text-body-secondary" th:text="${tarea.comentario}"></span>
+            <td class="celda-descripcion small">
+                <!-- Sin descripción: solo se puede añadir -->
+                <a th:if="${#strings.isEmpty(tarea.descripcion)}" class="text-decoration-none"
+                   th:href="@{/tareas/{id}(id=${tarea.id})}">+ añadir descripción</a>
+                <!-- Con descripción: se muestra su primera línea (la completa, en el detalle) y se puede editar o borrar -->
+                <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
+                    <span class="text-body-secondary" th:text="${@markdown.primeraLinea(tarea.descripcion)}"></span>
                     <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id})}"
-                       title="Editar comentario" aria-label="Editar comentario"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                       title="Ver o editar la descripción" aria-label="Ver o editar la descripción"><svg th:replace="fragments :: iconoEditar"></svg></a>
                     <button class="boton-icono peligro" type="button"
-                            title="Borrar comentario" aria-label="Borrar comentario"
-                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '/comentario\', \'el comentario\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                            title="Borrar descripción" aria-label="Borrar descripción"
+                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', \'la descripción\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                 </th:block>
             </td>
             <td class="celda-estado">
@@ -137,7 +137,7 @@
 
 <th:block th:replace="fragments :: deshacerBorrado (url=@{/usuarios/{id}/tareas/deshacer-borrado(id=${usuario.id})})"></th:block>
 
-<!-- Lanzamos una petición DELETE por JavaScript para borrar el comentario de una tarea -->
+<!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción de una tarea -->
 <script type="text/javascript">
     function del(urlBorrar, elemento) {
         if (confirm('¿Estás seguro/a de que quieres borrar ' + elemento + '?')) {

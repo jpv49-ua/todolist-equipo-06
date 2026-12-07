@@ -159,14 +159,14 @@ public class InitDbService {
     // o de equipo sin asignar (usuario null). Las fechas de inicio y de fin se dan en días
     // desde hoy (negativos, en el pasado), igual que en sql/datos-prueba-1.4.0.sql
     private void crearTarea(Usuario usuario, Equipo equipo, String titulo, EstadoTareaEnum estado,
-                            Categoria categoria, boolean destacada, String comentario,
+                            Categoria categoria, boolean destacada, String descripcion,
                             int diasInicio, int diasFin) {
         Tarea tarea = usuario != null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
         tarea.setEquipo(equipo);
         tarea.setEstado(estado);
         tarea.setCategoria(categoria);
         tarea.setDestacada(destacada);
-        tarea.setComentario(comentario);
+        tarea.setDescripcion(descripcion);
         tarea.setFechaInicio(LocalDate.now().plusDays(diasInicio));
         tarea.setFechaFin(LocalDate.now().plusDays(diasFin));
         tareaRepository.save(tarea);

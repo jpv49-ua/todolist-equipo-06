@@ -311,9 +311,10 @@ public class DescripcionWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
         String url = "/tareas/" + ids.get("tareaId") + "/editar";
 
-        // El formulario muestra la descripción actual
+        // El formulario muestra la descripción actual (dentro del textarea, Thymeleaf
+        // escribe la «ó» como &oacute;)
         this.mockMvc.perform(get(url))
-                .andExpect(content().string(containsString("Comprar jabón")));
+                .andExpect(content().string(containsString("Comprar jab&oacute;n")));
 
         // Se cambia
         this.mockMvc.perform(post(url).param("titulo", "Lavar coche").param("descripcion", "Con agua fría"))

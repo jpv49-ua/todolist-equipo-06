@@ -143,6 +143,14 @@
     </div>
 </div>
 
+<!-- Descripción opcional de la tarea, en Markdown, en los formularios de tareas (personales y
+     de equipo). Va dentro de un formulario con th:object="${tareaData}". -->
+<div th:fragment="campoDescripcion" class="mb-3">
+    <label for="descripcion">Descripción:</label>
+    <textarea class="form-control font-monospace" th:field="*{descripcion}" rows="6"></textarea>
+    <div class="form-text">Opcional. Admite Markdown: **negrita**, listas con «-», enlaces…</div>
+</div>
+
 <!-- Fechas de una tarea en los listados, en formato dd/MM/yyyy: «inicio → fin», «Desde inicio»,
      «Hasta fin» o nada si no tiene ninguna -->
 <span th:fragment="fechasTarea (tarea)" class="fechas-tarea small text-body-secondary"

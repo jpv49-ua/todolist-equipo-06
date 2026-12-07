@@ -88,6 +88,7 @@ public class TareaController {
             tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
         }
         tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
+        tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
@@ -142,6 +143,7 @@ public class TareaController {
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setFechaInicio(tarea.getFechaInicio());
         tareaData.setFechaFin(tarea.getFechaFin());
+        tareaData.setDescripcion(tarea.getDescripcion());
         return "formEditarTarea";
     }
 
@@ -173,6 +175,7 @@ public class TareaController {
             tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
         }
         tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
+        tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
@@ -190,12 +193,12 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
-        tareaData.setComentario(tarea.getComentario());
+        tareaData.setDescripcion(tarea.getDescripcion());
         return "detalleTarea";
     }
 
-    @PostMapping("/tareas/{id}/comentario")
-    public String guardaComentario(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+    @PostMapping("/tareas/{id}/descripcion")
+    public String guardaDescripcion(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                    RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -205,19 +208,19 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         try {
-            tareaService.guardaComentario(idTarea, tareaData.getComentario());
+            tareaService.guardaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
-            // Si el comentario no es válido, volvemos al formulario mostrando el error
+            // Si la descripción no es válida, volvemos al formulario mostrando el error
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/tareas/" + idTarea;
         }
-        flash.addFlashAttribute("mensaje", "Comentario guardado correctamente");
+        flash.addFlashAttribute("mensaje", "Descripción guardada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
-    @DeleteMapping("/tareas/{id}/comentario")
+    @DeleteMapping("/tareas/{id}/descripcion")
     @ResponseBody
-    public String borrarComentario(@PathVariable(value="id") Long idTarea, HttpSession session) {
+    public String borrarDescripcion(@PathVariable(value="id") Long idTarea, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -225,7 +228,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        tareaService.borraComentario(idTarea);
+        tareaService.borraDescripcion(idTarea);
         return "";
     }
 

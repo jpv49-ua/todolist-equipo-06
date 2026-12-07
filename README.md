@@ -19,7 +19,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Página de cuenta (`/cuenta`) con los datos del usuario logeado, accesible desde el desplegable del usuario.
 - Edición del perfil (`/cuenta/editar`): desde su página de cuenta, cada usuario puede modificar su email, su nombre y su fecha de nacimiento. No se puede dejar el email vacío ni usar uno que ya pertenezca a otro usuario; la contraseña y los atributos `admin` y `bloqueado` no se modifican.
 - Cambio de contraseña (`/cuenta/contrasena`): desde su página de cuenta, cada usuario puede cambiar su contraseña indicando la actual y escribiendo dos veces la nueva. Quien entró con GitHub o Google y aún no tiene contraseña ve *Crear contraseña*, que no pide la actual. La actual tiene que ser correcta, la nueva no puede estar vacía ni ser igual a la actual, y las dos nuevas tienen que coincidir. Los campos del formulario nunca vienen rellenos. El resto de datos del usuario no se modifica.
-- Comentario en las tareas: cada tarea puede tener un comentario, que se muestra junto a ella en el listado de tareas. En el listado, la última columna tiene los botones para editar y borrar la tarea, y la columna *Comentario* los botones para añadir, editar y borrar el comentario. El comentario se escribe en la página `/tareas/{id}`.
+- Descripción de las tareas (hasta la 1.3.0 era el *comentario*): cada tarea puede tener una descripción en Markdown y sin límite de longitud, como el cuerpo de una issue de GitHub. Se escribe al crear y al editar la tarea, personal o de equipo, y también en la página `/tareas/{id}`, que la muestra convertida a HTML (el HTML que traiga el texto se muestra como texto, no entra en la página). En el listado, la columna *Descripción* muestra solo su primera línea, sin las marcas de Markdown, y los botones para añadirla, editarla y borrarla.
 - Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo. Si el equipo tiene tareas, antes de eliminarlo se muestra un aviso con sus tareas y se puede elegir entre eliminar el equipo junto con sus tareas o cancelar.
 - Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
 - Reparto de tareas del equipo: el detalle del equipo tiene dos pestañas, *Miembros* y *Reparto* (`/equipos/{id}/reparto`). El reparto es un tablero con una columna por miembro (primero el usuario logeado) y otra de *Sin asignar*, que en escritorio queda fija a la izquierda. Las columnas tienen siempre el mismo ancho y, si no caben, el tablero se desliza en horizontal. Una tarea se reasigna de tres formas: arrastrándola a otra columna (cerca del borde derecho el tablero se desplaza solo), soltándola en un avatar de la tira de miembros de arriba (así se llega a cualquiera sin desplazar el tablero) o con el menú *Mover a…* de la tarjeta, que es el que se usa en el móvil y con el teclado. Después aparece un aviso con *Deshacer*. Los avatares llevan dos iniciales (nombre y último apellido, o las dos primeras letras del email) y un color fijo que sale del id del usuario, así que dos miembros con las mismas iniciales se distinguen por el color; al pasar el ratón o arrastrar encima se ve el nombre completo, y en el móvil el nombre de pila va debajo. Se puede filtrar por categoría, por destacadas y mostrar solo los miembros con tareas.
@@ -102,7 +102,7 @@ En los tres casos la aplicación queda disponible en [http://localhost:8080/logi
 Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 - `postgres` (`application-postgres.properties`): usa `ddl-auto=update`, así que crea las tablas solo.
-- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias`, con su `color`, y añade `categoria_id`, `destacada`, `prioridad`, `fecha_inicio` y `fecha_fin` a `tareas`).
+- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias`, con su `color`, y añade `categoria_id`, `destacada`, `prioridad`, `fecha_inicio` y `fecha_fin` a `tareas`, y renombra `comentario` a `descripcion`).
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
@@ -220,7 +220,7 @@ La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria
 Además hay:
 
 - **3 equipos**: *Proyecto Web*, con las categorías Backend y Frontend; *App Móvil*, con la categoría Bugs; y *Marketing*, del que `user@ua` no es miembro.
-- **43 tareas**: personales de todos los usuarios y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con comentario, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
+- **43 tareas**: personales de todos los usuarios y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con descripción, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto.
 - **Categorías personales**: Personal, Trámites y Salud de `user@ua`; Universidad de `ana@ua`; Deporte de `luis@ua`; y Casa de `marta@ua`.
 
 Como ya existe un administrador, la casilla *Registrar como administrador* no aparece en `/registro`.
@@ -379,7 +379,7 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin` son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
+Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, y el cambio de `tareas.comentario` a `tareas.descripcion`, son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
 
 ```bash
 # Contenedores locales (o recargarlos con ./arrancar.sh prod --reset --datos)
@@ -391,9 +391,13 @@ echo "ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255) NOT 
 echo "ALTER TABLE public.tareas ADD COLUMN fecha_inicio date;
 ALTER TABLE public.tareas ADD COLUMN fecha_fin date;" \
   | docker exec -i postgres-prod psql -U mads mads -1
+# El comentario pasa a ser la descripción: se renombra la columna para no perder los textos
+echo "ALTER TABLE public.tareas RENAME COLUMN comentario TO descripcion;
+ALTER TABLE public.tareas ALTER COLUMN descripcion TYPE text;" \
+  | docker exec -i postgres-prod psql -U mads mads -1
 ```
 
-En Supabase, las mismas sentencias en el *SQL Editor*. Con el perfil `postgres` no hace falta: usa `ddl-auto=update` y Hibernate las crea solo.
+En Supabase, las mismas sentencias en el *SQL Editor*. Con el perfil `postgres` las columnas nuevas no hacen falta, porque usa `ddl-auto=update` y Hibernate las crea solo. El cambio de `comentario` a `descripcion` sí: Hibernate crearía una columna `descripcion` vacía y los comentarios se quedarían en la columna vieja, sin verse. Para no perderlos, la última sentencia también en `postgres-develop` antes de arrancar.
 
 ## Tests
 
@@ -508,7 +512,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 - Al hacer login, `UsuarioService.login` comprueba el email, la contraseña y si el usuario está bloqueado. Con GitHub o Google, el usuario lo elige `UsuarioService.loginExterno` (ver [Iniciar sesión con GitHub y Google](#iniciar-sesión-con-github-y-google)). Si todo es correcto, `ManagerUserSession` guarda el id del usuario en la sesión HTTP.
 - Cada controlador comprueba el usuario de la sesión antes de atender la petición:
-  - En las páginas de tareas y de su comentario, el usuario logeado debe ser el dueño de las tareas. Si no lo es, se devuelve 401.
+  - En las páginas de tareas y de su descripción, el usuario logeado debe ser el dueño de las tareas. Si no lo es, se devuelve 401.
   - En `/registrados`, `/registrados/{id}` y las acciones de bloqueo, el usuario logeado debe ser el administrador. Si no hay nadie logeado, se devuelve 401. Si el usuario no es administrador, se devuelve 401 con el mensaje "No tienes permisos suficientes para acceder a esta página".
   - En `/equipos/nuevo`, `/equipos/{id}/unirse` y `/equipos/{id}/salir` basta con estar logeado; en las rutas de edición y eliminación de equipos el usuario logeado debe ser el administrador. En ambos casos, sin sesión se devuelve 401.
   - Las tareas y las categorías de un equipo solo las ven y las gestionan sus miembros. Si el usuario logeado no es miembro, se devuelve 401; si el equipo, la tarea o la categoría no existen, 404.
@@ -526,8 +530,8 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET /usuarios/{id}/tareas?categoria={idCategoria}&destacadas=true&estado={estado}` | Listado de tareas del usuario, opcionalmente filtrado por categoría, solo con las destacadas y por estado (`TODO`, `IN_PROGRESS` o `DONE`) |
 | `GET/POST /usuarios/{id}/tareas/nueva` | Crear tarea |
 | `GET/POST /tareas/{id}/editar`, `DELETE /tareas/{id}` | Editar y borrar tarea |
-| `GET /tareas/{id}` | Formulario para añadir o editar el comentario de la tarea |
-| `POST /tareas/{id}/comentario`, `DELETE /tareas/{id}/comentario` | Guardar (añadir o sustituir) y borrar el comentario de la tarea |
+| `GET /tareas/{id}` | Detalle de la tarea: su descripción en Markdown y el formulario para añadirla o editarla |
+| `POST /tareas/{id}/descripcion`, `DELETE /tareas/{id}/descripcion` | Guardar (añadir o sustituir) y borrar la descripción de la tarea |
 | `POST /tareas/{id}/estado` | Cambiar el estado de la tarea |
 | `POST /tareas/{id}/destacada` | Destacar la tarea o quitarle la marca (`destacada=true/false`); con `categoria` y `destacadas` vuelve al listado con esos filtros |
 | `GET/POST /usuarios/{id}/categorias` | Listar y crear las categorías del usuario |

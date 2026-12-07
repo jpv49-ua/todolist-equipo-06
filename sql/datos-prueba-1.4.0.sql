@@ -64,7 +64,7 @@ INSERT INTO public.categorias (id, nombre, color, usuario_id, equipo_id) VALUES
 -- Fechas de inicio y de fin relativas al día de la carga, para que los datos no se queden
 -- viejos: las hechas ya acabaron, las que están en progreso empezaron y aún no han
 -- acabado, y las pendientes empiezan más adelante
-INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_id, destacada, comentario, fecha_inicio, fecha_fin) VALUES
+INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_id, destacada, descripcion, fecha_inicio, fecha_fin) VALUES
     -- Personales de user
     (1,  'Lavar coche',                             1,    NULL, 'TODO',        1,    false, NULL, CURRENT_DATE + 2, CURRENT_DATE + 3),
     (2,  'Renovar DNI',                             1,    NULL, 'TODO',        2,    true,  'Pedir cita previa en la web de la policía', CURRENT_DATE + 5, CURRENT_DATE + 20),

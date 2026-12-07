@@ -18,6 +18,9 @@
 --      Es obligatoria: las tareas existentes quedan con MEDIA
 --  10. Fechas (opcionales) de inicio y de fin de cada tarea, solo el día.
 --      Las tareas existentes quedan sin fechas
+--  11. El comentario de la tarea pasa a ser su descripción, en Markdown y sin límite
+--      de longitud (como el cuerpo de una issue de GitHub). Se renombra la columna,
+--      así que las tareas conservan el texto que tenían
 --
 
 -- 1. Categorías de tareas
@@ -92,3 +95,7 @@ ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255) NOT NULL D
 -- 10. Fechas de inicio y de fin de la tarea (opcionales)
 ALTER TABLE public.tareas ADD COLUMN fecha_inicio date;
 ALTER TABLE public.tareas ADD COLUMN fecha_fin date;
+
+-- 11. Descripción de la tarea: es el antiguo comentario, renombrado y sin límite de longitud
+ALTER TABLE public.tareas RENAME COLUMN comentario TO descripcion;
+ALTER TABLE public.tareas ALTER COLUMN descripcion TYPE text;

@@ -18,7 +18,7 @@ public class TareaData implements Serializable {
     private Long id;
     private String titulo;
     private Long usuarioId;  // Esta es la ID del usuario asociado
-    private String comentario;
+    private String descripcion;
     private Long equipoId;        // ID del equipo al que pertenece la tarea (null si es personal)
     private String equipoNombre;  // Nombre del equipo, para mostrarlo en las vistas
     private String usuarioNombre; // Nombre del usuario responsable
@@ -61,12 +61,12 @@ public class TareaData implements Serializable {
         this.usuarioId = usuarioId;
     }
 
-    public String getComentario() {
-        return comentario;
+    public String getDescripcion() {
+        return descripcion;
     }
 
-    public void setComentario(String comentario) {
-        this.comentario = comentario;
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Long getEquipoId() {

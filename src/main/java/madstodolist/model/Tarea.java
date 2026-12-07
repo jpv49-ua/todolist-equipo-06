@@ -30,8 +30,10 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
 
-    // Comentario opcional de la tarea (como máximo uno por tarea)
-    private String comentario;
+    // Descripción opcional de la tarea, en Markdown y sin límite de longitud, como el
+    // cuerpo de una issue de GitHub. Hasta la 1.3.0 era el «comentario» de la tarea.
+    @Column(columnDefinition = "text")
+    private String descripcion;
 
     // Estado de la tarea, guardado como texto en la BD
     @Enumerated(EnumType.STRING)
@@ -91,12 +93,12 @@ public class Tarea implements Serializable {
         this.titulo = titulo;
     }
 
-    public String getComentario() {
-        return comentario;
+    public String getDescripcion() {
+        return descripcion;
     }
 
-    public void setComentario(String comentario) {
-        this.comentario = comentario;
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Equipo getEquipo() {

@@ -733,7 +733,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
         width: 100%;
     }
 
-    /* Título y comentario ocupan una línea cada uno; debajo, categoría, estado y acciones */
+    /* Título y descripción ocupan una línea cada uno; debajo, categoría, estado y acciones */
     .tabla-tareas > tbody > tr {
         display: flex;
         flex-wrap: wrap;
@@ -750,7 +750,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     }
 
     .tabla-tareas .celda-titulo { order: 0; flex-basis: 100%; }
-    .tabla-tareas .celda-comentario { order: 1; flex-basis: 100%; padding-left: 1.5rem; }
+    .tabla-tareas .celda-descripcion { order: 1; flex-basis: 100%; padding-left: 1.5rem; }
     .tabla-tareas .celda-categoria { order: 2; padding-left: 1.5rem; }
     .tabla-tareas .celda-prioridad { order: 2; }
     .tabla-tareas .celda-fechas { order: 2; }

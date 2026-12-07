@@ -129,32 +129,42 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
-    // Cada tarea tiene como máximo un comentario: si ya tenía uno, se sustituye
+    // Cada tarea tiene como máximo una descripción: si ya tenía una, se sustituye
     @Transactional
-    public TareaData guardaComentario(Long idTarea, String comentario) {
-        logger.debug("Guardando comentario de la tarea " + idTarea);
-        if (comentario == null || comentario.trim().isEmpty()) {
-            throw new TareaServiceException("El comentario no puede estar vacío");
+    public TareaData guardaDescripcion(Long idTarea, String descripcion) {
+        logger.debug("Guardando la descripción de la tarea " + idTarea);
+        if (descripcion == null || descripcion.trim().isEmpty()) {
+            throw new TareaServiceException("La descripción no puede estar vacía");
         }
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
-        tarea.setComentario(comentario.trim());
+        tarea.setDescripcion(descripcion.trim());
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional
-    public TareaData borraComentario(Long idTarea) {
-        logger.debug("Borrando comentario de la tarea " + idTarea);
+    public TareaData borraDescripcion(Long idTarea) {
+        logger.debug("Borrando la descripción de la tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
-        tarea.setComentario(null);
+        tarea.setDescripcion(null);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Pone la descripción que llega de los formularios de crear y editar la tarea, donde
+    // es opcional: si viene vacía o solo con espacios, la tarea se queda sin descripción
+    @Transactional
+    public TareaData asignaDescripcion(Long idTarea, String descripcion) {
+        if (descripcion == null || descripcion.trim().isEmpty()) {
+            return borraDescripcion(idTarea);
+        }
+        return guardaDescripcion(idTarea, descripcion);
     }
 
     // Borra la tarea y devuelve una copia de cómo estaba, para poder deshacer el borrado con restauraTarea
@@ -171,7 +181,7 @@ public class TareaService {
     }
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
-    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado, destacada, prioridad y fechas.
+    // La tarea recuperada tiene un id nuevo, y conserva título, descripción, estado, destacada, prioridad y fechas.
     // Si su categoría ya no existe, vuelve sin categoría; si era de un equipo y el responsable
     // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
@@ -198,7 +208,7 @@ public class TareaService {
                         .ifPresent(tarea::setUsuario);
             }
         }
-        tarea.setComentario(copia.getComentario());
+        tarea.setDescripcion(copia.getDescripcion());
         if (copia.getEstado() != null) {
             tarea.setEstado(copia.getEstado());
         }
