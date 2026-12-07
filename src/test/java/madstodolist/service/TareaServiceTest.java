@@ -404,6 +404,36 @@ public class TareaServiceTest {
                 .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
     }
 
+    // «Descartada» es una tarea que no se va a hacer (en GitHub, una issue cerrada como
+    // «not planned»): no se borra, pero se oculta como las hechas
+    @Test
+    public void lasTareasDescartadasSeOcultanComoLasCompletadas() {
+        // GIVEN un usuario con una tarea descartada y otra por hacer,
+        // y un equipo con una tarea descartada y otra en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DESCARTADA);
+
+        Long equipoId = equipoService.crearEquipo("MADS").getId();
+        Long descartada = tareaService.nuevaTareaEquipo(equipoId, null, "Descartada").getId();
+        Long enProgreso = tareaService.nuevaTareaEquipo(equipoId, null, "En progreso").getId();
+        tareaService.cambiaEstadoTarea(descartada, EstadoTareaEnum.DESCARTADA);
+        tareaService.cambiaEstadoTarea(enProgreso, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN, THEN por defecto no salen
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false))
+                .extracting(TareaData::getTitulo).containsExactly("En progreso");
+        // salen al pedir ver las completadas y descartadas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, true)).hasSize(2);
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, true)).hasSize(2);
+        // y filtrando por ese estado, aunque no se pida verlas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, EstadoTareaEnum.DESCARTADA))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tareaService.findById(ids.get("tareaId")).getEstado().getDescripcion()).isEqualTo("Descartada");
+    }
+
     @Test
     public void allTareasUsuarioFiltraPorEstado() {
         // GIVEN un usuario con tres tareas: por hacer, en progreso y hecha

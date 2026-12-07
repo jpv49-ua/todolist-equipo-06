@@ -268,6 +268,19 @@ public class RepartoEquipoWebTest {
                         containsString("name=\"completadas\" value=\"true\""))));
     }
 
+    // Las descartadas no son trabajo de nadie: no salen en el reparto ni pidiendo ver las completadas
+    @Test
+    public void elRepartoNoMuestraLasDescartadas() throws Exception {
+        Escenario e = new Escenario();
+        tareaService.cambiaEstadoTarea(e.tareaLuis, EstadoTareaEnum.DESCARTADA);
+
+        this.mockMvc.perform(get("/equipos/" + e.equipoId + "/reparto").param("completadas", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("Actualizar el README")),
+                        containsString("Revisar la PR"))));
+    }
+
     @Test
     public void cambiarElResponsableConservaElFiltroDeCompletadas() throws Exception {
         Escenario e = new Escenario();
