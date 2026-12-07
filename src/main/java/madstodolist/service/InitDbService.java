@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import javax.annotation.PostConstruct;
 import java.sql.Date;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 
 import static madstodolist.model.EstadoTareaEnum.DONE;
 import static madstodolist.model.EstadoTareaEnum.IN_PROGRESS;
@@ -181,6 +183,10 @@ public class InitDbService {
                             Categoria categoria, boolean destacada, String descripcion,
                             int diasInicio, int diasFin) {
         Tarea tarea = equipo == null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
+        if (equipo != null) {
+            // Al final del tablero de su equipo
+            tarea.setPosicion(posiciones.merge(equipo.getId(), 1, Integer::sum));
+        }
         if (equipo != null && usuario != null) {
             tarea.getResponsables().add(usuario);
         }
@@ -196,6 +202,9 @@ public class InitDbService {
         tarea.setFechaFin(LocalDate.now().plusDays(diasFin));
         return tareaRepository.save(tarea);
     }
+    // Última posición usada en el tablero de cada equipo
+    private final Map<Long, Integer> posiciones = new HashMap<>();
+
     private Hito crearHito(Equipo equipo, String nombre, String descripcion, int diasLimite, boolean cerrado) {
         Hito hito = new Hito(equipo, nombre);
         hito.setDescripcion(descripcion);

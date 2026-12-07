@@ -20,6 +20,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 // Pestaña «Tablero» del equipo: un kanban con una columna por estado, como el tablero de
@@ -138,24 +139,58 @@ public class TableroController {
         return "tableroEquipo";
     }
 
-    // Cambia el estado de una tarea del equipo desde el tablero (arrastrando la tarjeta, con el
-    // menú «Mover a…» o con Deshacer) y vuelve al tablero con los mismos filtros
+    // Mueve una tarjeta del tablero (arrastrándola, con el menú «Mover a…», con Subir y Bajar o
+    // con Deshacer) y vuelve al tablero con los mismos filtros. Sin ordenar, solo cambia el estado
+    // (estado). Con ordenar=true, además la deja justo detrás de despuesDe (vacío: al principio de
+    // la columna); sin estado, en la misma columna. Deja en el flash el estado y la tarea que tenía
+    // delante, para Deshacer.
     @PostMapping("/equipos/{id}/tareas/{idTarea}/mover")
     public String moverTarea(@PathVariable("id") Long idEquipo, @PathVariable("idTarea") Long idTarea,
-                             @RequestParam EstadoTareaEnum estado,
+                             @RequestParam(required = false) EstadoTareaEnum estado,
+                             @RequestParam(defaultValue = "false") boolean ordenar,
+                             @RequestParam(required = false) Long despuesDe,
                              @ModelAttribute FiltrosTablero filtros, RedirectAttributes redirect) {
         comprobarMiembro(idEquipo, null);
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
             throw new TareaNotFoundException();
         }
+        EstadoTareaEnum destino = estado != null ? estado : tarea.getEstado();
+        Long anterior = anteriorEnSuColumna(idEquipo, tarea);
+        boolean cambiaEstado = destino != tarea.getEstado();
+        boolean cambiaSitio = ordenar && (cambiaEstado || !Objects.equals(despuesDe, anterior));
 
-        if (tarea.getEstado() != estado) {
-            tareaService.cambiaEstadoTarea(idTarea, estado);
-            redirect.addFlashAttribute("mensaje", "«" + tarea.getTitulo() + "» pasa a " + estado.getDescripcion());
-            redirect.addFlashAttribute("deshacerTareaId", idTarea);
-            redirect.addFlashAttribute("deshacerEstado", tarea.getEstado());
+        try {
+            if (ordenar && cambiaSitio) {
+                tareaService.mueveTarea(idTarea, destino, despuesDe);
+            } else if (cambiaEstado) {
+                tareaService.cambiaEstadoTarea(idTarea, destino);
+            }
+            if (cambiaEstado || cambiaSitio) {
+                redirect.addFlashAttribute("mensaje", cambiaEstado
+                        ? "«" + tarea.getTitulo() + "» pasa a " + destino.getDescripcion()
+                        : "«" + tarea.getTitulo() + "» cambia de sitio");
+                redirect.addFlashAttribute("deshacerTareaId", idTarea);
+                redirect.addFlashAttribute("deshacerEstado", tarea.getEstado());
+                redirect.addFlashAttribute("deshacerDespuesDe", anterior);
+            }
+        } catch (TareaServiceException e) {
+            redirect.addFlashAttribute("error", "No se ha podido mover la tarea: " + e.getMessage());
         }
         return filtros.redirige(idEquipo, redirect);
+    }
+
+    // La tarea que va justo delante en su columna del tablero (null si es la primera)
+    private Long anteriorEnSuColumna(Long idEquipo, TareaData tarea) {
+        Long anterior = null;
+        for (TareaData t : tareaService.allTareasEquipo(idEquipo)) {
+            if (t.getId().equals(tarea.getId())) {
+                return anterior;
+            }
+            if (t.getEstado() == tarea.getEstado()) {
+                anterior = t.getId();
+            }
+        }
+        return anterior;
     }
 }

@@ -35,6 +35,8 @@ public class TareaData implements Serializable {
     private List<Long> responsableIds = new ArrayList<>();
     // Hito de una tarea de equipo (opcional)
     private Long hitoId;
+    // Orden en el tablero (solo tareas de equipo)
+    private Integer posicion;
     private String hitoNombre;
     private List<ResponsableData> responsables = new ArrayList<>();
     // Quién creó la tarea y cuándo, y cuándo se cambió por última vez
@@ -132,6 +134,14 @@ public class TareaData implements Serializable {
 
     public void setCategoriaIds(List<Long> categoriaIds) {
         this.categoriaIds = categoriaIds != null ? categoriaIds : new ArrayList<>();
+    }
+
+    public Integer getPosicion() {
+        return posicion;
+    }
+
+    public void setPosicion(Integer posicion) {
+        this.posicion = posicion;
     }
 
     public Long getHitoId() {

@@ -51,6 +51,10 @@ public class Tarea implements Serializable {
             inverseJoinColumns = @JoinColumn(name = "fk_usuario"))
     private Set<Usuario> responsables = new HashSet<>();
 
+    // Orden de la tarea de equipo en el tablero, el reparto y el detalle del equipo (las de
+    // menor posición, primero). Las tareas personales no tienen.
+    private Integer posicion;
+
     // Hito del equipo en el que está la tarea (solo tareas de equipo; como máximo uno)
     @ManyToOne
     @JoinColumn(name = "hito_id")
@@ -154,6 +158,10 @@ public class Tarea implements Serializable {
     public Set<Categoria> getCategorias() { return categorias; }
 
     public Set<Usuario> getResponsables() { return responsables; }
+
+    public Integer getPosicion() { return posicion; }
+
+    public void setPosicion(Integer posicion) { this.posicion = posicion; }
 
     public Hito getHito() { return hito; }
 

@@ -32,6 +32,8 @@
 --      y tareas.usuario_id queda solo para el dueño de las tareas personales
 --  15. Hitos del equipo (como los milestones de GitHub), con fecha límite opcional, y el
 --      hito de cada tarea de equipo (como máximo uno)
+--  16. Orden de las tareas de equipo en el tablero (posicion); las que ya había se numeran
+--      por id dentro de su equipo
 --
 
 -- 1. Categorías de tareas
@@ -158,3 +160,10 @@ CREATE TABLE public.hitos (
 );
 ALTER TABLE public.tareas ADD COLUMN hito_id bigint;
 ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_hito FOREIGN KEY (hito_id) REFERENCES public.hitos(id);
+
+-- 16. Orden de las tareas de equipo en el tablero. Las que ya había, por id dentro de su equipo.
+ALTER TABLE public.tareas ADD COLUMN posicion integer;
+UPDATE public.tareas t SET posicion = n.fila
+    FROM (SELECT id, row_number() OVER (PARTITION BY equipo_id ORDER BY id) AS fila
+          FROM public.tareas WHERE equipo_id IS NOT NULL) n
+    WHERE t.id = n.id;

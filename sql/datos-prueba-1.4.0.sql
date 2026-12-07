@@ -170,6 +170,12 @@ INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario) VALUES (12, 3);
 UPDATE public.tareas SET hito_id = 1 WHERE id = 10;
 UPDATE public.tareas SET hito_id = 2 WHERE id IN (11, 12, 13, 41);
 UPDATE public.tareas SET hito_id = 3 WHERE id IN (16, 17, 18);
+
+-- Orden de las tareas de equipo en el tablero: por id dentro de cada equipo
+UPDATE public.tareas t SET posicion = n.fila
+    FROM (SELECT id, row_number() OVER (PARTITION BY equipo_id ORDER BY id) AS fila
+          FROM public.tareas WHERE equipo_id IS NOT NULL) n
+    WHERE t.id = n.id;
 UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;
 
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas

@@ -52,6 +52,10 @@ public class InitDbServiceTest {
         assertThat(contar("SELECT COUNT(*) FROM hitos")).isEqualTo(3);
         assertThat(contar("SELECT COUNT(*) FROM hitos WHERE cerrado = TRUE")).isEqualTo(1);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE hito_id IS NOT NULL")).isEqualTo(8);
+        // Todas las de equipo tienen su sitio en el tablero, sin repetirse dentro del equipo
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND posicion IS NULL")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM (SELECT equipo_id, posicion FROM tareas WHERE equipo_id IS NOT NULL "
+                + "GROUP BY equipo_id, posicion HAVING COUNT(*) > 1) r")).isZero();
         assertThat(contar("SELECT COUNT(DISTINCT fk_tarea) FROM tarea_responsable")).isEqualTo(12);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL")).isZero();
         // Tareas en los tres estados y destacadas

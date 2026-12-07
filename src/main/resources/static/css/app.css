@@ -1481,3 +1481,11 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .tarjeta-tablero-detalles:empty {
     display: none;
 }
+
+/* Dónde caerá la tarjeta que se arrastra en el tablero */
+.marca-soltar {
+    height: 3px;
+    margin: -1px 0;
+    border-radius: 2px;
+    background-color: var(--acento);
+}

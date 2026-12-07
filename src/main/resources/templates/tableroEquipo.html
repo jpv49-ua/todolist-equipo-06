@@ -53,7 +53,7 @@
                onchange="this.form.submit()" th:checked="${filtros.descartadas}"/>
         <label class="chip" for="filtroDescartadas">Mostrar descartadas</label>
         <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
-        <span class="pista-reparto d-none d-lg-inline">Arrastra las tareas a otra columna para cambiar su estado</span>
+        <span class="pista-reparto d-none d-lg-inline">Arrastra las tareas para cambiar su estado o su orden</span>
     </form>
 
     <div class="tablero-contenedor">
@@ -66,7 +66,7 @@
                     <span class="columna-reparto-contador" th:text="${#lists.size(c.tareas)}"></span>
                 </h2>
 
-                <article class="tarjeta-reparto" draggable="true" th:each="tarea : ${c.tareas}"
+                <article class="tarjeta-reparto" draggable="true" th:each="tarea, it : ${c.tareas}" th:data-id="${tarea.id}"
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
                         <a class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"
@@ -96,16 +96,29 @@
                                     <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
                                 </svg>
                             </button>
-                            <form class="dropdown-menu dropdown-menu-end menu-mover" method="post"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
-                                <h6 class="dropdown-header">Mover a…</h6>
-                                <th:block th:replace="fragments :: filtrosTablero"></th:block>
-                                <button class="dropdown-item" type="submit" name="estado" th:each="e : ${estados}"
-                                        th:unless="${e == tarea.estado}" th:value="${e}">
-                                    <span class="estado-tarea" th:classappend="'estado-' + ${e}" aria-hidden="true"></span>
-                                    <span class="menu-mover-nombre" th:text="${e.descripcion}"></span>
-                                </button>
-                            </form>
+                            <div class="dropdown-menu dropdown-menu-end menu-mover">
+                                <form method="post"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <h6 class="dropdown-header">Mover a…</h6>
+                                    <th:block th:replace="fragments :: filtrosTablero"></th:block>
+                                    <button class="dropdown-item" type="submit" name="estado" th:each="e : ${estados}"
+                                            th:unless="${e == tarea.estado}" th:value="${e}">
+                                        <span class="estado-tarea" th:classappend="'estado-' + ${e}" aria-hidden="true"></span>
+                                        <span class="menu-mover-nombre" th:text="${e.descripcion}"></span>
+                                    </button>
+                                </form>
+                                <!-- Subir y Bajar: cambiar el orden dentro de la columna sin arrastrar -->
+                                <form method="post" th:if="${#lists.size(c.tareas) > 1}"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <div class="dropdown-divider"></div>
+                                    <th:block th:replace="fragments :: filtrosTablero"></th:block>
+                                    <input type="hidden" name="ordenar" value="true"/>
+                                    <button class="dropdown-item" type="submit" name="despuesDe" th:unless="${it.first}"
+                                            th:value="${it.index >= 2} ? ${c.tareas[it.index - 2].id} : ''">Subir</button>
+                                    <button class="dropdown-item" type="submit" name="despuesDe" th:unless="${it.last}"
+                                            th:value="${it.last} ? '' : ${c.tareas[it.index + 1].id}">Bajar</button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </article>
@@ -118,16 +131,20 @@
     <!-- Formulario que envía tablero.js al soltar una tarjeta en otra columna -->
     <form id="formMover" method="post" hidden>
         <input type="hidden" name="estado" value=""/>
+        <input type="hidden" name="ordenar" value="true"/>
+        <input type="hidden" name="despuesDe" value=""/>
         <th:block th:replace="fragments :: filtrosTablero"></th:block>
     </form>
 
-    <!-- Aviso tras mover, con Deshacer: vuelve a poner el estado anterior -->
+    <!-- Aviso tras mover, con Deshacer: vuelve a poner el estado y el sitio de antes -->
     <div class="aviso-reparto" role="status" th:if="${!#strings.isEmpty(mensaje)}">
         <span th:text="${mensaje}"></span>
         <form method="post" th:if="${deshacerTareaId != null}"
               th:action="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${deshacerTareaId})}">
             <th:block th:replace="fragments :: filtrosTablero"></th:block>
             <input type="hidden" name="estado" th:value="${deshacerEstado}"/>
+            <input type="hidden" name="ordenar" value="true"/>
+            <input type="hidden" name="despuesDe" th:value="${deshacerDespuesDe}"/>
             <button class="aviso-reparto-deshacer" type="submit">Deshacer</button>
         </form>
         <button type="button" class="btn-close btn-close-white" aria-label="Cerrar el aviso"></button>

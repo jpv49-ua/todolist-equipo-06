@@ -23,6 +23,8 @@ import madstodolist.repository.CategoriaRepository;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.Comparator;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.Collection;
@@ -91,6 +93,9 @@ public class TareaService {
         }
         Tarea tarea = new Tarea(equipo, tituloTarea.trim());
         tarea.getResponsables().addAll(miembros(equipo, idsResponsables));
+        // Al final del tablero
+        tarea.setPosicion(tareaRepository.findByEquipoIdOrderByIdAsc(idEquipo).stream()
+                .map(Tarea::getPosicion).filter(Objects::nonNull).max(Integer::compare).orElse(0) + 1);
         if (idCreador != null) {
             usuarioRepository.findById(idCreador).ifPresent(tarea::setCreadaPor);
         }
@@ -130,6 +135,50 @@ public class TareaService {
             throw new TareaServiceException("La tarea " + idTarea + " no pertenece a ningún equipo");
         }
         return tarea;
+    }
+
+    // Orden de las tareas de un equipo: por posición (las que no tienen, al final) y por id
+    private static final Comparator<Tarea> ORDEN_EQUIPO = Comparator
+            .comparing(Tarea::getPosicion, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(Tarea::getId);
+
+    // Lo que hace soltar una tarjeta en el tablero: la pone en el estado de la columna, justo
+    // detrás de idAnterior (que tiene que ser de esa columna), o al principio de la columna si
+    // idAnterior es null. Renumera las posiciones del equipo; solo se guardan las que cambian.
+    @Transactional
+    public TareaData mueveTarea(Long idTarea, EstadoTareaEnum estado, Long idAnterior) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        Tarea anterior = null;
+        if (idAnterior != null) {
+            anterior = tareaRepository.findById(idAnterior).orElse(null);
+            if (anterior == null || anterior.equals(tarea) || !tarea.getEquipo().equals(anterior.getEquipo())
+                    || anterior.getEstado() != estado) {
+                throw new TareaServiceException("La tarea " + idAnterior + " no está en esa columna del tablero");
+            }
+        }
+        List<Tarea> tareas = tareaRepository.findByEquipoIdOrderByIdAsc(tarea.getEquipo().getId()).stream()
+                .sorted(ORDEN_EQUIPO).collect(Collectors.toList());
+        tareas.remove(tarea);
+        int sitio;
+        if (anterior != null) {
+            sitio = tareas.indexOf(anterior) + 1;
+        } else {
+            sitio = tareas.size();
+            for (int i = 0; i < tareas.size(); i++) {
+                if (tareas.get(i).getEstado() == estado) {
+                    sitio = i;
+                    break;
+                }
+            }
+        }
+        tareas.add(sitio, tarea);
+        tarea.setEstado(estado);
+        for (int i = 0; i < tareas.size(); i++) {
+            if (!Integer.valueOf(i + 1).equals(tareas.get(i).getPosicion())) {
+                tareas.get(i).setPosicion(i + 1);
+            }
+        }
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
     }
 
     // Pone la tarea de equipo en un hito de su equipo (null: sin hito)
@@ -205,6 +254,7 @@ public class TareaService {
         }
 
         return tareaRepository.findByEquipoIdOrderByIdAsc(idEquipo).stream()
+                .sorted(ORDEN_EQUIPO)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
@@ -315,6 +365,8 @@ public class TareaService {
                 throw new TareaServiceException("El equipo de la tarea " + copia.getTitulo() + " ya no existe");
             }
             tarea = new Tarea(equipo, copia.getTitulo());
+            // Vuelve a su sitio del tablero
+            tarea.setPosicion(copia.getPosicion());
             // Vuelve a su hito, si sigue existiendo
             if (copia.getHitoId() != null) {
                 hitoRepository.findById(copia.getHitoId())
@@ -409,6 +461,7 @@ public class TareaService {
             throw new TareaServiceException("Equipo " + idEquipo + " no existe al listar tareas");
         }
         return tareaRepository.findByEquipoIdAndCategoriasIdOrderByIdAsc(idEquipo, idCategoria).stream()
+                .sorted(ORDEN_EQUIPO)
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
     }
