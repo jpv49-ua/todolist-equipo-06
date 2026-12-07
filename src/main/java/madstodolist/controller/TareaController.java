@@ -153,6 +153,19 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
+        // Las fechas se comprueban antes de tocar la tarea, para no dejarla a medias.
+        // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
+        try {
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+        } catch (TareaServiceException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("usuario", usuarioService.findById(idUsuario));
+            model.addAttribute("tarea", tarea);
+            model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
+            model.addAttribute("prioridades", PrioridadTareaEnum.values());
+            return "formEditarTarea";
+        }
+
         tareaService.modificaTarea(idTarea, tareaData.getTitulo());
         tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
         if (tareaData.getPrioridad() != null) {
