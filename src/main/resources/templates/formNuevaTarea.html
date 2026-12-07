@@ -13,6 +13,9 @@
 
     <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
         <div class="col-6">
+        <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}">
+            <span th:text="${error}"></span>
+        </div>
         <div class="mb-3">
             <label for="titulo">Título de la tarea:</label>
             <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>

@@ -71,6 +71,15 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
+        // Las fechas se comprueban antes de crear la tarea, para no crearla a medias.
+        // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
+        try {
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+        } catch (TareaServiceException e) {
+            model.addAttribute("error", e.getMessage());
+            return formNuevaTarea(idUsuario, tareaData, model, session);
+        }
+
         TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
         if (tareaData.getCategoriaId() != null) {
             tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());

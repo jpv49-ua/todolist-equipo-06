@@ -420,14 +420,21 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Comprueba que las fechas de una tarea son válidas: las dos son opcionales, pero
+    // si están las dos, la de fin no puede ser anterior a la de inicio. Los controladores
+    // la usan antes de crear o modificar una tarea, para no dejarla a medias.
+    public void compruebaFechas(LocalDate fechaInicio, LocalDate fechaFin) {
+        if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
+            throw new TareaServiceException("La fecha de fin no puede ser anterior a la de inicio");
+        }
+    }
+
     // Asigna a la tarea su fecha de inicio y su fecha de fin. Las dos son opcionales:
     // con null se quita esa fecha. Si están las dos, la de fin no puede ser anterior a la de inicio.
     @Transactional
     public TareaData asignaFechas(Long idTarea, LocalDate fechaInicio, LocalDate fechaFin) {
         logger.debug("Asignando las fechas " + fechaInicio + " - " + fechaFin + " a la tarea " + idTarea);
-        if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
-            throw new TareaServiceException("La fecha de fin no puede ser anterior a la de inicio");
-        }
+        compruebaFechas(fechaInicio, fechaFin);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
