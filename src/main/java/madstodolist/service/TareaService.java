@@ -495,6 +495,14 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    // Tareas del equipo (asignadas o no) que se ven en el calendario entre desde y hasta
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasEquipoEnPeriodo(Long idEquipo, LocalDate desde, LocalDate hasta) {
+        return allTareasEquipo(idEquipo).stream()
+                .filter(tarea -> estaEnPeriodo(tarea, desde, hasta))
+                .collect(Collectors.toList());
+    }
+
     // Una tarea ocupa del inicio al fin; si solo tiene una fecha, ocupa ese día, y sin fechas
     // no sale en el calendario. Está en el periodo si los dos intervalos se solapan.
     private boolean estaEnPeriodo(TareaData tarea, LocalDate desde, LocalDate hasta) {
