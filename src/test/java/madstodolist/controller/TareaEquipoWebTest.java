@@ -1208,4 +1208,16 @@ public class TareaEquipoWebTest {
                         containsString("Sacar la basura"),
                         containsString("/equipos/" + equipoId + "/tareas/" + asignadaId + "/editar"))));
     }
+
+    @Test
+    public void calendarioDelEquipoDeUnNoMiembroDevuelveUnauthorized() throws Exception {
+        // GIVEN un equipo del que el usuario logeado no es miembro
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN no puede ver su calendario
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario"))
+                .andExpect(status().isUnauthorized());
+    }
 }
