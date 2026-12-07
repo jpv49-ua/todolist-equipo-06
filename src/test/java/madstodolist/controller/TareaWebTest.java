@@ -972,4 +972,20 @@ public class TareaWebTest {
         assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    @Test
+    public void listadoDeTareasMuestraLasFechasDeInicioYDeFin() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el listado muestra las fechas en formato dd/MM/yyyy
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("01/12/2026"),
+                        containsString("15/12/2026"))));
+    }
 }
