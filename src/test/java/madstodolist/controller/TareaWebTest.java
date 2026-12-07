@@ -945,4 +945,31 @@ public class TareaWebTest {
         assertThat(tarea.getFechaInicio()).isNull();
         assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 20));
     }
+
+    @Test
+    public void editarTareaConFinAnteriorAlInicioNoCambiaNadaYMuestraElError() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se edita con otro título y la fecha de fin anterior a la de inicio
+        // THEN se vuelve al formulario con el error y con lo que se había escrito
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar la moto")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-01"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("La fecha de fin no puede ser anterior a la de inicio"),
+                        containsString("value=\"Lavar la moto\""))));
+
+        // y la tarea no ha cambiado: ni el título ni las fechas
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getTitulo()).isEqualTo("Lavar coche");
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
 }
