@@ -61,63 +61,66 @@ INSERT INTO public.categorias (id, nombre, color, usuario_id, equipo_id) VALUES
     (9, 'Casa',        'NARANJA', 5,    NULL);
 
 -- Tareas. usuario_id NULL con equipo_id = tarea de equipo sin asignar
-INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_id, destacada, comentario) VALUES
+-- Fechas de inicio y de fin relativas al día de la carga, para que los datos no se queden
+-- viejos: las hechas ya acabaron, las que están en progreso empezaron y aún no han
+-- acabado, y las pendientes empiezan más adelante
+INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, categoria_id, destacada, comentario, fecha_inicio, fecha_fin) VALUES
     -- Personales de user
-    (1,  'Lavar coche',                             1,    NULL, 'TODO',        1,    false, NULL),
-    (2,  'Renovar DNI',                             1,    NULL, 'TODO',        2,    true,  'Pedir cita previa en la web de la policía'),
-    (3,  'Pedir cita con el dentista',              1,    NULL, 'IN_PROGRESS', 3,    false, NULL),
-    (4,  'Pagar la matrícula',                      1,    NULL, 'DONE',        2,    false, NULL),
-    (5,  'Comprar regalo de cumpleaños',            1,    NULL, 'TODO',        1,    true,  'Para el sábado'),
-    (6,  'Ir al gimnasio',                          1,    NULL, 'DONE',        NULL, false, NULL),
+    (1,  'Lavar coche',                             1,    NULL, 'TODO',        1,    false, NULL, CURRENT_DATE + 2, CURRENT_DATE + 3),
+    (2,  'Renovar DNI',                             1,    NULL, 'TODO',        2,    true,  'Pedir cita previa en la web de la policía', CURRENT_DATE + 5, CURRENT_DATE + 20),
+    (3,  'Pedir cita con el dentista',              1,    NULL, 'IN_PROGRESS', 3,    false, NULL, CURRENT_DATE - 3, CURRENT_DATE + 4),
+    (4,  'Pagar la matrícula',                      1,    NULL, 'DONE',        2,    false, NULL, CURRENT_DATE - 20, CURRENT_DATE - 15),
+    (5,  'Comprar regalo de cumpleaños',            1,    NULL, 'TODO',        1,    true,  'Para el sábado', CURRENT_DATE + 1, CURRENT_DATE + 5),
+    (6,  'Ir al gimnasio',                          1,    NULL, 'DONE',        NULL, false, NULL, CURRENT_DATE - 7, CURRENT_DATE - 1),
     -- Personales de otros usuarios
-    (7,  'Preparar el examen de MADS',              3,    NULL, 'IN_PROGRESS', NULL, true,  NULL),
-    (8,  'Devolver libros a la biblioteca',         3,    NULL, 'TODO',        NULL, false, NULL),
-    (9,  'Arreglar la bicicleta',                   4,    NULL, 'TODO',        NULL, false, NULL),
+    (7,  'Preparar el examen de MADS',              3,    NULL, 'IN_PROGRESS', NULL, true,  NULL, CURRENT_DATE - 10, CURRENT_DATE + 6),
+    (8,  'Devolver libros a la biblioteca',         3,    NULL, 'TODO',        NULL, false, NULL, CURRENT_DATE + 1, CURRENT_DATE + 7),
+    (9,  'Arreglar la bicicleta',                   4,    NULL, 'TODO',        NULL, false, NULL, CURRENT_DATE + 3, CURRENT_DATE + 10),
     -- Equipo Proyecto Web
-    (10, 'Diseñar el modelo de datos',              1,    1,    'DONE',        4,    false, NULL),
-    (11, 'Maquetar la página de inicio',            3,    1,    'IN_PROGRESS', 5,    true,  'Seguir el prototipo de Figma'),
-    (12, 'Crear la API de usuarios',                4,    1,    'IN_PROGRESS', 4,    false, NULL),
-    (13, 'Añadir validación a los formularios',     1,    1,    'TODO',        5,    false, NULL),
-    (14, 'Configurar la integración continua',      NULL, 1,    'TODO',        4,    false, NULL),
-    (15, 'Revisar la accesibilidad',                NULL, 1,    'TODO',        5,    false, NULL),
+    (10, 'Diseñar el modelo de datos',              1,    1,    'DONE',        4,    false, NULL, CURRENT_DATE - 21, CURRENT_DATE - 14),
+    (11, 'Maquetar la página de inicio',            3,    1,    'IN_PROGRESS', 5,    true,  'Seguir el prototipo de Figma', CURRENT_DATE - 7, CURRENT_DATE + 5),
+    (12, 'Crear la API de usuarios',                4,    1,    'IN_PROGRESS', 4,    false, NULL, CURRENT_DATE - 5, CURRENT_DATE + 9),
+    (13, 'Añadir validación a los formularios',     1,    1,    'TODO',        5,    false, NULL, CURRENT_DATE + 6, CURRENT_DATE + 13),
+    (14, 'Configurar la integración continua',      NULL, 1,    'TODO',        4,    false, NULL, CURRENT_DATE + 3, CURRENT_DATE + 8),
+    (15, 'Revisar la accesibilidad',                NULL, 1,    'TODO',        5,    false, NULL, CURRENT_DATE + 10, CURRENT_DATE + 20),
     -- Equipo App Móvil
-    (16, 'Corregir el cierre al girar la pantalla', 5,    2,    'IN_PROGRESS', 6,    true,  NULL),
-    (17, 'Las notificaciones llegan duplicadas',    3,    2,    'TODO',        6,    false, NULL),
-    (18, 'Publicar la beta en la tienda',           1,    2,    'DONE',        NULL, false, NULL),
-    (19, 'El botón de volver no responde',          NULL, 2,    'TODO',        6,    false, NULL),
+    (16, 'Corregir el cierre al girar la pantalla', 5,    2,    'IN_PROGRESS', 6,    true,  NULL, CURRENT_DATE - 2, CURRENT_DATE + 3),
+    (17, 'Las notificaciones llegan duplicadas',    3,    2,    'TODO',        6,    false, NULL, CURRENT_DATE + 2, CURRENT_DATE + 6),
+    (18, 'Publicar la beta en la tienda',           1,    2,    'DONE',        NULL, false, NULL, CURRENT_DATE - 12, CURRENT_DATE - 8),
+    (19, 'El botón de volver no responde',          NULL, 2,    'TODO',        6,    false, NULL, CURRENT_DATE + 4, CURRENT_DATE + 7),
     -- Equipo Marketing
-    (20, 'Preparar la campaña de lanzamiento',      4,    3,    'IN_PROGRESS', NULL, false, NULL),
-    (21, 'Escribir la nota de prensa',              5,    3,    'TODO',        NULL, false, NULL),
-    (22, 'Diseñar los carteles',                    NULL, 3,    'TODO',        NULL, false, NULL),
+    (20, 'Preparar la campaña de lanzamiento',      4,    3,    'IN_PROGRESS', NULL, false, NULL, CURRENT_DATE - 14, CURRENT_DATE + 14),
+    (21, 'Escribir la nota de prensa',              5,    3,    'TODO',        NULL, false, NULL, CURRENT_DATE + 7, CURRENT_DATE + 10),
+    (22, 'Diseñar los carteles',                    NULL, 3,    'TODO',        NULL, false, NULL, CURRENT_DATE + 5, CURRENT_DATE + 12),
     -- Personales del administrador (no es miembro de ningún equipo)
-    (23, 'Revisar los usuarios bloqueados',         2,    NULL, 'TODO',        NULL, true,  NULL),
-    (24, 'Preparar la copia de seguridad',          2,    NULL, 'IN_PROGRESS', NULL, false, 'Antes del viernes'),
-    (25, 'Actualizar la página Acerca de',          2,    NULL, 'DONE',        NULL, false, NULL),
+    (23, 'Revisar los usuarios bloqueados',         2,    NULL, 'TODO',        NULL, true,  NULL, CURRENT_DATE + 1, CURRENT_DATE + 2),
+    (24, 'Preparar la copia de seguridad',          2,    NULL, 'IN_PROGRESS', NULL, false, 'Antes del viernes', CURRENT_DATE - 1, CURRENT_DATE + 3),
+    (25, 'Actualizar la página Acerca de',          2,    NULL, 'DONE',        NULL, false, NULL, CURRENT_DATE - 6, CURRENT_DATE - 4),
     -- Más tareas personales de user
-    (26, 'Llamar al fontanero',                     1,    NULL, 'TODO',        1,    false, NULL),
-    (27, 'Hacer la declaración de la renta',        1,    NULL, 'IN_PROGRESS', 2,    true,  'Plazo hasta el 30 de junio'),
+    (26, 'Llamar al fontanero',                     1,    NULL, 'TODO',        1,    false, NULL, CURRENT_DATE + 1, CURRENT_DATE + 1),
+    (27, 'Hacer la declaración de la renta',        1,    NULL, 'IN_PROGRESS', 2,    true,  'Plazo hasta el 30 de junio', CURRENT_DATE - 15, CURRENT_DATE + 30),
     -- Más tareas personales del administrador
-    (28, 'Revisar el registro de nuevos usuarios',  2,    NULL, 'TODO',        NULL, false, NULL),
-    (29, 'Eliminar los equipos sin miembros',       2,    NULL, 'DONE',        NULL, false, NULL),
+    (28, 'Revisar el registro de nuevos usuarios',  2,    NULL, 'TODO',        NULL, false, NULL, CURRENT_DATE + 2, CURRENT_DATE + 4),
+    (29, 'Eliminar los equipos sin miembros',       2,    NULL, 'DONE',        NULL, false, NULL, CURRENT_DATE - 9, CURRENT_DATE - 9),
     -- Más tareas personales de Ana
-    (30, 'Entregar la práctica de MADS',            3,    NULL, 'IN_PROGRESS', 7,    false, 'Falta la memoria'),
-    (31, 'Comprar los billetes de tren',            3,    NULL, 'TODO',        NULL, true,  NULL),
-    (32, 'Renovar el carné de la biblioteca',       3,    NULL, 'DONE',        7,    false, NULL),
+    (30, 'Entregar la práctica de MADS',            3,    NULL, 'IN_PROGRESS', 7,    false, 'Falta la memoria', CURRENT_DATE - 12, CURRENT_DATE + 4),
+    (31, 'Comprar los billetes de tren',            3,    NULL, 'TODO',        NULL, true,  NULL, CURRENT_DATE + 3, CURRENT_DATE + 6),
+    (32, 'Renovar el carné de la biblioteca',       3,    NULL, 'DONE',        7,    false, NULL, CURRENT_DATE - 4, CURRENT_DATE - 3),
     -- Más tareas personales de Luis
-    (33, 'Preparar la presentación del TFG',        4,    NULL, 'IN_PROGRESS', NULL, true,  NULL),
-    (34, 'Apuntarse a pádel',                       4,    NULL, 'TODO',        8,    false, NULL),
-    (35, 'Pagar el alquiler',                       4,    NULL, 'DONE',        NULL, false, NULL),
+    (33, 'Preparar la presentación del TFG',        4,    NULL, 'IN_PROGRESS', NULL, true,  NULL, CURRENT_DATE - 20, CURRENT_DATE + 25),
+    (34, 'Apuntarse a pádel',                       4,    NULL, 'TODO',        8,    false, NULL, CURRENT_DATE + 7, CURRENT_DATE + 14),
+    (35, 'Pagar el alquiler',                       4,    NULL, 'DONE',        NULL, false, NULL, CURRENT_DATE - 6, CURRENT_DATE - 6),
     -- Tareas personales de Marta
-    (36, 'Organizar la cena del equipo',            5,    NULL, 'TODO',        NULL, true,  NULL),
-    (37, 'Pedir las vacaciones',                    5,    NULL, 'IN_PROGRESS', NULL, false, 'Del 1 al 15 de agosto'),
-    (38, 'Revisar el contrato de la luz',           5,    NULL, 'TODO',        9,    false, NULL),
-    (39, 'Enviar el currículum',                    5,    NULL, 'DONE',        NULL, false, NULL),
+    (36, 'Organizar la cena del equipo',            5,    NULL, 'TODO',        NULL, true,  NULL, CURRENT_DATE + 10, CURRENT_DATE + 18),
+    (37, 'Pedir las vacaciones',                    5,    NULL, 'IN_PROGRESS', NULL, false, 'Del 1 al 15 de agosto', CURRENT_DATE - 2, CURRENT_DATE + 5),
+    (38, 'Revisar el contrato de la luz',           5,    NULL, 'TODO',        9,    false, NULL, CURRENT_DATE + 4, CURRENT_DATE + 11),
+    (39, 'Enviar el currículum',                    5,    NULL, 'DONE',        NULL, false, NULL, CURRENT_DATE - 3, CURRENT_DATE - 2),
     -- Tarea personal de Pepe (bloqueado): la ve si el administrador lo desbloquea
-    (40, 'Recuperar la contraseña',                 6,    NULL, 'TODO',        NULL, false, NULL),
+    (40, 'Recuperar la contraseña',                 6,    NULL, 'TODO',        NULL, false, NULL, CURRENT_DATE + 1, CURRENT_DATE + 3),
     -- Más tareas de equipo
-    (41, 'Escribir los tests de la API',            4,    1,    'TODO',        4,    false, NULL),
-    (42, 'Añadir el modo oscuro',                   5,    2,    'IN_PROGRESS', NULL, false, NULL),
-    (43, 'Publicar el anuncio en redes sociales',   4,    3,    'DONE',        NULL, false, NULL);
+    (41, 'Escribir los tests de la API',            4,    1,    'TODO',        4,    false, NULL, CURRENT_DATE + 9, CURRENT_DATE + 16),
+    (42, 'Añadir el modo oscuro',                   5,    2,    'IN_PROGRESS', NULL, false, NULL, CURRENT_DATE - 4, CURRENT_DATE + 10),
+    (43, 'Publicar el anuncio en redes sociales',   4,    3,    'DONE',        NULL, false, NULL, CURRENT_DATE - 10, CURRENT_DATE - 7);
 
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
 SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios));

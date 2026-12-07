@@ -47,6 +47,15 @@ public class InitDbServiceTest {
         // Tareas en los tres estados y destacadas
         assertThat(contar("SELECT COUNT(DISTINCT estado) FROM tareas")).isEqualTo(3);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE destacada = TRUE")).isEqualTo(10);
+        // Todas las tareas tienen fechas, con el fin igual o posterior al inicio:
+        // las hechas ya acabaron, las que están en progreso siguen abiertas hoy y
+        // las pendientes empiezan más adelante
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_inicio IS NULL OR fecha_fin IS NULL")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE fecha_fin < fecha_inicio")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'DONE' AND fecha_fin >= CURRENT_DATE")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'IN_PROGRESS' "
+                + "AND (fecha_inicio > CURRENT_DATE OR fecha_fin < CURRENT_DATE)")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE estado = 'TODO' AND fecha_inicio <= CURRENT_DATE")).isZero();
 
         // Usuarios con los que se entra en la aplicación
         Usuario user = usuarioRepository.findByEmail("user@ua").orElseThrow();

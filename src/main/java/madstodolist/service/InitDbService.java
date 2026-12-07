@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.PostConstruct;
 import java.sql.Date;
+import java.time.LocalDate;
 
 import static madstodolist.model.EstadoTareaEnum.DONE;
 import static madstodolist.model.EstadoTareaEnum.IN_PROGRESS;
@@ -67,66 +68,66 @@ public class InitDbService {
         Categoria casa = crearCategoria(new Categoria(marta, "Casa"), ColorCategoriaEnum.NARANJA);
 
         // Tareas personales de user
-        crearTarea(user, null, "Lavar coche", TODO, personal, false, null);
-        crearTarea(user, null, "Renovar DNI", TODO, tramites, true, "Pedir cita previa en la web de la policía");
-        crearTarea(user, null, "Pedir cita con el dentista", IN_PROGRESS, salud, false, null);
-        crearTarea(user, null, "Pagar la matrícula", DONE, tramites, false, null);
-        crearTarea(user, null, "Comprar regalo de cumpleaños", TODO, personal, true, "Para el sábado");
-        crearTarea(user, null, "Ir al gimnasio", DONE, null, false, null);
+        crearTarea(user, null, "Lavar coche", TODO, personal, false, null, 2, 3);
+        crearTarea(user, null, "Renovar DNI", TODO, tramites, true, "Pedir cita previa en la web de la policía", 5, 20);
+        crearTarea(user, null, "Pedir cita con el dentista", IN_PROGRESS, salud, false, null, -3, 4);
+        crearTarea(user, null, "Pagar la matrícula", DONE, tramites, false, null, -20, -15);
+        crearTarea(user, null, "Comprar regalo de cumpleaños", TODO, personal, true, "Para el sábado", 1, 5);
+        crearTarea(user, null, "Ir al gimnasio", DONE, null, false, null, -7, -1);
         // Tareas personales de otros usuarios
-        crearTarea(ana, null, "Preparar el examen de MADS", IN_PROGRESS, null, true, null);
-        crearTarea(ana, null, "Devolver libros a la biblioteca", TODO, null, false, null);
-        crearTarea(luis, null, "Arreglar la bicicleta", TODO, null, false, null);
+        crearTarea(ana, null, "Preparar el examen de MADS", IN_PROGRESS, null, true, null, -10, 6);
+        crearTarea(ana, null, "Devolver libros a la biblioteca", TODO, null, false, null, 1, 7);
+        crearTarea(luis, null, "Arreglar la bicicleta", TODO, null, false, null, 3, 10);
 
         // Tareas del equipo Proyecto Web
-        crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null);
-        crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma");
-        crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null);
-        crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null);
-        crearTarea(null, web, "Configurar la integración continua", TODO, backend, false, null);
-        crearTarea(null, web, "Revisar la accesibilidad", TODO, frontend, false, null);
+        crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null, -21, -14);
+        crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma", -7, 5);
+        crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9);
+        crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null, 6, 13);
+        crearTarea(null, web, "Configurar la integración continua", TODO, backend, false, null, 3, 8);
+        crearTarea(null, web, "Revisar la accesibilidad", TODO, frontend, false, null, 10, 20);
 
         // Tareas del equipo App Móvil
-        crearTarea(marta, movil, "Corregir el cierre al girar la pantalla", IN_PROGRESS, bugs, true, null);
-        crearTarea(ana, movil, "Las notificaciones llegan duplicadas", TODO, bugs, false, null);
-        crearTarea(user, movil, "Publicar la beta en la tienda", DONE, null, false, null);
-        crearTarea(null, movil, "El botón de volver no responde", TODO, bugs, false, null);
+        crearTarea(marta, movil, "Corregir el cierre al girar la pantalla", IN_PROGRESS, bugs, true, null, -2, 3);
+        crearTarea(ana, movil, "Las notificaciones llegan duplicadas", TODO, bugs, false, null, 2, 6);
+        crearTarea(user, movil, "Publicar la beta en la tienda", DONE, null, false, null, -12, -8);
+        crearTarea(null, movil, "El botón de volver no responde", TODO, bugs, false, null, 4, 7);
 
         // Tareas del equipo Marketing (user no es miembro)
-        crearTarea(luis, marketing, "Preparar la campaña de lanzamiento", IN_PROGRESS, null, false, null);
-        crearTarea(marta, marketing, "Escribir la nota de prensa", TODO, null, false, null);
-        crearTarea(null, marketing, "Diseñar los carteles", TODO, null, false, null);
+        crearTarea(luis, marketing, "Preparar la campaña de lanzamiento", IN_PROGRESS, null, false, null, -14, 14);
+        crearTarea(marta, marketing, "Escribir la nota de prensa", TODO, null, false, null, 7, 10);
+        crearTarea(null, marketing, "Diseñar los carteles", TODO, null, false, null, 5, 12);
 
         // Tareas personales del administrador (no es miembro de ningún equipo)
-        crearTarea(admin, null, "Revisar los usuarios bloqueados", TODO, null, true, null);
-        crearTarea(admin, null, "Preparar la copia de seguridad", IN_PROGRESS, null, false, "Antes del viernes");
-        crearTarea(admin, null, "Actualizar la página Acerca de", DONE, null, false, null);
+        crearTarea(admin, null, "Revisar los usuarios bloqueados", TODO, null, true, null, 1, 2);
+        crearTarea(admin, null, "Preparar la copia de seguridad", IN_PROGRESS, null, false, "Antes del viernes", -1, 3);
+        crearTarea(admin, null, "Actualizar la página Acerca de", DONE, null, false, null, -6, -4);
 
         // Más tareas personales de user
-        crearTarea(user, null, "Llamar al fontanero", TODO, personal, false, null);
-        crearTarea(user, null, "Hacer la declaración de la renta", IN_PROGRESS, tramites, true, "Plazo hasta el 30 de junio");
+        crearTarea(user, null, "Llamar al fontanero", TODO, personal, false, null, 1, 1);
+        crearTarea(user, null, "Hacer la declaración de la renta", IN_PROGRESS, tramites, true, "Plazo hasta el 30 de junio", -15, 30);
         // Más tareas personales del administrador
-        crearTarea(admin, null, "Revisar el registro de nuevos usuarios", TODO, null, false, null);
-        crearTarea(admin, null, "Eliminar los equipos sin miembros", DONE, null, false, null);
+        crearTarea(admin, null, "Revisar el registro de nuevos usuarios", TODO, null, false, null, 2, 4);
+        crearTarea(admin, null, "Eliminar los equipos sin miembros", DONE, null, false, null, -9, -9);
         // Más tareas personales de Ana
-        crearTarea(ana, null, "Entregar la práctica de MADS", IN_PROGRESS, universidad, false, "Falta la memoria");
-        crearTarea(ana, null, "Comprar los billetes de tren", TODO, null, true, null);
-        crearTarea(ana, null, "Renovar el carné de la biblioteca", DONE, universidad, false, null);
+        crearTarea(ana, null, "Entregar la práctica de MADS", IN_PROGRESS, universidad, false, "Falta la memoria", -12, 4);
+        crearTarea(ana, null, "Comprar los billetes de tren", TODO, null, true, null, 3, 6);
+        crearTarea(ana, null, "Renovar el carné de la biblioteca", DONE, universidad, false, null, -4, -3);
         // Más tareas personales de Luis
-        crearTarea(luis, null, "Preparar la presentación del TFG", IN_PROGRESS, null, true, null);
-        crearTarea(luis, null, "Apuntarse a pádel", TODO, deporte, false, null);
-        crearTarea(luis, null, "Pagar el alquiler", DONE, null, false, null);
+        crearTarea(luis, null, "Preparar la presentación del TFG", IN_PROGRESS, null, true, null, -20, 25);
+        crearTarea(luis, null, "Apuntarse a pádel", TODO, deporte, false, null, 7, 14);
+        crearTarea(luis, null, "Pagar el alquiler", DONE, null, false, null, -6, -6);
         // Tareas personales de Marta
-        crearTarea(marta, null, "Organizar la cena del equipo", TODO, null, true, null);
-        crearTarea(marta, null, "Pedir las vacaciones", IN_PROGRESS, null, false, "Del 1 al 15 de agosto");
-        crearTarea(marta, null, "Revisar el contrato de la luz", TODO, casa, false, null);
-        crearTarea(marta, null, "Enviar el currículum", DONE, null, false, null);
+        crearTarea(marta, null, "Organizar la cena del equipo", TODO, null, true, null, 10, 18);
+        crearTarea(marta, null, "Pedir las vacaciones", IN_PROGRESS, null, false, "Del 1 al 15 de agosto", -2, 5);
+        crearTarea(marta, null, "Revisar el contrato de la luz", TODO, casa, false, null, 4, 11);
+        crearTarea(marta, null, "Enviar el currículum", DONE, null, false, null, -3, -2);
         // Tarea personal de Pepe (bloqueado): la ve si el administrador lo desbloquea
-        crearTarea(bloqueado, null, "Recuperar la contraseña", TODO, null, false, null);
+        crearTarea(bloqueado, null, "Recuperar la contraseña", TODO, null, false, null, 1, 3);
         // Más tareas de equipo
-        crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null);
-        crearTarea(marta, movil, "Añadir el modo oscuro", IN_PROGRESS, null, false, null);
-        crearTarea(luis, marketing, "Publicar el anuncio en redes sociales", DONE, null, false, null);
+        crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null, 9, 16);
+        crearTarea(marta, movil, "Añadir el modo oscuro", IN_PROGRESS, null, false, null, -4, 10);
+        crearTarea(luis, marketing, "Publicar el anuncio en redes sociales", DONE, null, false, null, -10, -7);
     }
 
     private Usuario crearUsuario(String email, String nombre, String password, String fechaNacimiento) {
@@ -155,15 +156,19 @@ public class InitDbService {
     }
 
     // Tarea personal (equipo null), de equipo asignada (los dos)
-    // o de equipo sin asignar (usuario null)
+    // o de equipo sin asignar (usuario null). Las fechas de inicio y de fin se dan en días
+    // desde hoy (negativos, en el pasado), igual que en sql/datos-prueba-1.4.0.sql
     private void crearTarea(Usuario usuario, Equipo equipo, String titulo, EstadoTareaEnum estado,
-                            Categoria categoria, boolean destacada, String comentario) {
+                            Categoria categoria, boolean destacada, String comentario,
+                            int diasInicio, int diasFin) {
         Tarea tarea = usuario != null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
         tarea.setEquipo(equipo);
         tarea.setEstado(estado);
         tarea.setCategoria(categoria);
         tarea.setDestacada(destacada);
         tarea.setComentario(comentario);
+        tarea.setFechaInicio(LocalDate.now().plusDays(diasInicio));
+        tarea.setFechaFin(LocalDate.now().plusDays(diasFin));
         tareaRepository.save(tarea);
     }
     private RolEquipo crearRol(Equipo equipo, String nombre, Usuario... miembros) {
