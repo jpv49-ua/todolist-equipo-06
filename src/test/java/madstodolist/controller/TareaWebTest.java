@@ -1006,4 +1006,18 @@ public class TareaWebTest {
                         containsString("Desde 01/12/2026"),
                         containsString("Hasta 15/12/2026"))));
     }
+
+    @Test
+    public void detalleDeTareaMuestraSusFechas() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // WHEN, THEN el detalle de la tarea muestra sus fechas
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("01/12/2026 → 15/12/2026")));
+    }
 }
