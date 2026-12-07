@@ -74,6 +74,19 @@ public class Equipo  implements Serializable {
         usuario.getEquipos().remove(this);
     }
 
+    //Líder del equipo --> quien lo creó, o a quien se le haya cedido.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "administrador_id")
+    private Usuario administrador;
+
+    public Usuario getAdministrador() {
+        return administrador;
+    }
+
+    public void setAdministrador(Usuario administrador) {
+        this.administrador = administrador;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

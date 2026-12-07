@@ -5,6 +5,8 @@ import java.util.Objects;
 public class EquipoData {
     private Long id;
     private String nombre;
+    private Long administradorId;
+    private String administradorNombre;
 
     public void setId(Long id) {
         this.id = id;
@@ -20,6 +22,22 @@ public class EquipoData {
 
     public String getNombre() {
         return nombre;
+    }
+
+    public Long getAdministradorId() {
+        return administradorId;
+    }
+
+    public void setAdministradorId(Long administradorId) {
+        this.administradorId = administradorId;
+    }
+
+    public String getAdministradorNombre() {
+        return administradorNombre;
+    }
+
+    public void setAdministradorNombre(String administradorNombre) {
+        this.administradorNombre = administradorNombre;
     }
 
     @Override

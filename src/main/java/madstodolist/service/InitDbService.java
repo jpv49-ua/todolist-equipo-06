@@ -1,15 +1,7 @@
 package madstodolist.service;
 
-import madstodolist.model.Categoria;
-import madstodolist.model.ColorCategoriaEnum;
-import madstodolist.model.Equipo;
-import madstodolist.model.EstadoTareaEnum;
-import madstodolist.model.Tarea;
-import madstodolist.model.Usuario;
-import madstodolist.repository.CategoriaRepository;
-import madstodolist.repository.EquipoRepository;
-import madstodolist.repository.TareaRepository;
-import madstodolist.repository.UsuarioRepository;
+import madstodolist.model.*;
+import madstodolist.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
@@ -37,6 +29,8 @@ public class InitDbService {
     private CategoriaRepository categoriaRepository;
     @Autowired
     private EquipoRepository equipoRepository;
+    @Autowired
+    private RolEquipoRepository rolEquipoRepository;
 
     // Se ejecuta tras crear el contexto de la aplicación
     // para inicializar la base de datos
@@ -145,9 +139,11 @@ public class InitDbService {
         return usuarioRepository.save(usuario);
     }
 
-    private Equipo crearEquipo(String nombre, Usuario... miembros) {
+    private Equipo crearEquipo(String nombre, Usuario lider, Usuario... otros) {
         Equipo equipo = new Equipo(nombre);
-        for (Usuario miembro : miembros) {
+        equipo.setAdministrador(lider);
+        equipo.addUsuario(lider);
+        for (Usuario miembro : otros) {
             equipo.addUsuario(miembro);
         }
         return equipoRepository.save(equipo);
@@ -169,5 +165,12 @@ public class InitDbService {
         tarea.setDestacada(destacada);
         tarea.setComentario(comentario);
         tareaRepository.save(tarea);
+    }
+    private RolEquipo crearRol(Equipo equipo, String nombre, Usuario... miembros) {
+        RolEquipo rol = new RolEquipo(equipo, nombre);
+        for (Usuario miembro : miembros) {
+            rol.addUsuario(miembro);
+        }
+        return rolEquipoRepository.save(rol);
     }
 }

@@ -53,6 +53,21 @@ public class EquipoService {
         return modelMapper.map(equipo, EquipoData.class);
     }
 
+    //Crea un equipo con un líder
+    @Transactional
+    public EquipoData crearEquipo(String nombre, Long idAdministrador) {
+        comprobarNombreValido(nombre);
+        Usuario administrador = usuarioRepository.findById(idAdministrador).orElse(null);
+        if (administrador == null) {
+            throw new EquipoServiceException("Usuario " + idAdministrador + " no existe");
+        }
+        Equipo equipo = new Equipo(nombre);
+        equipo.setAdministrador(administrador);
+        equipo.addUsuario(administrador);
+        equipoRepository.save(equipo);
+        return modelMapper.map(equipo, EquipoData.class);
+    }
+
     @Transactional
     public EquipoData modificarNombreEquipo(Long id, String nombre) {
         comprobarNombreValido(nombre);
@@ -118,6 +133,8 @@ public class EquipoService {
         equipo.addUsuario(usuario);
     }
 
+    //Saca a un usuario del equipo, ya sea porque se va o porque lo expulsan.
+    //El líder no puede salir sin ceder antes el liderazgo, y las tareas del equipo que tuviera asignadas quedan sin responsable, no se borran.
     @Transactional
     public void eliminarUsuarioDeEquipo(Long equipoId, Long usuarioId) {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
@@ -129,8 +146,19 @@ public class EquipoService {
             throw new EquipoServiceException("Usuario " + usuarioId + " no existe");
         }
         if (!equipo.getUsuarios().contains(usuario)) {
-            throw new EquipoServiceException("Usuario " + usuarioId + " no pertenece al equipo " + equipoId);
+            throw new EquipoServiceException("Usuario " + usuarioId
+                    + " no pertenece al equipo " + equipoId);
         }
+        Usuario administrador = equipo.getAdministrador();
+        if (administrador != null && administrador.getId().equals(usuarioId)) {
+            throw new EquipoServiceException("El líder no puede salir del equipo sin ceder antes el liderazgo");
+        }
+
+        //Sus tareas del equipo se quedan en el equipo, pero sin responsable
+        tareaRepository.findByEquipoIdOrderByIdAsc(equipoId).stream()
+                .filter(tarea -> usuario.equals(tarea.getUsuario()))
+                .forEach(tarea -> tarea.setUsuario(null));
+
         equipo.removeUsuario(usuario);
     }
 
@@ -164,6 +192,20 @@ public class EquipoService {
     }
 
     @Transactional(readOnly = true)
+    public boolean esAdministradorDeEquipo(Long equipoId, Long usuarioId) {
+        Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
+        if (equipo == null) {
+            throw new EquipoServiceException("Equipo " + equipoId + " no existe");
+        }
+        Usuario administrador = equipo.getAdministrador();
+        if (administrador == null || !administrador.getId().equals(usuarioId)) {
+            return false;
+        }
+        // Un ex-miembro no sigue siendo líder aunque la columna lo diga
+        return equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(usuarioId));
+    }
+
+    @Transactional(readOnly = true)
     public List<EquipoData> equiposUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id).orElse(null);
         if (usuario == null) {
@@ -173,5 +215,22 @@ public class EquipoService {
                 .sorted(Comparator.comparing(Equipo::getNombre))
                 .map(equipo -> modelMapper.map(equipo, EquipoData.class))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void cambiarAdministrador(Long equipoId, Long nuevoAdministradorId) {
+        Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
+        if (equipo == null) {
+            throw new EquipoServiceException("Equipo " + equipoId + " no existe");
+        }
+        Usuario nuevo = usuarioRepository.findById(nuevoAdministradorId).orElse(null);
+        if (nuevo == null) {
+            throw new EquipoServiceException("Usuario " + nuevoAdministradorId + " no existe");
+        }
+        if (!equipo.getUsuarios().contains(nuevo)) {
+            throw new EquipoServiceException("Usuario " + nuevoAdministradorId
+                    + " no pertenece al equipo " + equipoId);
+        }
+        equipo.setAdministrador(nuevo);
     }
 }
