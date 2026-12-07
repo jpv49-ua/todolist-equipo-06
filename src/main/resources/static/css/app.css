@@ -267,6 +267,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
     min-width: 0;
 }
 
+/*
 .menu-avatar {
     flex-shrink: 0;
     width: 34px;
@@ -280,6 +281,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
     font-size: .8125rem;
     font-weight: 600;
 }
+*/
 
 .menu-usuario-nombre {
     display: flex;
@@ -847,6 +849,12 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     width: 24px;
     height: 24px;
     font-size: .5625rem;
+}
+
+.avatar-menu {
+    width: 34px;
+    height: 34px;
+    font-size: .8125rem;
 }
 
 .avatar-color-0 { --av-fondo: #ccfbf1; --av-texto: #115e59; }

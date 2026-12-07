@@ -43,7 +43,12 @@
                 <tbody>
                 <tr th:each="usuarioRegistrado: ${usuarios}">
                     <td th:text="${usuarioRegistrado.id}"></td>
-                    <td th:text="${usuarioRegistrado.email}"></td>
+                    <td>
+                        <span class="d-flex align-items-center">
+                            <span th:replace="fragments :: avatarUsuario (persona=${usuarioRegistrado}, clases='me-2')"></span>
+                            <span th:text="${usuarioRegistrado.email}"></span>
+                        </span>
+                    </td>
                     <td>
                         <span th:if="${usuarioRegistrado.admin}" class="badge text-bg-info">Administrador</span>
                         <span th:unless="${usuarioRegistrado.admin}" class="badge text-bg-secondary">Usuario</span>

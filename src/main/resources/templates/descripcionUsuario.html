@@ -9,10 +9,9 @@
 
 <div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2>Descripción de usuario</h2>
-        </div>
+    <div class="col d-flex align-items-center gap-2">
+        <span th:replace="fragments :: avatarUsuario (persona=${usuarioRegistrado}, clases='avatar-menu')"></span>
+        <h2 class="mb-0">Descripción de usuario</h2>
     </div>
 
     <div class="row mt-3">
