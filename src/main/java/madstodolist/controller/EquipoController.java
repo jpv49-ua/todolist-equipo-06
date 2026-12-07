@@ -7,6 +7,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
+import madstodolist.dto.CalendarioMes;
 import madstodolist.dto.ColumnaReparto;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
@@ -27,6 +28,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import madstodolist.controller.exception.UsuarioNoLiderEquipoException;
 import madstodolist.dto.RolEquipoData;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Map;
 
 import java.util.ArrayList;
@@ -673,6 +676,30 @@ public class EquipoController {
     // para reasignar las tareas del equipo arrastrándolas o con el menú «Mover a…».
     // Con conTareas=true solo se muestran las columnas de los miembros que tienen alguna tarea.
     // Las tareas completadas no salen salvo con completadas=true.
+    // Calendario mensual de las tareas del equipo con fechas (asignadas y sin asignar).
+    // Solo para miembros (401 si no lo es, 404 si el equipo no existe). Sin mes, el mes actual.
+    @GetMapping("/equipos/{id}/calendario")
+    public String calendarioEquipo(@PathVariable(value="id") Long idEquipo,
+                                   @RequestParam(value="mes", required=false) YearMonth mes,
+                                   Model model) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
+
+        LocalDate hoy = LocalDate.now();
+        YearMonth mesMostrado = mes != null ? mes : YearMonth.from(hoy);
+        List<TareaData> tareas = tareaService.tareasEquipoEnPeriodo(idEquipo,
+                CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas));
+        model.addAttribute("titulo", "Calendario del equipo");
+        model.addAttribute("subtitulo", "Tareas del equipo " + equipo.getNombre());
+        model.addAttribute("urlCalendario", "/equipos/" + idEquipo + "/calendario");
+        model.addAttribute("urlLista", "/equipos/" + idEquipo);
+        // Al pulsar una tarea se abre su formulario de edición: /equipos/{id}/tareas/{idTarea}/editar
+        model.addAttribute("urlTareas", "/equipos/" + idEquipo + "/tareas/");
+        return "calendario";
+    }
+
     @GetMapping("/equipos/{id}/reparto")
     public String repartoEquipo(@PathVariable(value="id") Long idEquipo,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
