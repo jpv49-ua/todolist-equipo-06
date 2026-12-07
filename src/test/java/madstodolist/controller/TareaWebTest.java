@@ -529,6 +529,27 @@ public class TareaWebTest {
     }
 
     @Test
+    public void deshacerBorradoConservaFiltroDeEstado() throws Exception {
+        // GIVEN una tarea en progreso borrada desde el listado filtrado por En progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        MockHttpSession sesion = new MockHttpSession();
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/borrar").session(sesion)
+                .param("filtroEstado", "IN_PROGRESS"));
+
+        // WHEN se deshace el borrado desde ese listado
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/deshacer-borrado").session(sesion)
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                // THEN vuelve al listado con el mismo filtro de estado y la tarea recuperada
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=IN_PROGRESS"))
+                .andExpect(flash().attribute("mensaje", "Tarea «Lavar coche» recuperada"));
+    }
+
+    @Test
     public void listaTareasSinPendientesLoIndica() throws Exception {
         // GIVEN
         // Un usuario con sus dos tareas hechas
