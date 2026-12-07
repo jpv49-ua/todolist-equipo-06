@@ -885,4 +885,22 @@ public class TareaEquipoWebTest {
         assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"");
         assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"");
     }
+
+    @Test
+    public void getEditarTareaEquipoMuestraLasFechasActuales() throws Exception {
+        // GIVEN una tarea del equipo con fecha de inicio y de fin
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN el formulario de edición muestra las dos fechas en sus campos
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"[^>]*value=\"2026-12-01\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"[^>]*value=\"2026-12-15\"");
+    }
 }
