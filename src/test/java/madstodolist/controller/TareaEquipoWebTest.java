@@ -569,4 +569,24 @@ public class TareaEquipoWebTest {
         assertThat(filtro).contains("<option value=\"\">Todos los estados</option>");
         assertThat(filtro).contains("<option value=\"IN_PROGRESS\" selected=\"selected\">En progreso</option>");
     }
+
+    @Test
+    public void cambiarEstadoDeTareaEquipoConservaElFiltroDeEstado() throws Exception {
+        // GIVEN la ficha del equipo filtrada por En progreso, con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pasa a Hecha desde esa ficha; el filtro viaja como filtroEstado
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE")
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+        // THEN vuelve a la ficha con el mismo filtro de estado
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+    }
 }
