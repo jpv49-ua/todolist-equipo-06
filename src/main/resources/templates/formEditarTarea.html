@@ -32,6 +32,16 @@
                         th:text="${prioridad.descripcion}"></option>
             </select>
         </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label for="fechaInicio">Fecha de inicio:</label>
+                <input class="form-control" type="date" th:field="*{fechaInicio}"/>
+            </div>
+            <div class="col mb-3">
+                <label for="fechaFin">Fecha de fin:</label>
+                <input class="form-control" type="date" th:field="*{fechaFin}"/>
+            </div>
+        </div>
         <button class="btn btn-outline-primary" type="submit">Modificar tarea</button>
         <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
         </div>

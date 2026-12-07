@@ -136,6 +136,8 @@ public class TareaController {
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setCategoriaId(tarea.getCategoriaId());
         tareaData.setPrioridad(tarea.getPrioridad());
+        tareaData.setFechaInicio(tarea.getFechaInicio());
+        tareaData.setFechaFin(tarea.getFechaFin());
         return "formEditarTarea";
     }
 
