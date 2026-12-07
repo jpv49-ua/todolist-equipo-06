@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTareaEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -302,5 +303,30 @@ public class TareaEquipoServiceTest {
 
         assertThatThrownBy(() -> tareaService.restauraTarea(copia))
                 .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void nuevaTareaEquipoEstadoPorHacerPorDefecto() {
+
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+
+        TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos");
+
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+    }
+
+    @Test
+    public void cambiaEstadoDeTareaDeEquipoNoAlteraResponsableNiEquipo() {
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, usuarioId, "Cortar la cebolla").getId();
+
+        TareaData tarea = tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+
+        assertThat(tarea.getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
+        assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
+        assertThat(tarea.getUsuarioId()).isEqualTo(usuarioId);
     }
 }
