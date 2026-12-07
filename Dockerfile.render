@@ -29,4 +29,7 @@ COPY --from=compilacion /app/target/*.jar /app.jar
 # memoria de la instancia gratuita de Render (512 MB).
 # java.security.egd evita que el servidor se cuelgue al iniciar la HttpSession
 # esperando a /dev/random (ver el comentario del Dockerfile normal).
-ENTRYPOINT ["sh","-c","java -XX:MaxRAMPercentage=75 -Djava.security.egd=file:/dev/urandom -jar /app.jar ${0} ${@}"]
+# La consola de H2 (/h2-console) se desactiva: en Render la base de datos es la de Supabase y
+# la consola dejaría a cualquiera conectarse desde ella a la URL JDBC que escriba. En local
+# sigue activa (spring.h2.console.enabled=true en application.properties).
+ENTRYPOINT ["sh","-c","java -XX:MaxRAMPercentage=75 -Djava.security.egd=file:/dev/urandom -jar /app.jar --spring.h2.console.enabled=false ${0} ${@}"]
