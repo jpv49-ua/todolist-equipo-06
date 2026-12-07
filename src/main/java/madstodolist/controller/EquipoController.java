@@ -502,6 +502,7 @@ public class EquipoController {
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }
+            tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";
