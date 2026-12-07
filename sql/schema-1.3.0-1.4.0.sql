@@ -37,6 +37,7 @@
 --  17. Límite opcional de tareas en progreso de cada equipo (solo avisa al superarlo)
 --  18. Token de GitHub de cada usuario para sincronizar (cifrado) y cuándo caduca
 --  19. Equipos conectados a un repositorio de GitHub y tareas sincronizadas con sus issues
+--  20. Tablero de GitHub Projects de cada equipo conectado y tarjeta de cada tarea
 --
 
 -- 1. Categorías de tareas
@@ -194,3 +195,20 @@ ALTER TABLE public.tareas ADD COLUMN github_pendiente_usuario_id bigint;
 ALTER TABLE public.tareas ADD CONSTRAINT tareas_github_pendiente_usuario_fk
     FOREIGN KEY (github_pendiente_usuario_id) REFERENCES public.usuarios(id);
 ALTER TABLE public.tareas ADD CONSTRAINT tareas_equipo_issue_unica UNIQUE (equipo_id, github_issue);
+
+-- 20. Tablero de GitHub Projects (opcional) de cada equipo conectado: su dirección, su id y qué
+-- campo y qué opción corresponden al estado, las fechas y la prioridad; y la tarjeta de cada tarea.
+ALTER TABLE public.equipos ADD COLUMN github_proyecto character varying(255);
+ALTER TABLE public.equipos ADD COLUMN github_proyecto_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_estado_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_todo character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_progreso character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_hecha character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_inicio_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_fin_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_prioridad_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_alta character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_media character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_baja character varying(100);
+ALTER TABLE public.tareas ADD COLUMN github_item_id character varying(100);
+ALTER TABLE public.tareas ADD COLUMN github_tablero_actualizada_en timestamp without time zone;

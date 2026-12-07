@@ -1,5 +1,6 @@
 package madstodolist.github;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -23,4 +24,22 @@ public interface GitHubApi {
     IssueGitHub creaIssue(String token, String repo, DatosIssue datos);
 
     IssueGitHub actualizaIssue(String token, String repo, int numero, DatosIssue datos);
+
+    // --- Tableros de GitHub Projects (API GraphQL) ---
+
+    // El tablero de esa dirección (https://github.com/users/<dueño>/projects/<n> o .../orgs/...),
+    // con sus campos de selección y de fecha
+    ProyectoGitHub proyecto(String token, String url);
+
+    // Todas sus tarjetas de issues (no los borradores)
+    List<TarjetaGitHub> tarjetas(String token, String proyectoId);
+
+    // Añade la issue (por su node_id) al tablero, si no estaba, y devuelve su tarjeta
+    String anadeAlProyecto(String token, String proyectoId, String issueNodo);
+
+    // Elige una opción de un campo de selección de la tarjeta (null: lo vacía)
+    void cambiaOpcion(String token, String proyectoId, String itemId, String campoId, String opcionId);
+
+    // Pone una fecha en un campo de fecha de la tarjeta (null: lo vacía)
+    void cambiaFecha(String token, String proyectoId, String itemId, String campoId, LocalDate fecha);
 }

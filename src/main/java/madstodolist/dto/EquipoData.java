@@ -13,6 +13,12 @@ public class EquipoData {
     // Repositorio de GitHub conectado («dueño/nombre»; null: sin conectar)
     private String githubRepo;
     private java.time.LocalDateTime githubSincronizadoEn;
+    // Dirección del tablero de GitHub Projects (null: sin tablero)
+    private String githubProyecto;
+
+    public String getGithubProyecto() { return githubProyecto; }
+
+    public void setGithubProyecto(String githubProyecto) { this.githubProyecto = githubProyecto; }
 
     public String getGithubRepo() { return githubRepo; }
 

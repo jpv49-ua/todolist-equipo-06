@@ -387,7 +387,7 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, el cambio de `tareas.comentario` a `tareas.descripcion` y las columnas de autoría (`creada_por_id`, `github_autor`, `creada_en` y `actualizada_en`) la tabla `tarea_categoria` (varias categorías por tarea, que sustituye a la columna `tareas.categoria_id`) la tabla `tarea_responsable` (varios responsables por tarea de equipo; `tareas.usuario_id` queda solo para las tareas personales) y los hitos (tabla `hitos` y columna `tareas.hito_id`) el orden del tablero (`tareas.posicion`) el límite de tareas en progreso (`equipos.limite_en_progreso`) el token de GitHub de cada usuario (`usuarios.github_token`, `github_refresh_token`, `github_token_caduca` y `github_refresh_caduca`) y la sincronización de equipos con GitHub (`equipos.github_repo` y `github_sincronizado_en`; `tareas.github_issue`, `github_actualizada_en`, `github_huella`, `github_pendiente` y `github_pendiente_usuario_id`), son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
+Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, el cambio de `tareas.comentario` a `tareas.descripcion` y las columnas de autoría (`creada_por_id`, `github_autor`, `creada_en` y `actualizada_en`) la tabla `tarea_categoria` (varias categorías por tarea, que sustituye a la columna `tareas.categoria_id`) la tabla `tarea_responsable` (varios responsables por tarea de equipo; `tareas.usuario_id` queda solo para las tareas personales) y los hitos (tabla `hitos` y columna `tareas.hito_id`) el orden del tablero (`tareas.posicion`) el límite de tareas en progreso (`equipos.limite_en_progreso`) el token de GitHub de cada usuario (`usuarios.github_token`, `github_refresh_token`, `github_token_caduca` y `github_refresh_caduca`) y la sincronización de equipos con GitHub (`equipos.github_repo` y `github_sincronizado_en`; `tareas.github_issue`, `github_actualizada_en`, `github_huella`, `github_pendiente` y `github_pendiente_usuario_id`) y su tablero de GitHub Projects (`equipos.github_proyecto`, `github_proyecto_id`, `github_campo_*`, `github_columna_*` y `github_prioridad_*`; `tareas.github_item_id` y `github_tablero_actualizada_en`), son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
 
 ```bash
 # Contenedores locales (o recargarlos con ./arrancar.sh prod --reset --datos)
@@ -457,6 +457,22 @@ ALTER TABLE public.tareas ADD COLUMN github_pendiente_usuario_id bigint;
 ALTER TABLE public.tareas ADD CONSTRAINT tareas_github_pendiente_usuario_fk
     FOREIGN KEY (github_pendiente_usuario_id) REFERENCES public.usuarios(id);
 ALTER TABLE public.tareas ADD CONSTRAINT tareas_equipo_issue_unica UNIQUE (equipo_id, github_issue);" \
+  | docker exec -i postgres-prod psql -U mads mads -1
+# Tablero de GitHub Projects de los equipos conectados
+echo "ALTER TABLE public.equipos ADD COLUMN github_proyecto character varying(255);
+ALTER TABLE public.equipos ADD COLUMN github_proyecto_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_estado_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_todo character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_progreso character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_hecha character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_inicio_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_fin_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_prioridad_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_alta character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_media character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_baja character varying(100);
+ALTER TABLE public.tareas ADD COLUMN github_item_id character varying(100);
+ALTER TABLE public.tareas ADD COLUMN github_tablero_actualizada_en timestamp without time zone;" \
   | docker exec -i postgres-prod psql -U mads mads -1
 ```
 
@@ -580,6 +596,13 @@ Opcional, y solo con `APP_CLAVE_CIFRADO` y el login con GitHub configurados: sin
    - Borrar una tarea cierra su issue como *not planned*; *Deshacer* la reabre. Una issue cerrada como *not planned* en GitHub no borra la tarea: pasa a *Descartada*.
 4. *Desconectar* (con confirmación) borra del equipo las tareas que están en GitHub; en GitHub no se toca nada.
 
+**Tablero de GitHub Projects** (opcional, en la misma pestaña): se pone la dirección del tablero (`https://github.com/users/<dueño>/projects/<n>` o `.../orgs/<organización>/projects/<n>`) y la app empareja sus campos por nombre: *Status* con sus columnas *Todo* / *In Progress* / *Done* (o *Por hacer* / *En progreso* / *Hecha*), *Start date* e *Inicio*, *Target date* / *End date* / *Fin*, y *Priority* / *Prioridad* con *High* / *Medium* / *Low*, *Alta* / *Media* / *Baja* o *P0* / *P1* / *P2*. Se puede cambiar cada uno o dejarlo en «No sincronizar». Entonces:
+- El estado de cada tarea es la columna de su tarjeta (sin la label `en progreso`); las demás columnas, como *Backlog*, cuentan como «Por hacer». Si la issue está cerrada, manda la issue.
+- Las fechas de inicio y de fin y la prioridad van en sus campos de la tarjeta (sin la label `prioridad: …`). Una opción de prioridad que no es ninguna de las tres no cambia la de la tarea.
+- Al enviar una tarea, si su issue no está en el tablero, se añade. Si el usuario no tiene permiso de escritura en el tablero (*Settings → Manage access*), la issue cambia igual y se avisa.
+- Al sincronizar se leen todas las tarjetas; solo cuentan las de issues del repositorio del equipo.
+- *Quitar el tablero* vuelve a las labels. El orden de las tarjetas no se sincroniza.
+
 | Tarea | Issue |
 |---|---|
 | Título y descripción | `title` y `body` (Markdown) |
@@ -591,7 +614,7 @@ Opcional, y solo con `APP_CLAVE_CIFRADO` y el login con GitHub configurados: sin
 | Creada por / creada en | autor y fecha de la issue (al importarla) |
 
 Por dentro (paquete `madstodolist.github`):
-- `GitHubApi` (`GitHubApiRest`): las llamadas a la API REST de GitHub, con el cliente HTTP del login (`restTemplateOAuth`, con tiempos límite).
+- `GitHubApi` (`GitHubApiRest`): las llamadas a la API REST de GitHub (y a la GraphQL, para los tableros), con el cliente HTTP del login (`restTemplateOAuth`, con tiempos límite).
 - `SincronizacionGitHub`: conectar, desconectar, enviar cambios, traer cambios (también `@Scheduled`, cada `app.github.sincronizar-cada`, por defecto `PT5M`) y subir tareas. Cada equipo se sincroniza de uno en uno (un candado por equipo). Cada tarea guarda el número de su issue, el `updated_at` de la issue la última vez que se vio, una huella (SHA-256) de sus campos tal como están en GitHub (si ya no coincide, tiene cambios sin enviar) y si tiene un envío pendiente.
 - `SincronizacionGitHubInterceptor`: lo engancha a las rutas `/equipos/{id}/…` sin tocar los controladores: antes de un cambio comprueba que el usuario puede hacerlo; después envía a GitHub lo que ha cambiado y deja los avisos en `avisoGitHub`.
 - `GitHubEquipoController`: la pestaña *GitHub* (`githubEquipo.html` y `desconectarGitHub.html`).
@@ -660,6 +683,9 @@ Por dentro (paquete `madstodolist.github`):
 | `POST /equipos/{id}/github/sincronizar` | Sincronizar ahora |
 | `GET/POST /equipos/{id}/github/desconectar` | Confirmar y desconectar (borra las tareas sincronizadas) |
 | `POST /equipos/{id}/github/subir/{idTarea}` | Crear la issue de una tarea que solo estaba en la app |
+| `POST /equipos/{id}/github/tablero` | Poner el tablero de GitHub Projects (`url`) y emparejar sus campos por nombre |
+| `POST /equipos/{id}/github/tablero/campos` | Elegir el campo y las opciones del estado, las fechas y la prioridad |
+| `POST /equipos/{id}/github/tablero/quitar` | Quitar el tablero |
 | `GET /equipos/{id}/hitos` | Pestaña *Hitos* del equipo, con el progreso de cada uno (solo miembros) |
 | `POST /equipos/{id}/hitos/nuevo` | Crear un hito (`nombre`, y opcionales `fechaLimite` y `descripcion`) (solo miembros) |
 | `GET/POST /equipos/{id}/hitos/{idHito}/editar` | Editar un hito (solo miembros; 404 si el hito no es de ese equipo) |

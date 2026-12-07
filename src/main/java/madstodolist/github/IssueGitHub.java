@@ -21,6 +21,8 @@ public class IssueGitHub {
     private List<String> labels = new ArrayList<>();
     private LocalDateTime creadaEn;
     private LocalDateTime actualizadaEn;
+    // Id global de la issue (node_id), para añadirla a un tablero
+    private String nodo;
 
     public IssueGitHub(int numero, String titulo) {
         this.numero = numero;
@@ -49,6 +51,10 @@ public class IssueGitHub {
     public IssueGitHub creada(LocalDateTime creadaEn) { this.creadaEn = creadaEn; return this; }
 
     public IssueGitHub actualizada(LocalDateTime actualizadaEn) { this.actualizadaEn = actualizadaEn; return this; }
+
+    public IssueGitHub nodo(String nodo) { this.nodo = nodo; return this; }
+
+    public String getNodo() { return nodo; }
 
     public int getNumero() { return numero; }
 

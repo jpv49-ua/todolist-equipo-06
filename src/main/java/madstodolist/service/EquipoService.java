@@ -357,6 +357,7 @@ public class EquipoService {
     private EquipoData aEquipoData(Equipo equipo) {
         EquipoData equipoData = modelMapper.map(equipo, EquipoData.class);
         equipoData.setPrivado(esPrivado(equipo));
+        equipoData.setGithubProyecto(equipo.getTableroGitHub() == null ? null : equipo.getTableroGitHub().getUrl());
         return equipoData;
     }
 }

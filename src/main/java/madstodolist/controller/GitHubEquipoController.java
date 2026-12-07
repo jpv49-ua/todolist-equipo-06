@@ -8,7 +8,9 @@ import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.github.ProyectoGitHub;
 import madstodolist.github.SincronizacionGitHub;
+import madstodolist.github.TableroGitHub;
 import madstodolist.github.SincronizacionGitHubException;
 import madstodolist.github.TokensGitHub;
 import madstodolist.service.EquipoService;
@@ -99,6 +101,18 @@ public class GitHubEquipoController {
             }
         } else {
             model.addAttribute("numSincronizadas", sincronizacion.tareasSincronizadas(idEquipo));
+            TableroGitHub tablero = sincronizacion.tablero(idEquipo);
+            if (tablero != null) {
+                model.addAttribute("tablero", tablero);
+                try {
+                    ProyectoGitHub proyecto = sincronizacion.proyectoDelEquipo(idEquipo, usuario.getId());
+                    model.addAttribute("proyecto", proyecto);
+                    model.addAttribute("campoEstado", proyecto.campo(String.valueOf(tablero.getCampoEstado())));
+                    model.addAttribute("campoPrioridad", proyecto.campo(String.valueOf(tablero.getCampoPrioridad())));
+                } catch (SincronizacionGitHubException e) {
+                    model.addAttribute("errorProyecto", e.getMessage());
+                }
+            }
         }
         return "githubEquipo";
     }
@@ -126,6 +140,45 @@ public class GitHubEquipoController {
             if (!avisos.isEmpty()) {
                 flash.addFlashAttribute("avisoGitHub", String.join(". ", avisos));
             }
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return volver(idEquipo);
+    }
+
+    // Tablero de GitHub Projects: se ponen su dirección y se emparejan sus campos por nombre
+    @PostMapping("/equipos/{id}/github/tablero")
+    public String ponerTablero(@PathVariable("id") Long idEquipo, @RequestParam String url, RedirectAttributes flash) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
+        try {
+            ProyectoGitHub proyecto = sincronizacion.ponTablero(idEquipo, url, usuario.getId());
+            flash.addFlashAttribute("mensaje", "Tablero «" + proyecto.getTitulo()
+                    + "» puesto. Revisa qué columna y qué campos corresponden a cada cosa");
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return volver(idEquipo);
+    }
+
+    @PostMapping("/equipos/{id}/github/tablero/campos")
+    public String elegirCampos(@PathVariable("id") Long idEquipo, @ModelAttribute TableroGitHub campos,
+                               RedirectAttributes flash) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
+        try {
+            sincronizacion.eligeCampos(idEquipo, campos, usuario.getId());
+            flash.addFlashAttribute("mensaje", "Campos del tablero guardados");
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return volver(idEquipo);
+    }
+
+    @PostMapping("/equipos/{id}/github/tablero/quitar")
+    public String quitarTablero(@PathVariable("id") Long idEquipo, RedirectAttributes flash) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
+        try {
+            sincronizacion.quitaTablero(idEquipo, usuario.getId());
+            flash.addFlashAttribute("mensaje", "Tablero quitado: el estado y la prioridad vuelven a ir en labels");
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

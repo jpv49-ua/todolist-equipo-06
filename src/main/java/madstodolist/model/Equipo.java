@@ -32,6 +32,10 @@ public class Equipo  implements Serializable {
     @Column(name = "github_sincronizado_en")
     private LocalDateTime githubSincronizadoEn;
 
+    // Tablero de GitHub Projects (opcional) con el que se sincronizan el estado, las fechas y la prioridad
+    @Embedded
+    private madstodolist.github.TableroGitHub tableroGitHub;
+
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
     // relación a muchos.
@@ -53,6 +57,13 @@ public class Equipo  implements Serializable {
     public void setGithubRepo(String githubRepo) { this.githubRepo = githubRepo; }
 
     public LocalDateTime getGithubSincronizadoEn() { return githubSincronizadoEn; }
+
+    // null si no tiene (Hibernate lo deja a null si todas sus columnas lo están)
+    public madstodolist.github.TableroGitHub getTableroGitHub() {
+        return tableroGitHub == null || tableroGitHub.getProyectoId() == null ? null : tableroGitHub;
+    }
+
+    public void setTableroGitHub(madstodolist.github.TableroGitHub tableroGitHub) { this.tableroGitHub = tableroGitHub; }
 
     public void setGithubSincronizadoEn(LocalDateTime githubSincronizadoEn) { this.githubSincronizadoEn = githubSincronizadoEn; }
 

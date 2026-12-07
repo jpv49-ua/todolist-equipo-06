@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
@@ -220,6 +221,7 @@ public class SincronizacionGitHub {
             logger.info("Equipo {} desconectado de {}", idEquipo, equipo.getGithubRepo());
             equipo.setGithubRepo(null);
             equipo.setGithubSincronizadoEn(null);
+            equipo.setTableroGitHub(null);
             equipoRepository.save(equipo);
             return null;
         });
@@ -331,6 +333,7 @@ public class SincronizacionGitHub {
                 issue = api.actualizaIssue(token, repo, tarea.getGithubIssue(), datos(tarea, actual));
             }
             marcaSincronizada(tarea, issue);
+            enviaTablero(tarea, issue, token, avisos);
             for (Usuario responsable : tarea.getResponsables()) {
                 if (responsable.getGithubLogin() == null) {
                     avisos.add(nombre(responsable) + " no tiene su GitHub vinculado: es responsable de «"
@@ -377,10 +380,14 @@ public class SincronizacionGitHub {
         if (tarea.isDestacada()) {
             labels.add(LABEL_DESTACADA);
         }
-        if (tarea.getEstado() == EstadoTareaEnum.IN_PROGRESS) {
+        // Con tablero, el estado y la prioridad van en sus campos, no en labels
+        TableroGitHub tablero = equipo.getTableroGitHub();
+        if (tarea.getEstado() == EstadoTareaEnum.IN_PROGRESS && (tablero == null || tablero.getCampoEstado() == null)) {
             labels.add(LABEL_EN_PROGRESO);
         }
-        labels.add(PREFIJO_PRIORIDAD + tarea.getPrioridad().getDescripcion().toLowerCase(Locale.ROOT));
+        if (tablero == null || tablero.getCampoPrioridad() == null) {
+            labels.add(PREFIJO_PRIORIDAD + tarea.getPrioridad().getDescripcion().toLowerCase(Locale.ROOT));
+        }
         if (actual != null) {
             actual.getAssignees().stream()
                     .filter(a -> !loginsEquipo.contains(a.toLowerCase(Locale.ROOT)))
@@ -488,6 +495,9 @@ public class SincronizacionGitHub {
                     marcaSincronizada(tarea, issue);
                 }
             }
+            if (equipo.getTableroGitHub() != null) {
+                leeTablero(equipo, token, avisos);
+            }
             for (Tarea tarea : tareaRepository.findByEquipoIdOrderByIdAsc(idEquipo)) {
                 envia(tarea, null, avisos);
             }
@@ -522,19 +532,27 @@ public class SincronizacionGitHub {
         tarea.setDescripcion(issue.getCuerpo() == null || issue.getCuerpo().isEmpty() ? null : issue.getCuerpo());
 
         Set<String> labels = issue.getLabels().stream().map(l -> l.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+        TableroGitHub tablero = equipo.getTableroGitHub();
         if (!issue.isAbierta()) {
             tarea.setEstado(SIN_HACER.equals(issue.getMotivoCierre()) ? EstadoTareaEnum.DESCARTADA : EstadoTareaEnum.DONE);
+        } else if (tablero != null && tablero.getCampoEstado() != null) {
+            // Con tablero manda su columna; una issue reabierta vuelve a Por hacer hasta leer la tarjeta
+            if (!abierta(tarea.getEstado())) {
+                tarea.setEstado(EstadoTareaEnum.TODO);
+            }
         } else {
             tarea.setEstado(labels.contains(LABEL_EN_PROGRESO) ? EstadoTareaEnum.IN_PROGRESS : EstadoTareaEnum.TODO);
         }
         tarea.setDestacada(labels.contains(LABEL_DESTACADA));
-        PrioridadTareaEnum prioridad = PrioridadTareaEnum.MEDIA;
-        for (PrioridadTareaEnum p : PrioridadTareaEnum.values()) {
-            if (labels.contains(PREFIJO_PRIORIDAD + p.getDescripcion().toLowerCase(Locale.ROOT))) {
-                prioridad = p;
+        if (tablero == null || tablero.getCampoPrioridad() == null) {
+            PrioridadTareaEnum prioridad = PrioridadTareaEnum.MEDIA;
+            for (PrioridadTareaEnum p : PrioridadTareaEnum.values()) {
+                if (labels.contains(PREFIJO_PRIORIDAD + p.getDescripcion().toLowerCase(Locale.ROOT))) {
+                    prioridad = p;
+                }
             }
+            tarea.setPrioridad(prioridad);
         }
-        tarea.setPrioridad(prioridad);
 
         // Responsables: los miembros que son assignees, más los que no tienen GitHub (no pueden estar allí)
         Set<String> assignees = issue.getAssignees().stream().map(a -> a.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
@@ -569,6 +587,297 @@ public class SincronizacionGitHub {
         tarea.cambioDeGitHub(issue.getActualizadaEn() == null ? LocalDateTime.now() : segundos(issue.getActualizadaEn()));
     }
 
+    // --- Tablero de GitHub Projects ---
+
+    private static final Pattern URL_TABLERO =
+            Pattern.compile("^https://github\\.com/(users|orgs)/[^/]+/projects/\\d+(/.*)?$");
+
+    // El tablero del equipo y sus campos (una copia; null si no tiene)
+    public TableroGitHub tablero(Long idEquipo) {
+        TableroGitHub tablero = equipoRepository.findById(idEquipo).map(Equipo::getTableroGitHub).orElse(null);
+        return tablero == null ? null : tablero.copia();
+    }
+
+    // El tablero tal como está en GitHub, con todos sus campos, para elegir cuáles se sincronizan
+    public ProyectoGitHub proyectoDelEquipo(Long idEquipo, Long idUsuario) {
+        TableroGitHub tablero = tablero(idEquipo);
+        if (tablero == null) {
+            return null;
+        }
+        String token = transaccion.execute(s -> token(equipo(idEquipo), idUsuario, null));
+        if (token == null) {
+            throw new SincronizacionGitHubException("Nadie del equipo tiene su GitHub vinculado");
+        }
+        try {
+            return api.proyecto(token, tablero.getUrl());
+        } catch (GitHubApiException e) {
+            throw new SincronizacionGitHubException(e.getMessage());
+        }
+    }
+
+    // Pone el tablero de esa dirección y empareja sus campos por nombre (Status con sus columnas
+    // Todo / In Progress / Done, Start date, Target date, Priority con High / Medium / Low...)
+    public ProyectoGitHub ponTablero(Long idEquipo, String url, Long idUsuario) {
+        return conCandado(idEquipo, () -> {
+            Equipo equipo = equipoDelMiembro(idEquipo, idUsuario);
+            if (equipo.getGithubRepo() == null) {
+                throw new SincronizacionGitHubException("Conecta antes el equipo a un repositorio de GitHub");
+            }
+            String direccion = url == null ? "" : url.trim();
+            if (!URL_TABLERO.matcher(direccion).matches()) {
+                throw new SincronizacionGitHubException("La dirección tiene que ser la de un tablero de GitHub Projects: "
+                        + "https://github.com/users/<dueño>/projects/<n> o https://github.com/orgs/<organización>/projects/<n>");
+            }
+            String token = tokensGitHub.token(idUsuario).orElseThrow(() ->
+                    new SincronizacionGitHubException("Vincula tu cuenta de GitHub en Cuenta para poner el tablero"));
+            ProyectoGitHub proyecto;
+            try {
+                proyecto = api.proyecto(token, direccion);
+            } catch (GitHubApiException e) {
+                throw new SincronizacionGitHubException(e.getMessage());
+            }
+            TableroGitHub tablero = empareja(proyecto);
+            tablero.setUrl(direccion.replaceFirst("/views/.*$", ""));
+            cambiaTablero(equipo, tablero);
+            return proyecto;
+        });
+    }
+
+    // Guarda qué campo y qué opción corresponden a cada cosa (el tablero sigue siendo el mismo)
+    public void eligeCampos(Long idEquipo, TableroGitHub campos, Long idUsuario) {
+        conCandado(idEquipo, () -> {
+            Equipo equipo = equipoDelMiembro(idEquipo, idUsuario);
+            TableroGitHub actual = equipo.getTableroGitHub();
+            if (actual == null) {
+                throw new SincronizacionGitHubException("El equipo no tiene tablero");
+            }
+            TableroGitHub nuevo = campos.copia();
+            nuevo.setUrl(actual.getUrl());
+            nuevo.setProyectoId(actual.getProyectoId());
+            cambiaTablero(equipo, nuevo);
+            return null;
+        });
+    }
+
+    // Quita el tablero: el estado y la prioridad vuelven a ir en labels
+    public void quitaTablero(Long idEquipo, Long idUsuario) {
+        conCandado(idEquipo, () -> {
+            cambiaTablero(equipoDelMiembro(idEquipo, idUsuario), null);
+            return null;
+        });
+    }
+
+    private Equipo equipoDelMiembro(Long idEquipo, Long idUsuario) {
+        Equipo equipo = equipo(idEquipo);
+        if (usuarioRepository.findById(idUsuario).filter(equipo.getUsuarios()::contains).isEmpty()) {
+            throw new SincronizacionGitHubException("Solo los miembros del equipo pueden cambiar su tablero");
+        }
+        return equipo;
+    }
+
+    // Cambia el tablero sin que las tareas que estaban al día parezcan cambiadas (la huella
+    // depende de él), y si es otro tablero, olvida sus tarjetas
+    private void cambiaTablero(Equipo equipo, TableroGitHub nuevo) {
+        List<Tarea> tareas = tareaRepository.findByEquipoIdAndGithubIssueIsNotNull(equipo.getId());
+        List<Tarea> alDia = tareas.stream().filter(t -> !tieneCambiosLocales(t)).collect(Collectors.toList());
+        TableroGitHub anterior = equipo.getTableroGitHub();
+        boolean otroProyecto = anterior == null || nuevo == null
+                || !Objects.equals(anterior.getProyectoId(), nuevo.getProyectoId());
+        equipo.setTableroGitHub(nuevo);
+        equipoRepository.save(equipo);
+        for (Tarea tarea : tareas) {
+            if (alDia.contains(tarea)) {
+                tarea.setGithubHuella(huella(tarea));
+            }
+            if (otroProyecto) {
+                tarea.setGithubItemId(null);
+                tarea.setGithubTableroActualizadaEn(null);
+            }
+            tareaRepository.save(tarea);
+        }
+    }
+
+    // Empareja los campos del tablero por su nombre
+    static TableroGitHub empareja(ProyectoGitHub proyecto) {
+        TableroGitHub tablero = new TableroGitHub();
+        tablero.setProyectoId(proyecto.getId());
+        CampoGitHub estado = porNombre(proyecto.getCamposSeleccion(), "status", "estado");
+        if (estado != null) {
+            tablero.setCampoEstado(estado.getId());
+            tablero.setColumnaTodo(opcion(estado, "todo", "to do", "por hacer"));
+            tablero.setColumnaProgreso(opcion(estado, "in progress", "en progreso", "doing"));
+            tablero.setColumnaHecha(opcion(estado, "done", "hecha", "hecho", "completado"));
+        }
+        CampoGitHub inicio = porNombre(proyecto.getCamposFecha(), "start date", "start", "inicio", "fecha de inicio");
+        CampoGitHub fin = porNombre(proyecto.getCamposFecha(), "target date", "end date", "due date", "end", "fin",
+                "fecha de fin");
+        tablero.setCampoInicio(inicio == null ? null : inicio.getId());
+        tablero.setCampoFin(fin == null ? null : fin.getId());
+        CampoGitHub prioridad = porNombre(proyecto.getCamposSeleccion(), "priority", "prioridad");
+        if (prioridad != null) {
+            tablero.setCampoPrioridad(prioridad.getId());
+            tablero.setPrioridadAlta(opcion(prioridad, "high", "alta", "p0"));
+            tablero.setPrioridadMedia(opcion(prioridad, "medium", "media", "p1"));
+            tablero.setPrioridadBaja(opcion(prioridad, "low", "baja", "p2"));
+        }
+        return tablero;
+    }
+
+    private static CampoGitHub porNombre(List<CampoGitHub> campos, String... nombres) {
+        for (String nombre : nombres) {
+            for (CampoGitHub campo : campos) {
+                if (campo.getNombre().trim().equalsIgnoreCase(nombre)) {
+                    return campo;
+                }
+            }
+        }
+        return null;
+    }
+
+    // Id de la opción con alguno de esos nombres (sin mayúsculas ni emojis delante)
+    private static String opcion(CampoGitHub campo, String... nombres) {
+        for (String nombre : nombres) {
+            for (Map.Entry<String, String> opcion : campo.getOpciones().entrySet()) {
+                String limpio = opcion.getKey().replaceAll("^[^\\p{L}\\p{N}]+", "").trim();
+                if (limpio.equalsIgnoreCase(nombre)) {
+                    return opcion.getValue();
+                }
+            }
+        }
+        return null;
+    }
+
+    // Lleva al tablero la columna, las fechas y la prioridad de la tarea (añadiéndola si no
+    // estaba). Si no se puede (p.ej., sin permiso en el tablero), solo avisa: la issue ya ha cambiado.
+    private void enviaTablero(Tarea tarea, IssueGitHub issue, String token, List<String> avisos) {
+        TableroGitHub tablero = tarea.getEquipo().getTableroGitHub();
+        if (tablero == null) {
+            return;
+        }
+        String proyecto = tablero.getProyectoId();
+        try {
+            if (tarea.getGithubItemId() == null) {
+                if (issue.getNodo() == null) {
+                    return;
+                }
+                tarea.setGithubItemId(api.anadeAlProyecto(token, proyecto, issue.getNodo()));
+            }
+            String item = tarea.getGithubItemId();
+            String columna = columna(tablero, tarea.getEstado());
+            if (tablero.getCampoEstado() != null && columna != null) {
+                api.cambiaOpcion(token, proyecto, item, tablero.getCampoEstado(), columna);
+            }
+            if (tablero.getCampoInicio() != null) {
+                api.cambiaFecha(token, proyecto, item, tablero.getCampoInicio(), tarea.getFechaInicio());
+            }
+            if (tablero.getCampoFin() != null) {
+                api.cambiaFecha(token, proyecto, item, tablero.getCampoFin(), tarea.getFechaFin());
+            }
+            String prioridad = opcionPrioridad(tablero, tarea.getPrioridad());
+            if (tablero.getCampoPrioridad() != null && prioridad != null) {
+                api.cambiaOpcion(token, proyecto, item, tablero.getCampoPrioridad(), prioridad);
+            }
+            tarea.setGithubTableroActualizadaEn(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
+        } catch (GitHubApiException e) {
+            logger.warn("No se ha podido mover la tarjeta de la tarea {}: {}", tarea.getId(), e.getMessage());
+            avisos.add("No se ha podido mover la tarjeta del tablero de «" + tarea.getTitulo() + "» ("
+                    + e.getMessage() + "). La issue sí ha cambiado");
+        }
+        tareaRepository.save(tarea);
+    }
+
+    private static String columna(TableroGitHub tablero, EstadoTareaEnum estado) {
+        switch (estado) {
+            case IN_PROGRESS: return tablero.getColumnaProgreso();
+            case DONE:
+            case DESCARTADA: return tablero.getColumnaHecha();
+            default: return tablero.getColumnaTodo();
+        }
+    }
+
+    private static String opcionPrioridad(TableroGitHub tablero, PrioridadTareaEnum prioridad) {
+        switch (prioridad) {
+            case ALTA: return tablero.getPrioridadAlta();
+            case BAJA: return tablero.getPrioridadBaja();
+            default: return tablero.getPrioridadMedia();
+        }
+    }
+
+    // Lee las tarjetas del tablero y pasa a las tareas su columna, sus fechas y su prioridad si
+    // han cambiado (y la tarjeta es más reciente que los cambios sin enviar de la tarea). Si la
+    // issue está cerrada, manda la issue.
+    private void leeTablero(Equipo equipo, String token, List<String> avisos) {
+        TableroGitHub tablero = equipo.getTableroGitHub();
+        List<TarjetaGitHub> tarjetas;
+        try {
+            tarjetas = api.tarjetas(token, tablero.getProyectoId());
+        } catch (GitHubApiException e) {
+            avisos.add("No se ha podido leer el tablero de GitHub (" + e.getMessage() + ")");
+            return;
+        }
+        Map<Integer, Tarea> porIssue = new HashMap<>();
+        for (Tarea tarea : tareaRepository.findByEquipoIdAndGithubIssueIsNotNull(equipo.getId())) {
+            porIssue.put(tarea.getGithubIssue(), tarea);
+        }
+        for (TarjetaGitHub tarjeta : tarjetas) {
+            Tarea tarea = porIssue.get(tarjeta.getNumero());
+            if (tarea == null || !equipo.getGithubRepo().equalsIgnoreCase(tarjeta.getRepo())) {
+                continue;
+            }
+            if (tarea.getGithubItemId() == null) {
+                tarea.setGithubItemId(tarjeta.getItemId());
+            }
+            LocalDateTime cuando = segundos(tarjeta.getActualizadaEn());
+            boolean cambiada = cuando == null || tarea.getGithubTableroActualizadaEn() == null
+                    || cuando.isAfter(tarea.getGithubTableroActualizadaEn());
+            boolean cambiosLocales = tieneCambiosLocales(tarea);
+            if (cambiada && (!cambiosLocales || (cuando != null && cuando.isAfter(tarea.getActualizadaEn())))) {
+                aplicaTarjeta(tarea, tarjeta, tablero, cambiosLocales);
+                tarea.setGithubTableroActualizadaEn(cuando);
+                tarea.cambioDeGitHub(cuando == null ? LocalDateTime.now() : cuando);
+            }
+            tareaRepository.save(tarea);
+        }
+    }
+
+    private static void aplicaTarjeta(Tarea tarea, TarjetaGitHub tarjeta, TableroGitHub tablero, boolean cambiosLocales) {
+        // Una tarea descartada, o hecha con la issue cerrada (sin cambios locales), se queda así
+        boolean issueCerrada = !cambiosLocales && tarea.getEstado() == EstadoTareaEnum.DONE;
+        if (tablero.getCampoEstado() != null && tarea.getEstado() != EstadoTareaEnum.DESCARTADA && !issueCerrada) {
+            String opcion = tarjeta.getOpcion(tablero.getCampoEstado());
+            EstadoTareaEnum estado = EstadoTareaEnum.TODO;
+            if (opcion != null && opcion.equals(tablero.getColumnaProgreso())) {
+                estado = EstadoTareaEnum.IN_PROGRESS;
+            } else if (opcion != null && opcion.equals(tablero.getColumnaHecha())) {
+                estado = EstadoTareaEnum.DONE;
+            }
+            tarea.setEstado(estado);
+        }
+        // Las fechas se guardan aunque el fin quede antes del inicio, para no perder el cambio
+        if (tablero.getCampoInicio() != null) {
+            tarea.setFechaInicio(tarjeta.getFecha(tablero.getCampoInicio()));
+        }
+        if (tablero.getCampoFin() != null) {
+            tarea.setFechaFin(tarjeta.getFecha(tablero.getCampoFin()));
+        }
+        if (tablero.getCampoPrioridad() != null) {
+            String opcion = tarjeta.getOpcion(tablero.getCampoPrioridad());
+            for (PrioridadTareaEnum prioridad : PrioridadTareaEnum.values()) {
+                if (opcion != null && opcion.equals(opcionPrioridad(tablero, prioridad))) {
+                    tarea.setPrioridad(prioridad);
+                }
+            }
+        }
+    }
+
+    private static String fechasDeLaHuella(Tarea tarea) {
+        TableroGitHub tablero = tarea.getEquipo() == null ? null : tarea.getEquipo().getTableroGitHub();
+        if (tablero == null || (tablero.getCampoInicio() == null && tablero.getCampoFin() == null)) {
+            return "";
+        }
+        return Objects.toString(tarea.getFechaInicio(), "") + ".." + Objects.toString(tarea.getFechaFin(), "");
+    }
+
     // --- Utilidades ---
 
     private boolean cambiadaEnGitHub(Tarea tarea, IssueGitHub issue) {
@@ -591,7 +900,8 @@ public class SincronizacionGitHub {
                 tarea.getResponsables().stream().map(Usuario::getGithubLogin).filter(Objects::nonNull)
                         .map(l -> l.toLowerCase(Locale.ROOT)).sorted().collect(Collectors.joining(",")),
                 tarea.getCategorias().stream().map(c -> c.getNombre().toLowerCase(Locale.ROOT)).sorted()
-                        .collect(Collectors.joining(",")));
+                        .collect(Collectors.joining(",")),
+                fechasDeLaHuella(tarea));
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder();

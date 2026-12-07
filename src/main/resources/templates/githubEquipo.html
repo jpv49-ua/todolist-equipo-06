@@ -77,6 +77,96 @@
                 </div>
             </section>
 
+            <!-- Tablero de GitHub Projects (opcional) -->
+            <section class="card card-body mt-3" th:if="${equipo.githubRepo != null}">
+                <h2 class="h5">Tablero de GitHub Projects</h2>
+
+                <th:block th:if="${tablero == null}">
+                    <p>Opcional. Con un tablero, el estado de cada tarea es la columna de su tarjeta (en lugar de la
+                        label <code>en progreso</code>), y también se sincronizan sus fechas y su prioridad. Quien no
+                        sea su dueño necesita permiso de escritura en él (<em>Settings → Manage access</em>).</p>
+                    <form method="post" th:action="@{/equipos/{id}/github/tablero(id=${equipo.id})}"
+                          class="d-flex flex-wrap gap-2 align-items-end">
+                        <div class="flex-grow-1">
+                            <label for="url" class="form-label">Dirección del tablero</label>
+                            <input class="form-control" id="url" name="url" type="url" required
+                                   placeholder="https://github.com/users/dueño/projects/1"/>
+                        </div>
+                        <button class="btn btn-primary" type="submit">Poner tablero</button>
+                    </form>
+                </th:block>
+
+                <th:block th:if="${tablero != null}">
+                    <p><a th:href="${tablero.url}" th:text="${proyecto != null} ? ${proyecto.titulo} : ${tablero.url}"
+                          target="_blank" rel="noopener">Tablero</a></p>
+                    <p class="text-danger" th:if="${errorProyecto != null}" th:text="${errorProyecto}"></p>
+
+                    <form th:if="${proyecto != null}" method="post"
+                          th:action="@{/equipos/{id}/github/tablero/campos(id=${equipo.id})}" class="mb-3">
+                        <div class="row g-2 mb-2">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="campoEstado">Campo del estado</label>
+                                <select class="form-select" id="campoEstado" name="campoEstado">
+                                    <option value="">No sincronizar (label «en progreso»)</option>
+                                    <option th:each="campo : ${proyecto.camposSeleccion}" th:value="${campo.id}"
+                                            th:text="${campo.nombre}" th:selected="${campo.id == tablero.campoEstado}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2" th:if="${campoEstado != null}">
+                            <div class="col-sm-4" th:each="col : ${ {{'columnaTodo','Por hacer'},{'columnaProgreso','En progreso'},{'columnaHecha','Hecha'}} }">
+                                <label class="form-label" th:for="${col[0]}" th:text="${col[1]}">Estado</label>
+                                <select class="form-select" th:id="${col[0]}" th:name="${col[0]}"
+                                        th:with="elegida=${col[0] == 'columnaTodo'} ? ${tablero.columnaTodo} : (${col[0] == 'columnaProgreso'} ? ${tablero.columnaProgreso} : ${tablero.columnaHecha})">
+                                    <option value="">—</option>
+                                    <option th:each="opcion : ${campoEstado.opciones}" th:value="${opcion.value}"
+                                            th:text="${opcion.key}" th:selected="${opcion.value == elegida}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-sm-6" th:each="col : ${ {{'campoInicio','Fecha de inicio'},{'campoFin','Fecha de fin'}} }">
+                                <label class="form-label" th:for="${col[0]}" th:text="${col[1]}">Fecha</label>
+                                <select class="form-select" th:id="${col[0]}" th:name="${col[0]}"
+                                        th:with="elegido=${col[0] == 'campoInicio'} ? ${tablero.campoInicio} : ${tablero.campoFin}">
+                                    <option value="">No sincronizar</option>
+                                    <option th:each="campo : ${proyecto.camposFecha}" th:value="${campo.id}"
+                                            th:text="${campo.nombre}" th:selected="${campo.id == elegido}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-sm-6">
+                                <label class="form-label" for="campoPrioridad">Campo de la prioridad</label>
+                                <select class="form-select" id="campoPrioridad" name="campoPrioridad">
+                                    <option value="">No sincronizar (labels «prioridad: …»)</option>
+                                    <option th:each="campo : ${proyecto.camposSeleccion}" th:value="${campo.id}"
+                                            th:text="${campo.nombre}" th:selected="${campo.id == tablero.campoPrioridad}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2" th:if="${campoPrioridad != null}">
+                            <div class="col-sm-4" th:each="col : ${ {{'prioridadAlta','Alta'},{'prioridadMedia','Media'},{'prioridadBaja','Baja'}} }">
+                                <label class="form-label" th:for="${col[0]}" th:text="'Prioridad ' + ${col[1]}">Prioridad</label>
+                                <select class="form-select" th:id="${col[0]}" th:name="${col[0]}"
+                                        th:with="elegida=${col[0] == 'prioridadAlta'} ? ${tablero.prioridadAlta} : (${col[0] == 'prioridadMedia'} ? ${tablero.prioridadMedia} : ${tablero.prioridadBaja})">
+                                    <option value="">—</option>
+                                    <option th:each="opcion : ${campoPrioridad.opciones}" th:value="${opcion.value}"
+                                            th:text="${opcion.key}" th:selected="${opcion.value == elegida}"></option>
+                                </select>
+                            </div>
+                        </div>
+                        <p class="form-text">Al cambiar el campo del estado o de la prioridad, guarda para elegir sus opciones.
+                            Las demás columnas del tablero (como <em>Backlog</em>) cuentan como «Por hacer».</p>
+                        <button class="btn btn-primary" type="submit">Guardar</button>
+                    </form>
+
+                    <form method="post" th:action="@{/equipos/{id}/github/tablero/quitar(id=${equipo.id})}">
+                        <button class="btn btn-sm btn-outline-danger" type="submit">Quitar el tablero</button>
+                    </form>
+                </th:block>
+            </section>
+
         </div>
     </div>
 </div>

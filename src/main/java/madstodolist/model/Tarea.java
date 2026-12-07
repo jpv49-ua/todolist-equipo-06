@@ -121,6 +121,11 @@ public class Tarea implements Serializable {
     @ManyToOne
     @JoinColumn(name = "github_pendiente_usuario_id")
     private Usuario githubPendienteUsuario;
+    // Su tarjeta en el tablero de GitHub Projects del equipo y su updatedAt la última vez que se vio
+    @Column(name = "github_item_id", length = 100)
+    private String githubItemId;
+    @Column(name = "github_tablero_actualizada_en")
+    private LocalDateTime githubTableroActualizadaEn;
 
     // Al aplicar un cambio de GitHub se guarda su fecha en actualizadaEn, en lugar de la de ahora
     @Transient
@@ -246,6 +251,14 @@ public class Tarea implements Serializable {
         cambioDeGitHub = true;
         actualizadaEn = cuando;
     }
+
+    public String getGithubItemId() { return githubItemId; }
+
+    public void setGithubItemId(String githubItemId) { this.githubItemId = githubItemId; }
+
+    public LocalDateTime getGithubTableroActualizadaEn() { return githubTableroActualizadaEn; }
+
+    public void setGithubTableroActualizadaEn(LocalDateTime githubTableroActualizadaEn) { this.githubTableroActualizadaEn = githubTableroActualizadaEn; }
 
     public Integer getGithubIssue() { return githubIssue; }
 

@@ -161,7 +161,8 @@ public class GitHubApiRest implements GitHubApi {
                 .cuerpo(texto(nodo, "body"))
                 .autor(texto(nodo.path("user"), "login"))
                 .creada(fecha(nodo, "created_at"))
-                .actualizada(fecha(nodo, "updated_at"));
+                .actualizada(fecha(nodo, "updated_at"))
+                .nodo(texto(nodo, "node_id"));
         if ("closed".equals(nodo.path("state").asText())) {
             issue.cerrada(texto(nodo, "state_reason"), fecha(nodo, "closed_at"));
         }
@@ -180,5 +181,154 @@ public class GitHubApiRest implements GitHubApi {
         String texto = texto(nodo, campo);
         return texto == null ? null
                 : OffsetDateTime.parse(texto).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+    }
+
+    // --- Tableros de GitHub Projects (API GraphQL: https://docs.github.com/en/graphql) ---
+
+    static final String URL_GRAPHQL = URL_API + "/graphql";
+    private static final Pattern URL_PROYECTO =
+            Pattern.compile("^https://github\\.com/(users|orgs)/([^/]+)/projects/(\\d+)(/.*)?$");
+
+    private JsonNode graphql(String token, String consulta, Map<String, Object> variables, String que) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("query", consulta);
+        cuerpo.put("variables", variables);
+        JsonNode respuesta = llama(HttpMethod.POST, URI.create(URL_GRAPHQL), token, cuerpo, que).getBody();
+        // GraphQL responde 200 aunque falle: los errores vienen en «errors»
+        if (respuesta.has("errors") && respuesta.get("errors").size() > 0) {
+            List<String> mensajes = new ArrayList<>();
+            respuesta.get("errors").forEach(e -> mensajes.add(e.path("message").asText()));
+            throw new GitHubApiException("GitHub no ha podido con " + que + ": " + String.join(". ", mensajes));
+        }
+        return respuesta.path("data");
+    }
+
+    private static Map<String, Object> variables(Object... claveValor) {
+        Map<String, Object> variables = new LinkedHashMap<>();
+        for (int i = 0; i < claveValor.length; i += 2) {
+            variables.put((String) claveValor[i], claveValor[i + 1]);
+        }
+        return variables;
+    }
+
+    @Override
+    public ProyectoGitHub proyecto(String token, String url) {
+        Matcher m = URL_PROYECTO.matcher(url == null ? "" : url.trim());
+        if (!m.matches()) {
+            throw new GitHubApiException("La dirección no es la de un tablero de GitHub Projects "
+                    + "(https://github.com/users/<dueño>/projects/<n>)");
+        }
+        String tipo = m.group(1).equals("users") ? "user" : "organization";
+        String consulta = "query($login: String!, $numero: Int!) { " + tipo + "(login: $login) { projectV2(number: $numero) { "
+                + "id title url fields(first: 50) { nodes { "
+                + "... on ProjectV2FieldCommon { id name dataType } "
+                + "... on ProjectV2SingleSelectField { options { id name } } } } } } }";
+        JsonNode proyecto = graphql(token, consulta, variables("login", m.group(2), "numero", Integer.valueOf(m.group(3))),
+                "el tablero").path(tipo).path("projectV2");
+        if (proyecto.isMissingNode() || proyecto.isNull()) {
+            throw new GitHubApiException("GitHub no encuentra el tablero " + url + ", o no tienes acceso");
+        }
+        List<CampoGitHub> campos = new ArrayList<>();
+        for (JsonNode campo : proyecto.path("fields").path("nodes")) {
+            String tipoCampo = campo.path("dataType").asText();
+            if (tipoCampo.equals("SINGLE_SELECT")) {
+                Map<String, String> opciones = new LinkedHashMap<>();
+                campo.path("options").forEach(o -> opciones.put(o.path("name").asText(), o.path("id").asText()));
+                campos.add(CampoGitHub.seleccion(campo.path("id").asText(), campo.path("name").asText(), opciones));
+            } else if (tipoCampo.equals("DATE")) {
+                campos.add(CampoGitHub.fecha(campo.path("id").asText(), campo.path("name").asText()));
+            }
+        }
+        return new ProyectoGitHub(proyecto.path("id").asText(), proyecto.path("title").asText(),
+                proyecto.path("url").asText(url), campos);
+    }
+
+    @Override
+    public List<TarjetaGitHub> tarjetas(String token, String proyectoId) {
+        String consulta = "query($proyecto: ID!, $despues: String) { node(id: $proyecto) { ... on ProjectV2 { "
+                + "items(first: 100, after: $despues) { pageInfo { hasNextPage endCursor } nodes { id updatedAt "
+                + "content { ... on Issue { number repository { nameWithOwner } } } "
+                + "fieldValues(first: 30) { nodes { "
+                + "... on ProjectV2ItemFieldSingleSelectValue { optionId field { ... on ProjectV2FieldCommon { id } } } "
+                + "... on ProjectV2ItemFieldDateValue { date field { ... on ProjectV2FieldCommon { id } } } } } } } } } }";
+        List<TarjetaGitHub> tarjetas = new ArrayList<>();
+        String despues = null;
+        for (int pagina = 0; pagina < MAX_PAGINAS; pagina++) {
+            JsonNode items = graphql(token, consulta, variables("proyecto", proyectoId, "despues", despues),
+                    "las tarjetas del tablero").path("node").path("items");
+            for (JsonNode item : items.path("nodes")) {
+                JsonNode contenido = item.path("content");
+                if (!contenido.hasNonNull("number")) {
+                    // Borradores y pull requests
+                    continue;
+                }
+                TarjetaGitHub tarjeta = new TarjetaGitHub(item.path("id").asText(),
+                        contenido.path("repository").path("nameWithOwner").asText(), contenido.path("number").asInt(),
+                        fecha(item, "updatedAt"));
+                for (JsonNode valor : item.path("fieldValues").path("nodes")) {
+                    String campo = valor.path("field").path("id").asText(null);
+                    if (campo == null) {
+                        continue;
+                    }
+                    if (valor.hasNonNull("optionId")) {
+                        tarjeta.opcion(campo, valor.get("optionId").asText());
+                    } else if (valor.hasNonNull("date")) {
+                        tarjeta.fecha(campo, LocalDate.parse(valor.get("date").asText().substring(0, 10)));
+                    }
+                }
+                tarjetas.add(tarjeta);
+            }
+            JsonNode paginas = items.path("pageInfo");
+            if (!paginas.path("hasNextPage").asBoolean(false)) {
+                break;
+            }
+            despues = paginas.path("endCursor").asText();
+        }
+        return tarjetas;
+    }
+
+    @Override
+    public String anadeAlProyecto(String token, String proyectoId, String issueNodo) {
+        String consulta = "mutation($proyecto: ID!, $contenido: ID!) { addProjectV2ItemById(input: "
+                + "{projectId: $proyecto, contentId: $contenido}) { item { id } } }";
+        String item = graphql(token, consulta, variables("proyecto", proyectoId, "contenido", issueNodo),
+                "añadir la tarjeta al tablero").path("addProjectV2ItemById").path("item").path("id").asText(null);
+        if (item == null) {
+            throw new GitHubApiException("GitHub no ha añadido la tarjeta al tablero");
+        }
+        return item;
+    }
+
+    @Override
+    public void cambiaOpcion(String token, String proyectoId, String itemId, String campoId, String opcionId) {
+        if (opcionId == null) {
+            vaciaCampo(token, proyectoId, itemId, campoId);
+            return;
+        }
+        String consulta = "mutation($proyecto: ID!, $item: ID!, $campo: ID!, $opcion: String!) { "
+                + "updateProjectV2ItemFieldValue(input: {projectId: $proyecto, itemId: $item, fieldId: $campo, "
+                + "value: {singleSelectOptionId: $opcion}}) { projectV2Item { id } } }";
+        graphql(token, consulta, variables("proyecto", proyectoId, "item", itemId, "campo", campoId, "opcion", opcionId),
+                "mover la tarjeta del tablero");
+    }
+
+    @Override
+    public void cambiaFecha(String token, String proyectoId, String itemId, String campoId, LocalDate fecha) {
+        if (fecha == null) {
+            vaciaCampo(token, proyectoId, itemId, campoId);
+            return;
+        }
+        String consulta = "mutation($proyecto: ID!, $item: ID!, $campo: ID!, $fecha: Date!) { "
+                + "updateProjectV2ItemFieldValue(input: {projectId: $proyecto, itemId: $item, fieldId: $campo, "
+                + "value: {date: $fecha}}) { projectV2Item { id } } }";
+        graphql(token, consulta, variables("proyecto", proyectoId, "item", itemId, "campo", campoId,
+                "fecha", fecha.toString()), "cambiar la fecha de la tarjeta");
+    }
+
+    private void vaciaCampo(String token, String proyectoId, String itemId, String campoId) {
+        String consulta = "mutation($proyecto: ID!, $item: ID!, $campo: ID!) { clearProjectV2ItemFieldValue(input: "
+                + "{projectId: $proyecto, itemId: $item, fieldId: $campo}) { projectV2Item { id } } }";
+        graphql(token, consulta, variables("proyecto", proyectoId, "item", itemId, "campo", campoId),
+                "vaciar el campo de la tarjeta");
     }
 }
