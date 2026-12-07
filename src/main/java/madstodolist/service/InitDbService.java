@@ -1,6 +1,8 @@
 package madstodolist.service;
 
+import madstodolist.model.Hito;
 import madstodolist.model.*;
+import madstodolist.repository.HitoRepository;
 import madstodolist.repository.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
@@ -24,6 +26,8 @@ public class InitDbService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+    @Autowired
+    private HitoRepository hitoRepository;
     @Autowired
     private TareaRepository tareaRepository;
     @Autowired
@@ -67,6 +71,12 @@ public class InitDbService {
         Categoria deporte = crearCategoria(new Categoria(luis, "Deporte"), ColorCategoriaEnum.VERDE);
         Categoria casa = crearCategoria(new Categoria(marta, "Casa"), ColorCategoriaEnum.NARANJA);
 
+        // Hitos: el Prototipo (cerrado) y la Primera versión de Proyecto Web, y la Beta de
+        // App Móvil, con la fecha límite ya pasada para verla con retraso
+        Hito prototipo = crearHito(web, "Prototipo", "Modelo de datos y primeras pantallas", -14, true);
+        Hito primeraVersion = crearHito(web, "Primera versión", "Lo mínimo para publicar la web", 14, false);
+        Hito beta = crearHito(movil, "Beta", null, -1, false);
+
         // Tareas personales de user
         crearTarea(user, null, "Lavar coche", TODO, personal, false, null, 2, 3);
         Tarea dni = crearTarea(user, null, "Renovar DNI", TODO, tramites, true, "Pedir cita previa en la web de la policía", 5, 20);
@@ -80,20 +90,20 @@ public class InitDbService {
         crearTarea(luis, null, "Arreglar la bicicleta", TODO, null, false, null, 3, 10);
 
         // Tareas del equipo Proyecto Web
-        crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null, -21, -14);
-        crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma", -7, 5);
+        enHito(prototipo, crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null, -21, -14));
+        enHito(primeraVersion, crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma", -7, 5));
         // Compartida: Luis y Ana
-        Tarea api = crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9);
+        Tarea api = enHito(primeraVersion, crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9));
         api.getResponsables().add(ana);
         tareaRepository.save(api);
-        Tarea validacion = crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null, 6, 13);
+        Tarea validacion = enHito(primeraVersion, crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null, 6, 13));
         crearTarea(null, web, "Configurar la integración continua", TODO, backend, false, null, 3, 8);
         crearTarea(null, web, "Revisar la accesibilidad", TODO, frontend, false, null, 10, 20);
 
         // Tareas del equipo App Móvil
-        crearTarea(marta, movil, "Corregir el cierre al girar la pantalla", IN_PROGRESS, bugs, true, null, -2, 3);
-        crearTarea(ana, movil, "Las notificaciones llegan duplicadas", TODO, bugs, false, null, 2, 6);
-        crearTarea(user, movil, "Publicar la beta en la tienda", DONE, null, false, null, -12, -8);
+        enHito(beta, crearTarea(marta, movil, "Corregir el cierre al girar la pantalla", IN_PROGRESS, bugs, true, null, -2, 3));
+        enHito(beta, crearTarea(ana, movil, "Las notificaciones llegan duplicadas", TODO, bugs, false, null, 2, 6));
+        enHito(beta, crearTarea(user, movil, "Publicar la beta en la tienda", DONE, null, false, null, -12, -8));
         crearTarea(null, movil, "El botón de volver no responde", TODO, bugs, false, null, 4, 7);
 
         // Tareas del equipo Marketing (user no es miembro)
@@ -128,7 +138,7 @@ public class InitDbService {
         // Tarea personal de Pepe (bloqueado): la ve si el administrador lo desbloquea
         crearTarea(bloqueado, null, "Recuperar la contraseña", TODO, null, false, null, 1, 3);
         // Más tareas de equipo
-        crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null, 9, 16);
+        enHito(primeraVersion, crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null, 9, 16));
         crearTarea(marta, movil, "Añadir el modo oscuro", IN_PROGRESS, null, false, null, -4, 10);
         crearTarea(luis, marketing, "Publicar el anuncio en redes sociales", DONE, null, false, null, -10, -7);
 
@@ -186,6 +196,19 @@ public class InitDbService {
         tarea.setFechaFin(LocalDate.now().plusDays(diasFin));
         return tareaRepository.save(tarea);
     }
+    private Hito crearHito(Equipo equipo, String nombre, String descripcion, int diasLimite, boolean cerrado) {
+        Hito hito = new Hito(equipo, nombre);
+        hito.setDescripcion(descripcion);
+        hito.setFechaLimite(LocalDate.now().plusDays(diasLimite));
+        hito.setCerrado(cerrado);
+        return hitoRepository.save(hito);
+    }
+
+    private Tarea enHito(Hito hito, Tarea tarea) {
+        tarea.setHito(hito);
+        return tareaRepository.save(tarea);
+    }
+
     private RolEquipo crearRol(Equipo equipo, String nombre, Usuario... miembros) {
         RolEquipo rol = new RolEquipo(equipo, nombre);
         for (Usuario miembro : miembros) {

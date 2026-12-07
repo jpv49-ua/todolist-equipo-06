@@ -64,6 +64,13 @@ INSERT INTO public.categorias (id, nombre, color, usuario_id, equipo_id) VALUES
 -- Fechas de inicio y de fin relativas al día de la carga, para que los datos no se queden
 -- viejos: las hechas ya acabaron, las que están en progreso empezaron y aún no han
 -- acabado, y las pendientes empiezan más adelante
+-- Hitos: en Proyecto Web, el Prototipo (cerrado) y la Primera versión; en App Móvil, la Beta,
+-- con la fecha límite ya pasada y tareas sin hacer, para verla con retraso
+INSERT INTO public.hitos (id, nombre, descripcion, fecha_limite, cerrado, equipo_id) VALUES
+    (1, 'Prototipo',        'Modelo de datos y primeras pantallas', CURRENT_DATE - 14, true,  1),
+    (2, 'Primera versión',  'Lo mínimo para publicar la web',       CURRENT_DATE + 14, false, 1),
+    (3, 'Beta',             NULL,                                   CURRENT_DATE - 1,  false, 2);
+
 INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, destacada, descripcion, fecha_inicio, fecha_fin) VALUES
     -- Personales de user
     (1,  'Lavar coche',                             1,    NULL, 'TODO',    false, NULL, CURRENT_DATE + 2, CURRENT_DATE + 3),
@@ -158,6 +165,11 @@ UPDATE public.tareas SET creada_por_id = usuario_id;
 INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario)
     SELECT id, usuario_id FROM public.tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL;
 INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario) VALUES (12, 3);
+
+-- Hito de algunas tareas de equipo
+UPDATE public.tareas SET hito_id = 1 WHERE id = 10;
+UPDATE public.tareas SET hito_id = 2 WHERE id IN (11, 12, 13, 41);
+UPDATE public.tareas SET hito_id = 3 WHERE id IN (16, 17, 18);
 UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;
 
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
@@ -166,3 +178,4 @@ SELECT setval('public.equipos_id_seq',    (SELECT max(id) FROM public.equipos));
 SELECT setval('public.categorias_id_seq', (SELECT max(id) FROM public.categorias));
 SELECT setval('public.tareas_id_seq',     (SELECT max(id) FROM public.tareas));
 SELECT setval('public.roles_equipo_id_seq', (SELECT max(id) FROM public.roles_equipo));
+SELECT setval('public.hitos_id_seq',      (SELECT max(id) FROM public.hitos));

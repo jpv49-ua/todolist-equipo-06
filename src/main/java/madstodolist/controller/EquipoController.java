@@ -57,6 +57,9 @@ public class EquipoController {
     TareaService tareaService;
 
     @Autowired
+    HitoService hitoService;
+
+    @Autowired
     CategoriaService categoriaService;
 
     @Autowired
@@ -186,6 +189,7 @@ public class EquipoController {
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
+                                @RequestParam(value="hito", required=false) Long idHito,
                                 @RequestParam(value="orden", required=false) String orden,
                                 Model model, HttpSession session) {
         UsuarioData usuario = comprobarUsuarioLogeado();
@@ -228,12 +232,15 @@ public class EquipoController {
             // y sin las completadas salvo que se pida verlas
             String ordenSeleccionado = OrdenTareas.elige(orden, session);
             List<TareaData> tareas = OrdenTareas.aplica(
-                    tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas, estado),
+                    filtraPorHito(tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas,
+                            verCompletadas, estado), idHito),
                     ordenSeleccionado);
             model.addAttribute("tareas", tareas);
             model.addAttribute("ordenSeleccionado", ordenSeleccionado);
             model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
             model.addAttribute("categoriaSeleccionada", idCategoria);
+            model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
+            model.addAttribute("hitoSeleccionado", idHito);
             model.addAttribute("soloDestacadas", soloDestacadas);
             model.addAttribute("verCompletadas", verCompletadas);
             model.addAttribute("estadoSeleccionado", estado);
@@ -446,6 +453,7 @@ public class EquipoController {
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        model.addAttribute("hitos", hitoService.hitosAbiertosEquipo(idEquipo));
         // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
         if (tareaData.getPrioridad() == null) {
             tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
@@ -465,6 +473,7 @@ public class EquipoController {
             TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getResponsableIds(), tareaData.getTitulo(),
                     usuario.getId());
             tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
+            tareaService.asignaHito(nueva.getId(), tareaData.getHitoId());
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
@@ -491,6 +500,10 @@ public class EquipoController {
         model.addAttribute("miembros", miembrosOrdenados(idEquipo));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("prioridades", PrioridadTareaEnum.values());
+        // Los hitos abiertos, y también el suyo aunque esté cerrado, para no quitárselo sin querer
+        model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo).stream()
+                .filter(h -> !h.isCerrado() || h.getId().equals(tarea.getHitoId()))
+                .collect(Collectors.toList()));
         model.addAttribute("tareaData", tarea);
         return "formEditarTareaEquipo";
     }
@@ -508,6 +521,7 @@ public class EquipoController {
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getResponsableIds());
             tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
+            tareaService.asignaHito(idTarea, tareaData.getHitoId());
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }
@@ -530,6 +544,7 @@ public class EquipoController {
                                       @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                       @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                       @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                      @RequestParam(value="hito", required=false) Long idHito,
                                       RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -537,7 +552,7 @@ public class EquipoController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         flash.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -549,6 +564,7 @@ public class EquipoController {
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                              @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                              @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                             @RequestParam(value="hito", required=false) Long idHito,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -564,7 +580,7 @@ public class EquipoController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -572,9 +588,12 @@ public class EquipoController {
     // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
     // estado nuevo de la tarea) y vuelve a la ficha como estado, que es como la lee la ficha.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas, EstadoTareaEnum filtroEstado) {
+                              boolean verCompletadas, EstadoTareaEnum filtroEstado, Long idHito) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
+        }
+        if (idHito != null) {
+            redirect.addAttribute("hito", idHito);
         }
         if (soloDestacadas) {
             redirect.addAttribute("destacadas", true);
@@ -616,13 +635,14 @@ public class EquipoController {
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                              @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                              @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                             @RequestParam(value="hito", required=false) Long idHito,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -636,13 +656,14 @@ public class EquipoController {
                                           @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                           @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                           @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                                          @RequestParam(value="hito", required=false) Long idHito,
                                           RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -657,11 +678,13 @@ public class EquipoController {
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="conTareas", defaultValue="false") boolean conTareas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                @RequestParam(value="hito", required=false) Long idHito,
                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
-        List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas)
+        List<TareaData> tareas = filtraPorHito(tareaService.allTareasEquipo(idEquipo, idCategoria, soloDestacadas,
+                verCompletadas), idHito)
                 .stream().filter(t -> t.getEstado() != EstadoTareaEnum.DESCARTADA).collect(Collectors.toList());
         Map<Long, List<TareaData>> porMiembro = porResponsable(tareas);
 
@@ -702,9 +725,19 @@ public class EquipoController {
         model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("conTareas", conTareas);
         model.addAttribute("verCompletadas", verCompletadas);
+        model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
+        model.addAttribute("hitoSeleccionado", idHito);
         return "repartoEquipo";
     }
 
+
+    // Solo las tareas de ese hito (sin hito elegido, todas)
+    private static List<TareaData> filtraPorHito(List<TareaData> tareas, Long idHito) {
+        if (idHito == null) {
+            return tareas;
+        }
+        return tareas.stream().filter(t -> idHito.equals(t.getHitoId())).collect(Collectors.toList());
+    }
 
     // Las tareas agrupadas por cada uno de sus responsables: una tarea compartida sale en todos
     private static Map<Long, List<TareaData>> porResponsable(List<TareaData> tareas) {
@@ -834,7 +867,10 @@ public class EquipoController {
         private boolean destacadas;
         private boolean conTareas;
         private boolean completadas;
+        private Long hito;
 
+        public Long getHito() { return hito; }
+        public void setHito(Long hito) { this.hito = hito; }
         public Long getCategoria() { return categoria; }
         public void setCategoria(Long categoria) { this.categoria = categoria; }
         public boolean isDestacadas() { return destacadas; }
@@ -856,6 +892,9 @@ public class EquipoController {
             }
             if (completadas) {
                 redirect.addAttribute("completadas", true);
+            }
+            if (hito != null) {
+                redirect.addAttribute("hito", hito);
             }
             return "redirect:/equipos/" + idEquipo + "/reparto";
         }

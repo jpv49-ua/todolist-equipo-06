@@ -51,6 +51,11 @@ public class Tarea implements Serializable {
             inverseJoinColumns = @JoinColumn(name = "fk_usuario"))
     private Set<Usuario> responsables = new HashSet<>();
 
+    // Hito del equipo en el que está la tarea (solo tareas de equipo; como máximo uno)
+    @ManyToOne
+    @JoinColumn(name = "hito_id")
+    private Hito hito;
+
     // Categorías de la tarea (del mismo usuario o equipo que la tarea). Puede tener varias,
     // como una issue de GitHub tiene varias labels.
     @ManyToMany
@@ -149,6 +154,10 @@ public class Tarea implements Serializable {
     public Set<Categoria> getCategorias() { return categorias; }
 
     public Set<Usuario> getResponsables() { return responsables; }
+
+    public Hito getHito() { return hito; }
+
+    public void setHito(Hito hito) { this.hito = hito; }
 
     public boolean isDestacada() { return destacada; }
 

@@ -3,6 +3,8 @@ package madstodolist.service;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.model.Tarea;
+import madstodolist.model.Hito;
+import madstodolist.repository.HitoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -35,6 +37,8 @@ public class TareaService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+    @Autowired
+    private HitoRepository hitoRepository;
     @Autowired
     private TareaRepository tareaRepository;
     @Autowired
@@ -126,6 +130,24 @@ public class TareaService {
             throw new TareaServiceException("La tarea " + idTarea + " no pertenece a ningún equipo");
         }
         return tarea;
+    }
+
+    // Pone la tarea de equipo en un hito de su equipo (null: sin hito)
+    @Transactional
+    public TareaData asignaHito(Long idTarea, Long idHito) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        Hito hito = null;
+        if (idHito != null) {
+            hito = hitoRepository.findById(idHito).orElse(null);
+            if (hito == null) {
+                throw new TareaServiceException("No existe el hito " + idHito);
+            }
+            if (!hito.getEquipo().equals(tarea.getEquipo())) {
+                throw new TareaServiceException("El hito no es del equipo de la tarea");
+            }
+        }
+        tarea.setHito(hito);
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
     }
 
     // Pone a la tarea de equipo exactamente estos responsables (vacío o null: sin asignar)
@@ -293,6 +315,12 @@ public class TareaService {
                 throw new TareaServiceException("El equipo de la tarea " + copia.getTitulo() + " ya no existe");
             }
             tarea = new Tarea(equipo, copia.getTitulo());
+            // Vuelve a su hito, si sigue existiendo
+            if (copia.getHitoId() != null) {
+                hitoRepository.findById(copia.getHitoId())
+                        .filter(h -> h.getEquipo().equals(equipo))
+                        .ifPresent(tarea::setHito);
+            }
             // Vuelven los responsables que siguen en el equipo
             equipo.getUsuarios().stream()
                     .filter(u -> copia.getResponsableIds().contains(u.getId()))

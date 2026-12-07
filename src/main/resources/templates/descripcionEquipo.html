@@ -76,6 +76,7 @@
                     </select>
                 </div>
                 <th:block th:replace="fragments :: desplegableEstado"></th:block>
+                <th:block th:replace="fragments :: desplegableHito"></th:block>
                 <th:block th:replace="fragments :: desplegableOrden"></th:block>
                 <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                        onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
@@ -136,6 +137,7 @@
                                         <span th:text="${tarea.titulo}"></span>
                                         <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                                         <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
+                                        <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
                                         <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
                                   th:style="'background-color: ' + ${categoria.color.hex}"
                                   th:text="${categoria.nombre}"></span>
@@ -295,6 +297,7 @@
                             <span th:text="${tarea.titulo}"></span>
                             <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                             <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
+                            <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
                             <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
                                   th:style="'background-color: ' + ${categoria.color.hex}"
                                   th:text="${categoria.nombre}"></span>

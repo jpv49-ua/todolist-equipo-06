@@ -48,6 +48,10 @@ public class InitDbServiceTest {
         // Las de equipo tienen sus responsables en tarea_responsable (una, compartida, con dos),
         // y usuario_id solo lo tienen las personales
         assertThat(contar("SELECT COUNT(*) FROM tarea_responsable")).isEqualTo(13);
+        // Tres hitos (uno cerrado) y ocho tareas en alguno
+        assertThat(contar("SELECT COUNT(*) FROM hitos")).isEqualTo(3);
+        assertThat(contar("SELECT COUNT(*) FROM hitos WHERE cerrado = TRUE")).isEqualTo(1);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE hito_id IS NOT NULL")).isEqualTo(8);
         assertThat(contar("SELECT COUNT(DISTINCT fk_tarea) FROM tarea_responsable")).isEqualTo(12);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL")).isZero();
         // Tareas en los tres estados y destacadas

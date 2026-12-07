@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
+import madstodolist.repository.HitoRepository;
 import madstodolist.model.EstadoSolicitudEnum;
 import madstodolist.model.Usuario;
 import madstodolist.repository.*;
@@ -22,6 +23,9 @@ public class EquipoService {
 
     @Autowired
     EquipoRepository equipoRepository;
+
+    @Autowired
+    HitoRepository hitoRepository;
 
     @Autowired
     UsuarioRepository usuarioRepository;
@@ -117,6 +121,8 @@ public class EquipoService {
             tarea.getResponsables().clear();
             tareaRepository.delete(tarea);
         });
+        // Sus hitos también
+        hitoRepository.deleteAll(hitoRepository.findByEquipoId(id));
         // Las categorías del equipo desaparecen con él (sus tareas se quedan sin categoría)
         categoriaRepository.findByEquipoIdOrderByNombreAsc(id)
                 .forEach(categoria -> categoriaService.borraCategoria(categoria.getId()));

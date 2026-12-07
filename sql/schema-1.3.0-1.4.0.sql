@@ -30,6 +30,8 @@
 --  14. Una tarea de equipo puede tener varios responsables (como una issue de GitHub, varios
 --      assignees): el responsable de cada tarea de equipo pasa a la tabla tarea_responsable,
 --      y tareas.usuario_id queda solo para el dueño de las tareas personales
+--  15. Hitos del equipo (como los milestones de GitHub), con fecha límite opcional, y el
+--      hito de cada tarea de equipo (como máximo uno)
 --
 
 -- 1. Categorías de tareas
@@ -140,3 +142,19 @@ CREATE TABLE public.tarea_responsable (
 INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario)
     SELECT id, usuario_id FROM public.tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL;
 UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;
+
+-- 15. Hitos del equipo y el hito de cada tarea. Las tareas existentes quedan sin hito.
+CREATE TABLE public.hitos (
+    id bigserial NOT NULL,
+    nombre character varying(255) NOT NULL,
+    descripcion text,
+    fecha_limite date,
+    cerrado boolean NOT NULL DEFAULT false,
+    equipo_id bigint NOT NULL,
+    github_milestone integer,
+    CONSTRAINT hitos_pkey PRIMARY KEY (id),
+    CONSTRAINT fk_hitos_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id),
+    CONSTRAINT hitos_equipo_github_milestone_key UNIQUE (equipo_id, github_milestone)
+);
+ALTER TABLE public.tareas ADD COLUMN hito_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_hito FOREIGN KEY (hito_id) REFERENCES public.hitos(id);

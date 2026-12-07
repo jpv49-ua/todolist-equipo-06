@@ -5,6 +5,7 @@ DELETE FROM equipo_usuario;
 DELETE FROM tarea_categoria;
 DELETE FROM tarea_responsable;
 DELETE FROM tareas;
+DELETE FROM hitos;
 DELETE FROM categorias;
 DELETE FROM equipos;
 DELETE FROM usuarios;

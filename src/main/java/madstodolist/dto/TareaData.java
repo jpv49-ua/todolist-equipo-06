@@ -33,6 +33,9 @@ public class TareaData implements Serializable {
     // Responsables de una tarea de equipo: sus ids (los formularios los envían así, una casilla
     // por miembro) y sus datos, ordenados por nombre. Los rellena ModelMapperConfig.
     private List<Long> responsableIds = new ArrayList<>();
+    // Hito de una tarea de equipo (opcional)
+    private Long hitoId;
+    private String hitoNombre;
     private List<ResponsableData> responsables = new ArrayList<>();
     // Quién creó la tarea y cuándo, y cuándo se cambió por última vez
     private Long creadaPorId;
@@ -129,6 +132,22 @@ public class TareaData implements Serializable {
 
     public void setCategoriaIds(List<Long> categoriaIds) {
         this.categoriaIds = categoriaIds != null ? categoriaIds : new ArrayList<>();
+    }
+
+    public Long getHitoId() {
+        return hitoId;
+    }
+
+    public void setHitoId(Long hitoId) {
+        this.hitoId = hitoId;
+    }
+
+    public String getHitoNombre() {
+        return hitoNombre;
+    }
+
+    public void setHitoNombre(String hitoNombre) {
+        this.hitoNombre = hitoNombre;
     }
 
     public List<Long> getResponsableIds() {

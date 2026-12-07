@@ -92,6 +92,7 @@
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" aria-label="Vistas del equipo">
     <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}">Miembros</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}">Reparto</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Hitos</a>
 </nav>
 
 <!-- Filtros del reparto que se conservan al reasignar una tarea -->
@@ -100,6 +101,7 @@
     <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
     <input type="hidden" name="conTareas" value="true" th:if="${conTareas}"/>
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+    <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
 </th:block>
 
 <!-- Deshacer el borrado de tareas. El formulario está siempre que haya tareas borradas que
@@ -176,6 +178,33 @@
     <small class="form-text text-muted">Puedes marcar a varios miembros, o a ninguno para dejarla sin asignar.</small>
 </fieldset>
 
+<!-- Hito de una tarea de equipo en sus formularios: solo los hitos abiertos (y el suyo).
+     Va dentro de un formulario con th:object="${tareaData}" y necesita ${hitos}. -->
+<div th:fragment="selectorHito" class="mb-3">
+    <label for="hitoId">Hito</label>
+    <select class="form-select" th:field="*{hitoId}">
+        <option value="">— Sin hito —</option>
+        <option th:each="hito : ${hitos}" th:value="${hito.id}" th:text="${hito.nombre}"></option>
+    </select>
+</div>
+
+<!-- Filtro por hito del detalle del equipo y del reparto, con forma de chip -->
+<th:block th:fragment="desplegableHito" th:unless="${#lists.isEmpty(hitos)}">
+    <label class="visually-hidden" for="filtroHito">Hito</label>
+    <select class="form-select chip-select" id="filtroHito" name="hito" onchange="this.form.submit()"
+            th:classappend="${hitoSeleccionado != null} ? 'activo'">
+        <option value="">Todos los hitos</option>
+        <option th:each="hito : ${hitos}" th:value="${hito.id}" th:selected="${hito.id == hitoSeleccionado}"
+                th:text="${hito.nombre} + (${hito.cerrado} ? ' (cerrado)' : '')"></option>
+    </select>
+</th:block>
+
+<!-- Hito de una tarea en los listados del equipo -->
+<span th:fragment="etiquetaHito (tarea)" class="etiqueta-hito" th:if="${tarea.hitoId != null}"
+      th:title="'Hito: ' + ${tarea.hitoNombre}"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"
+      fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1v14h1.5V9.5h8L10 6.75 11.5 4h-8V1z"/></svg><span
+      th:text="${tarea.hitoNombre}"></span></span>
+
 <!-- Avatares de los responsables de una tarea de equipo, con su nombre al pasar el ratón -->
 <span th:fragment="avataresResponsables (tarea)" class="avatares-responsables"
       th:unless="${#lists.isEmpty(tarea.responsables)}"><span class="avatar avatar-pequeno"
@@ -245,6 +274,7 @@
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
     <!-- El estado del filtro va como filtroEstado: estado es el estado nuevo de la tarea en su formulario -->
     <input type="hidden" name="filtroEstado" th:if="${estadoSeleccionado != null}" th:value="${estadoSeleccionado}"/>
+    <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
 </th:block>
 
 <!-- Botones «Entrar con GitHub / Google» del login y del registro (ver OAuthController).

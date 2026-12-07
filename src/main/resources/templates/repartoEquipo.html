@@ -39,6 +39,7 @@
                         th:selected="${categoria.id == categoriaSeleccionada}"></option>
             </select>
         </div>
+        <th:block th:replace="fragments :: desplegableHito"></th:block>
         <!-- Casilla con forma de chip: al marcarla o desmarcarla se envía el formulario -->
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
@@ -90,6 +91,7 @@
                             <span class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
                             <span th:text="${categoria.nombre}"></span>
                         </span>
+                        <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
                         <!-- Iniciales de todos sus responsables: una tarea compartida sale en la columna de cada uno -->
                         <span class="tarjeta-reparto-responsables" th:if="${#lists.size(tarea.responsables) > 1}">
                             <span class="avatar avatar-pequeno" th:each="r : ${tarea.responsables}" th:classappend="${r.claseColor}"
