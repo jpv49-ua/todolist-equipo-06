@@ -3,9 +3,11 @@ package madstodolist.dto;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.TextStyle;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 // Un mes del calendario: semanas completas de lunes a domingo, con los días
@@ -43,6 +45,12 @@ public class CalendarioMes {
 
     public YearMonth getMes() {
         return mes;
+    }
+
+    // «Diciembre de 2026»: siempre en español, sea cual sea el idioma del navegador
+    public String getTitulo() {
+        String nombre = mes.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, new Locale("es", "ES"));
+        return Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1) + " de " + mes.getYear();
     }
 
     public YearMonth getMesAnterior() {
