@@ -454,7 +454,7 @@ public class EquipoController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         flash.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, null);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -480,13 +480,15 @@ public class EquipoController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, null);
         return "redirect:/equipos/" + idEquipo;
     }
 
-    // Añade a la redirección los filtros activos del detalle, para volver a él tal como estaba
+    // Añade a la redirección los filtros activos del detalle, para volver a él tal como estaba.
+    // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
+    // estado nuevo de la tarea) y vuelve a la ficha como estado, que es como la lee la ficha.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas) {
+                              boolean verCompletadas, EstadoTareaEnum filtroEstado) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
         }
@@ -495,6 +497,9 @@ public class EquipoController {
         }
         if (verCompletadas) {
             redirect.addAttribute("completadas", true);
+        }
+        if (filtroEstado != null) {
+            redirect.addAttribute("estado", filtroEstado);
         }
     }
 
@@ -532,18 +537,7 @@ public class EquipoController {
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        if (idCategoria != null) {
-            redirect.addAttribute("categoria", idCategoria);
-        }
-        if (soloDestacadas) {
-            redirect.addAttribute("destacadas", true);
-        }
-        if (verCompletadas) {
-            redirect.addAttribute("completadas", true);
-        }
-        if (filtroEstado != null) {
-            redirect.addAttribute("estado", filtroEstado);
-        }
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -563,12 +557,7 @@ public class EquipoController {
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
-        // El filtro llega como filtroEstado (estado es el estado nuevo de la tarea)
-        // y vuelve a la ficha como estado, que es como la lee la ficha
-        if (filtroEstado != null) {
-            redirect.addAttribute("estado", filtroEstado);
-        }
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
