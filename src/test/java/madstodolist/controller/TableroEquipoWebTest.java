@@ -172,4 +172,31 @@ public class TableroEquipoWebTest {
         assertThat(html).contains("Maquetar la portada").doesNotContain("Crear la API")
                 .contains("name=\"responsable\"").contains("name=\"hito\"");
     }
+
+    @Test
+    public void elTableroMuestraLasTarjetasEnSuOrdenYSePuedenReordenar() throws Exception {
+        Escenario e = new Escenario();
+        Long segunda = tareaService.nuevaTareaEquipo(e.equipo, null, "Escribir los tests").getId();
+        String mover = "/equipos/" + e.equipo + "/tareas/" + segunda + "/mover";
+
+        // Al principio de la columna, como al soltarla encima de la primera
+        this.mockMvc.perform(post(mover).param("estado", "TODO").param("ordenar", "true").param("despuesDe", ""))
+                .andExpect(redirectedUrl(e.tablero))
+                .andExpect(flash().attribute("deshacerEstado", EstadoTareaEnum.TODO))
+                .andExpect(flash().attribute("deshacerDespuesDe", e.porHacer));
+
+        String html = this.mockMvc.perform(get(e.tablero)).andReturn().getResponse().getContentAsString();
+        String todo = columna(html, EstadoTareaEnum.TODO);
+        assertThat(todo.indexOf("Escribir los tests")).isLessThan(todo.indexOf("Crear la API"));
+        // El menú tiene Bajar (detrás de la siguiente) para hacerlo sin arrastrar
+        assertThat(todo).contains("Bajar").contains("name=\"despuesDe\" value=\"" + e.porHacer + "\"");
+
+        // Deshacer la vuelve a poner detrás de la que tenía delante
+        this.mockMvc.perform(post(mover).param("estado", "TODO").param("ordenar", "true")
+                        .param("despuesDe", e.porHacer.toString()))
+                .andExpect(status().is3xxRedirection());
+        html = this.mockMvc.perform(get(e.tablero)).andReturn().getResponse().getContentAsString();
+        todo = columna(html, EstadoTareaEnum.TODO);
+        assertThat(todo.indexOf("Crear la API")).isLessThan(todo.indexOf("Escribir los tests"));
+    }
 }
