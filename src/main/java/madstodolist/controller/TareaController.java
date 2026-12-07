@@ -221,7 +221,7 @@ public class TareaController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         redirect.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, null);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -245,7 +245,7 @@ public class TareaController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, null);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
@@ -266,12 +266,7 @@ public class TareaController {
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
         flash.addFlashAttribute("mensaje", "Estado de la tarea modificado correctamente");
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas);
-        // El filtro llega como filtroEstado (estado es el estado nuevo de la tarea)
-        // y vuelve al listado como estado, que es como lo lee el listado
-        if (filtroEstado != null) {
-            flash.addAttribute("estado", filtroEstado);
-        }
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -293,16 +288,15 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
-        if (filtroEstado != null) {
-            redirect.addAttribute("estado", filtroEstado);
-        }
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
-    // Añade a la redirección los filtros activos del listado, para volver a él tal como estaba
+    // Añade a la redirección los filtros activos del listado, para volver a él tal como estaba.
+    // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
+    // estado nuevo de la tarea) y vuelve al listado como estado, que es como lo lee el listado.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas) {
+                              boolean verCompletadas, EstadoTareaEnum filtroEstado) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
         }
@@ -311,6 +305,9 @@ public class TareaController {
         }
         if (verCompletadas) {
             redirect.addAttribute("completadas", true);
+        }
+        if (filtroEstado != null) {
+            redirect.addAttribute("estado", filtroEstado);
         }
     }
 }
