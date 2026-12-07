@@ -208,9 +208,7 @@
      del modelo de la página) para volver a él con los mismos filtros. -->
 <form th:fragment="botonDestacada (tarea, url)" class="d-inline" method="post" th:action="${url}">
     <input type="hidden" name="destacada" th:value="${!tarea.destacada}"/>
-    <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
-    <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
-    <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
+    <th:block th:replace="fragments :: filtrosListado"></th:block>
     <button type="submit" class="btn btn-link btn-sm p-0 me-1 boton-destacada"
             th:classappend="${tarea.destacada} ? 'text-warning' : 'text-body-secondary'"
             th:title="${tarea.destacada} ? 'Quitar de destacadas' : 'Destacar tarea'"
