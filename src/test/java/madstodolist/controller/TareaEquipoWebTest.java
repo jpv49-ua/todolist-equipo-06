@@ -1220,4 +1220,20 @@ public class TareaEquipoWebTest {
         this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    public void laPaginaDelEquipoTieneElBotonParaCambiarAlCalendario() throws Exception {
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // El selector de vista marca «Lista» y enlaza con el calendario del equipo
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Lista</a>");
+        assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/equipos/"
+                + equipoId + "/calendario\"[^>]*>Calendario</a>");
+    }
 }
