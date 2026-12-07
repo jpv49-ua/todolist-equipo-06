@@ -180,4 +180,18 @@ public class EquipoPasswordWebTest {
                         + "/solicitudes/" + enDos.getId() + "/aceptar"))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    public void elFormularioDeEditarMarcaSiElEquipoEsPrivado() throws Exception {
+
+        Long idLider = addUsuarioBD("lider@ua", "Line Líder");
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1", idLider, "secreta");
+        when(managerUserSession.usuarioLogeado()).thenReturn(idLider);
+
+
+        //El radio «Privado» llega marcado, o al guardar el equipo se volvería público
+        this.mockMvc.perform(get("/equipos/" + equipo.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"true\" checked")));
+    }
 }

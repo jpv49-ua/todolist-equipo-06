@@ -15,23 +15,56 @@
 
     <form method="post" th:action="@{/equipos/{id}/editar(id=${equipoData.id})}" th:object="${equipoData}">
         <div class="col-6">
-        <div class="mb-3">
-            <label for="nombre">Nombre del equipo:</label>
-            <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text"/>
-        </div>
+            <div class="mb-3">
+                <label for="nombre">Nombre del equipo:</label>
+                <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text"/>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Acceso al equipo:</label>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" id="publico"
+                           name="privado" value="false" th:checked="${!equipoData.privado}">
+                    <label class="form-check-label" for="publico">
+                        Público <span class="text-body-secondary">— cualquiera puede unirse</span>
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" id="privado"
+                           name="privado" value="true" th:checked="${equipoData.privado}">
+                    <label class="form-check-label" for="privado">
+                        Privado <span class="text-body-secondary">— hace falta una contraseña</span>
+                    </label>
+                </div>
+            </div>
+
             <div class="mb-3" id="bloquePassword">
                 <label for="password">Contraseña del equipo:</label>
                 <input class="form-control" id="password" name="password" type="password"
                        autocomplete="new-password"/>
                 <div class="form-text">Déjala en blanco para mantener la contraseña actual.</div>
             </div>
-        <button class="btn btn-outline-primary" type="submit">Guardar cambios</button>
-        <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
+
+            <button class="btn btn-outline-primary" type="submit">Guardar cambios</button>
+            <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
         </div>
     </form>
 </div>
 
 <div th:replace="fragments::javascript"/>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const bloque = document.getElementById('bloquePassword');
+        const privado = document.getElementById('privado');
+        function actualiza() {
+            bloque.style.display = privado.checked ? '' : 'none';
+        }
+        document.querySelectorAll('input[name="privado"]')
+            .forEach(r => r.addEventListener('change', actualiza));
+        actualiza();
+    });
+</script>
 
 </body>
 </html>
