@@ -133,6 +133,9 @@ public class TableroController {
 
         model.addAttribute("columnas", columnas);
         model.addAttribute("estados", EstadoTareaEnum.values());
+        // Límite de tareas en progreso: se compara con todas las del equipo, no solo las filtradas
+        model.addAttribute("limiteEnProgreso", equipoService.recuperarEquipo(idEquipo).getLimiteEnProgreso());
+        model.addAttribute("enProgresoEquipo", equipoService.tareasEnProgreso(idEquipo));
         model.addAttribute("numTareas", tareas.size());
         model.addAttribute("miembros", miembros);
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
@@ -176,6 +179,12 @@ public class TableroController {
                 redirect.addFlashAttribute("deshacerTareaId", idTarea);
                 redirect.addFlashAttribute("deshacerEstado", tarea.getEstado());
                 redirect.addFlashAttribute("deshacerDespuesDe", anterior);
+            }
+            if (cambiaEstado && destino == EstadoTareaEnum.IN_PROGRESS) {
+                String aviso = equipoService.avisoLimiteEnProgreso(idEquipo);
+                if (aviso != null) {
+                    redirect.addFlashAttribute("aviso", aviso);
+                }
             }
         } catch (TareaServiceException e) {
             redirect.addFlashAttribute("error", "No se ha podido mover la tarea: " + e.getMessage());

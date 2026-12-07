@@ -378,8 +378,11 @@ public class EquipoController {
         }
 
         try {
+            // El límite se comprueba antes de cambiar nada
+            equipoService.compruebaLimiteEnProgreso(equipoData.getLimiteEnProgreso());
             equipoService.modificarNombreEquipo(idEquipo, equipoData.getNombre());
             equipoService.actualizarPrivacidadEquipo(idEquipo, equipoData.isPrivado(), password);
+            equipoService.cambiaLimiteEnProgreso(idEquipo, equipoData.getLimiteEnProgreso());
         } catch (EquipoServiceException e) {
             equipoData.setId(idEquipo);
             model.addAttribute("usuario", usuario);
@@ -662,7 +665,14 @@ public class EquipoController {
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
+        TareaData antes = tareaService.findById(idTarea);
         tareaService.cambiaEstadoTarea(idTarea, estado);
+        if (estado == EstadoTareaEnum.IN_PROGRESS && antes.getEstado() != EstadoTareaEnum.IN_PROGRESS) {
+            String aviso = equipoService.avisoLimiteEnProgreso(idEquipo);
+            if (aviso != null) {
+                redirect.addFlashAttribute("aviso", aviso);
+            }
+        }
         añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, idHito);
         return "redirect:/equipos/" + idEquipo;
     }

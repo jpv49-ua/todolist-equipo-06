@@ -20,6 +20,10 @@
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='tablero')"></nav>
 
+    <div class="alert alert-warning alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(aviso)}">
+        <span th:text="${aviso}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <span th:text="${error}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
@@ -59,11 +63,15 @@
     <div class="tablero-contenedor">
         <div class="tablero-reparto tablero-estados" id="tableroEstados">
             <section class="columna-reparto columna-tablero" th:each="c : ${columnas}" th:data-estado="${c.estado}"
-                     th:aria-label="${c.resumen}">
+                     th:with="conLimite=${c.estado.name() == 'IN_PROGRESS' and limiteEnProgreso != null}"
+                     th:classappend="${conLimite and enProgresoEquipo > limiteEnProgreso} ? 'columna-sobre-limite'"
+                     th:aria-label="${c.resumen} + (${conLimite} ? ' (el equipo tiene ' + ${enProgresoEquipo} + ', límite ' + ${limiteEnProgreso} + ')' : '')">
                 <h2 class="columna-reparto-cabecera">
                     <span class="estado-tarea" th:classappend="'estado-' + ${c.estado}" aria-hidden="true"></span>
                     <span class="columna-reparto-nombre" th:text="${c.nombre}"></span>
-                    <span class="columna-reparto-contador" th:text="${#lists.size(c.tareas)}"></span>
+                    <span class="columna-reparto-contador" th:unless="${conLimite}" th:text="${#lists.size(c.tareas)}"></span>
+                    <span class="columna-reparto-contador" th:if="${conLimite}" th:title="'Límite: ' + ${limiteEnProgreso}"
+                          th:text="${enProgresoEquipo} + ' / ' + ${limiteEnProgreso}"></span>
                 </h2>
 
                 <article class="tarjeta-reparto" draggable="true" th:each="tarea, it : ${c.tareas}" th:data-id="${tarea.id}"

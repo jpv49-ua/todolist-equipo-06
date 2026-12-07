@@ -57,6 +57,9 @@ public class InitDbService {
 
         // Equipos
         Equipo web = crearEquipo("Proyecto Web", user, ana, luis);
+        // Con un límite de 2 tareas en progreso (y ya tiene 2)
+        web.setLimiteEnProgreso(2);
+        web = equipoRepository.save(web);
         Equipo movil = crearEquipo("App Móvil", user, marta, ana);
         Equipo marketing = crearEquipo("Marketing", luis, marta);
 

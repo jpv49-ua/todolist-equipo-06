@@ -171,6 +171,9 @@ UPDATE public.tareas SET hito_id = 1 WHERE id = 10;
 UPDATE public.tareas SET hito_id = 2 WHERE id IN (11, 12, 13, 41);
 UPDATE public.tareas SET hito_id = 3 WHERE id IN (16, 17, 18);
 
+-- Proyecto Web tiene un límite de 2 tareas en progreso (y ya tiene 2)
+UPDATE public.equipos SET limite_en_progreso = 2 WHERE id = 1;
+
 -- Orden de las tareas de equipo en el tablero: por id dentro de cada equipo
 UPDATE public.tareas t SET posicion = n.fila
     FROM (SELECT id, row_number() OVER (PARTITION BY equipo_id ORDER BY id) AS fila

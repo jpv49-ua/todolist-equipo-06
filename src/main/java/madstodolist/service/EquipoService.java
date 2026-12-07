@@ -3,6 +3,7 @@ package madstodolist.service;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
+import madstodolist.model.EstadoTareaEnum;
 import madstodolist.repository.HitoRepository;
 import madstodolist.model.EstadoSolicitudEnum;
 import madstodolist.model.Usuario;
@@ -92,6 +93,46 @@ public class EquipoService {
         equipo.addUsuario(administrador);
         equipoRepository.save(equipo);
         return aEquipoData(equipo);
+    }
+
+    // Comprueba que un límite de tareas en progreso es válido: null (sin límite) o al menos 1
+    public void compruebaLimiteEnProgreso(Integer limite) {
+        if (limite != null && limite < 1) {
+            throw new EquipoServiceException("El límite de tareas en progreso tiene que ser al menos 1");
+        }
+    }
+
+    // Cambia el límite de tareas en progreso del equipo (null: sin límite)
+    @Transactional
+    public EquipoData cambiaLimiteEnProgreso(Long id, Integer limite) {
+        compruebaLimiteEnProgreso(limite);
+        Equipo equipo = equipoRepository.findById(id).orElse(null);
+        if (equipo == null) {
+            throw new EquipoServiceException("Equipo " + id + " no existe");
+        }
+        equipo.setLimiteEnProgreso(limite);
+        return modelMapper.map(equipoRepository.save(equipo), EquipoData.class);
+    }
+
+    // Número de tareas del equipo que están en progreso
+    @Transactional(readOnly = true)
+    public int tareasEnProgreso(Long id) {
+        return (int) tareaRepository.findByEquipoIdOrderByIdAsc(id).stream()
+                .filter(t -> t.getEstado() == EstadoTareaEnum.IN_PROGRESS).count();
+    }
+
+    // Aviso si el equipo tiene más tareas en progreso que su límite (null si no lo supera o no tiene)
+    @Transactional(readOnly = true)
+    public String avisoLimiteEnProgreso(Long id) {
+        Equipo equipo = equipoRepository.findById(id).orElse(null);
+        if (equipo == null || equipo.getLimiteEnProgreso() == null) {
+            return null;
+        }
+        int enProgreso = tareasEnProgreso(id);
+        if (enProgreso <= equipo.getLimiteEnProgreso()) {
+            return null;
+        }
+        return "El equipo ya tiene " + enProgreso + " tareas en progreso (límite " + equipo.getLimiteEnProgreso() + ")";
     }
 
     @Transactional

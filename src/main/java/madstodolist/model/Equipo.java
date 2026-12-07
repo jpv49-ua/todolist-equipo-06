@@ -19,6 +19,11 @@ public class Equipo  implements Serializable {
     //Hash BCrypt de la contraseña del equipo --> null o vacío => equipo público, cualquiera puede unirse.
     private String password;
 
+    // Máximo de tareas en progreso a la vez (como el límite de una columna del tablero de
+    // GitHub). Solo avisa al superarlo, no lo impide. null: sin límite.
+    @Column(name = "limite_en_progreso")
+    private Integer limiteEnProgreso;
+
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
     // relación a muchos.
@@ -45,6 +50,14 @@ public class Equipo  implements Serializable {
 
     public void setNombre(String nombre) {
         this.nombre = nombre;
+    }
+
+    public Integer getLimiteEnProgreso() {
+        return limiteEnProgreso;
+    }
+
+    public void setLimiteEnProgreso(Integer limiteEnProgreso) {
+        this.limiteEnProgreso = limiteEnProgreso;
     }
 
     public Long getId() {

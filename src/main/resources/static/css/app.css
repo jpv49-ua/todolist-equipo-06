@@ -1645,3 +1645,14 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     gap: .4rem;
     margin-bottom: .75rem;
 }
+
+/* Columna «En progreso» con más tareas que el límite del equipo */
+.columna-tablero.columna-sobre-limite {
+    outline: 2px solid #f59e0b;
+    outline-offset: -2px;
+}
+
+.columna-sobre-limite .columna-reparto-contador {
+    background-color: #f59e0b;
+    color: #000;
+}

@@ -38,6 +38,10 @@ public class InitDbServiceTest {
         // Cantidades
         assertThat(contar("SELECT COUNT(*) FROM usuarios")).isEqualTo(6);
         assertThat(contar("SELECT COUNT(*) FROM equipos")).isEqualTo(3);
+        // Proyecto Web tiene límite de tareas en progreso, y justo las alcanza
+        assertThat(contar("SELECT COUNT(*) FROM equipos WHERE limite_en_progreso = 2")).isEqualTo(1);
+        assertThat(contar("SELECT COUNT(*) FROM tareas t JOIN equipos e ON t.equipo_id = e.id "
+                + "WHERE e.limite_en_progreso IS NOT NULL AND t.estado = 'IN_PROGRESS'")).isEqualTo(2);
         assertThat(contar("SELECT COUNT(*) FROM equipo_usuario")).isEqualTo(8);
         assertThat(contar("SELECT COUNT(*) FROM categorias")).isEqualTo(9);
         assertThat(contar("SELECT COUNT(*) FROM tareas")).isEqualTo(43);

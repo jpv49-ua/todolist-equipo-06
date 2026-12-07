@@ -8,6 +8,8 @@ public class EquipoData {
     private Long administradorId;
     private String administradorNombre;
     private boolean privado;
+    // Límite de tareas en progreso (null: sin límite)
+    private Integer limiteEnProgreso;
 
     public void setId(Long id) {
         this.id = id;
@@ -39,6 +41,14 @@ public class EquipoData {
 
     public void setAdministradorNombre(String administradorNombre) {
         this.administradorNombre = administradorNombre;
+    }
+
+    public Integer getLimiteEnProgreso() {
+        return limiteEnProgreso;
+    }
+
+    public void setLimiteEnProgreso(Integer limiteEnProgreso) {
+        this.limiteEnProgreso = limiteEnProgreso;
     }
 
     public boolean isPrivado() {

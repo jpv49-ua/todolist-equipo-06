@@ -34,6 +34,7 @@
 --      hito de cada tarea de equipo (como máximo uno)
 --  16. Orden de las tareas de equipo en el tablero (posicion); las que ya había se numeran
 --      por id dentro de su equipo
+--  17. Límite opcional de tareas en progreso de cada equipo (solo avisa al superarlo)
 --
 
 -- 1. Categorías de tareas
@@ -167,3 +168,6 @@ UPDATE public.tareas t SET posicion = n.fila
     FROM (SELECT id, row_number() OVER (PARTITION BY equipo_id ORDER BY id) AS fila
           FROM public.tareas WHERE equipo_id IS NOT NULL) n
     WHERE t.id = n.id;
+
+-- 17. Límite de tareas en progreso del equipo (opcional; los equipos que ya había, sin límite)
+ALTER TABLE public.equipos ADD COLUMN limite_en_progreso integer;
