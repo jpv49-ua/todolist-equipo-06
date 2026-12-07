@@ -117,9 +117,10 @@
                                               th:text="${tarea.categoriaNombre}"></span>
                                     </span>
                                     <span class="flex-shrink-0 text-nowrap">
-                                        <a class="boton-icono"
-                                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
-                                           title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                                    <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
+                                    <a class="boton-icono"
+                                       th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                                       title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                                         <form class="d-inline" method="post"
                                               th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
                                             <th:block th:replace="fragments :: filtrosListado"></th:block>
@@ -160,6 +161,7 @@
                                   th:text="${tarea.categoriaNombre}"></span>
                         </span>
                         <span class="flex-shrink-0 text-nowrap">
+                            <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/tareas/{idTarea}/asignarme(id=${equipo.id},idTarea=${tarea.id})}">
                                 <button class="btn btn-outline-success btn-sm" type="submit">Cogerla</button>

@@ -11,6 +11,7 @@ import madstodolist.dto.ColumnaReparto;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.CategoriaService;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
@@ -164,6 +165,7 @@ public class EquipoController {
             model.addAttribute("categoriaSeleccionada", idCategoria);
             model.addAttribute("soloDestacadas", soloDestacadas);
             model.addAttribute("verCompletadas", verCompletadas);
+            model.addAttribute("estados", EstadoTareaEnum.values());
             // Si hay tareas del equipo borradas, se pueden recuperar con Deshacer o Ctrl+Z
             model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
 
@@ -491,6 +493,25 @@ public class EquipoController {
         if (verCompletadas) {
             redirect.addAttribute("completadas", true);
         }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Cambia el estado de una tarea del equipo y vuelve a la ficha del equipo con los mismos filtros.
+    // Cualquier miembro del equipo puede hacerlo, aunque no sea el responsable de la tarea.
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/estado")
+    public String cambiaEstadoTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                          @PathVariable(value="idTarea") Long idTarea,
+                                          @RequestParam EstadoTareaEnum estado,
+                                          @RequestParam(value="categoria", required=false) Long idCategoria,
+                                          @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                          @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+        comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        tareaService.cambiaEstadoTarea(idTarea, estado);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
         return "redirect:/equipos/" + idEquipo;
     }
 
