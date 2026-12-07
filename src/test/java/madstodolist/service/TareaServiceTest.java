@@ -800,4 +800,21 @@ public class TareaServiceTest {
         // THEN solo sale la que tiene fechas
         assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
     }
+
+    @Test
+    public void tareasUsuarioEnPeriodoNoDevuelveLasTareasConFechasFueraDelPeriodo() {
+        // GIVEN una tarea de noviembre y otra de enero
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20));
+        Long eneroId = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el seguro").getId();
+        tareaService.asignaFechas(eneroId, LocalDate.of(2027, 1, 2), LocalDate.of(2027, 1, 3));
+
+        // WHEN se piden sus tareas de diciembre
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(usuarioId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN no sale ninguna
+        assertThat(tareas).isEmpty();
+    }
 }
