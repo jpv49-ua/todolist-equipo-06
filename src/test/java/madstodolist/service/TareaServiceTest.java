@@ -155,52 +155,52 @@ public class TareaServiceTest {
     }
 
     @Test
-    public void guardaComentarioAñadeYSustituyeElComentario() {
+    public void guardaDescripcionAñadeYSustituyeLaDescripcion() {
         // GIVEN
-        // Una tarea sin comentario en la BD,
+        // Una tarea sin descripción en la BD,
 
         Long tareaId = addUsuarioTareasBD().get("tareaId");
-        assertThat(tareaService.findById(tareaId).getComentario()).isNull();
+        assertThat(tareaService.findById(tareaId).getDescripcion()).isNull();
 
         // WHEN
-        // se guarda un comentario y después otro,
+        // se guarda una descripción y después otra,
 
-        tareaService.guardaComentario(tareaId, "Comprar jabón");
-        tareaService.guardaComentario(tareaId, "Ir al túnel de lavado");
+        tareaService.guardaDescripcion(tareaId, "Comprar jabón");
+        tareaService.guardaDescripcion(tareaId, "Ir al túnel de lavado");
 
         // THEN
-        // la tarea solo tiene el último comentario.
+        // la tarea solo tiene la última descripción.
 
-        assertThat(tareaService.findById(tareaId).getComentario()).isEqualTo("Ir al túnel de lavado");
+        assertThat(tareaService.findById(tareaId).getDescripcion()).isEqualTo("Ir al túnel de lavado");
     }
 
     @Test
-    public void guardaComentarioVacioLanzaExcepcion() {
+    public void guardaDescripcionVaciaLanzaExcepcion() {
         Long tareaId = addUsuarioTareasBD().get("tareaId");
 
-        assertThatThrownBy(() -> tareaService.guardaComentario(tareaId, "   "))
+        assertThatThrownBy(() -> tareaService.guardaDescripcion(tareaId, "   "))
                 .isInstanceOf(TareaServiceException.class);
     }
 
     @Test
-    public void borraComentarioDejaLaTareaSinComentario() {
+    public void borraDescripcionDejaLaTareaSinDescripcion() {
         // GIVEN
-        // Una tarea con comentario en la BD,
+        // Una tarea con descripción en la BD,
 
         Long tareaId = addUsuarioTareasBD().get("tareaId");
-        tareaService.guardaComentario(tareaId, "Comprar jabón");
+        tareaService.guardaDescripcion(tareaId, "Comprar jabón");
 
         // WHEN
-        // se borra el comentario,
+        // se borra la descripción,
 
-        tareaService.borraComentario(tareaId);
+        tareaService.borraDescripcion(tareaId);
 
         // THEN
-        // la tarea sigue existiendo pero ya no tiene comentario.
+        // la tarea sigue existiendo pero ya no tiene descripción.
 
         TareaData tarea = tareaService.findById(tareaId);
         assertThat(tarea).isNotNull();
-        assertThat(tarea.getComentario()).isNull();
+        assertThat(tarea.getDescripcion()).isNull();
     }
 
     @Test
@@ -469,12 +469,12 @@ public class TareaServiceTest {
 
     @Test
     public void restauraTareaRecuperaUnaTareaPersonalBorradaConTodosSusDatos() {
-        // GIVEN una tarea personal con comentario, en progreso, destacada y con categoría
+        // GIVEN una tarea personal con descripción, en progreso, destacada y con categoría
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         Long tareaId = ids.get("tareaId");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
-        tareaService.guardaComentario(tareaId, "Con agua caliente");
+        tareaService.guardaDescripcion(tareaId, "Con agua caliente");
         tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
         tareaService.cambiaDestacada(tareaId, true);
         tareaService.asignaCategoria(tareaId, categoriaId);
@@ -489,7 +489,7 @@ public class TareaServiceTest {
         assertThat(recuperada.getTitulo()).isEqualTo("Lavar coche");
         assertThat(recuperada.getUsuarioId()).isEqualTo(usuarioId);
         assertThat(recuperada.getEquipoId()).isNull();
-        assertThat(recuperada.getComentario()).isEqualTo("Con agua caliente");
+        assertThat(recuperada.getDescripcion()).isEqualTo("Con agua caliente");
         assertThat(recuperada.getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
         assertThat(recuperada.isDestacada()).isTrue();
         assertThat(recuperada.getCategoriaId()).isEqualTo(categoriaId);
