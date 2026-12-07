@@ -12,9 +12,11 @@ import java.util.stream.Collectors;
 // del final del mes anterior y del principio del siguiente para completarlas
 public class CalendarioMes {
 
+    private final YearMonth mes;
     private final List<List<DiaCalendario>> semanas = new ArrayList<>();
 
     public CalendarioMes(YearMonth mes, LocalDate hoy, List<TareaData> tareas) {
+        this.mes = mes;
         LocalDate ultimo = ultimoDiaVisible(mes);
         for (LocalDate lunes = primerDiaVisible(mes); !lunes.isAfter(ultimo); lunes = lunes.plusWeeks(1)) {
             List<DiaCalendario> semana = new ArrayList<>();
@@ -37,6 +39,18 @@ public class CalendarioMes {
     // Domingo de la semana del último día del mes
     public static LocalDate ultimoDiaVisible(YearMonth mes) {
         return mes.atEndOfMonth().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+    }
+
+    public YearMonth getMes() {
+        return mes;
+    }
+
+    public YearMonth getMesAnterior() {
+        return mes.minusMonths(1);
+    }
+
+    public YearMonth getMesSiguiente() {
+        return mes.plusMonths(1);
     }
 
     public List<List<DiaCalendario>> getSemanas() {
