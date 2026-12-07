@@ -7,6 +7,7 @@ public class EquipoData {
     private String nombre;
     private Long administradorId;
     private String administradorNombre;
+    private boolean privado;
 
     public void setId(Long id) {
         this.id = id;
@@ -38,6 +39,14 @@ public class EquipoData {
 
     public void setAdministradorNombre(String administradorNombre) {
         this.administradorNombre = administradorNombre;
+    }
+
+    public boolean isPrivado() {
+        return privado;
+    }
+
+    public void setPrivado(boolean privado) {
+        this.privado = privado;
     }
 
     @Override

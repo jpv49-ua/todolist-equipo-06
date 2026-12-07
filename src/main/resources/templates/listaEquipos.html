@@ -42,7 +42,10 @@
                 <tbody>
                 <tr th:each="equipo: ${equipos}">
                     <td th:text="${equipo.id}"></td>
-                    <td><a th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="${equipo.nombre}"></a></td>
+                    <td>
+                        <a th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="${equipo.nombre}"></a>
+                        <span class="badge bg-secondary ms-1" th:if="${equipo.privado}">Privado</span>
+                    </td>
                     <td>
                         <a class="btn btn-outline-primary btn-sm"
                            th:href="@{/equipos/{id}(id=${equipo.id})}">Ver miembros</a>
@@ -50,10 +53,18 @@
                               th:action="@{/equipos/{id}/salir(id=${equipo.id})}">
                             <button class="btn btn-outline-danger btn-sm" type="submit">Salir</button>
                         </form>
-                        <form class="d-inline" method="post" th:unless="${idsEquiposUsuario.contains(equipo.id)}"
+                        <form class="d-inline" method="post"
+                              th:unless="${idsEquiposUsuario.contains(equipo.id) or (equipo.privado and !usuario.admin)}"
                               th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
                             <button class="btn btn-outline-success btn-sm" type="submit">Unirme</button>
                         </form>
+                      <a class="btn btn-outline-success btn-sm"
+                            th:if="${!idsEquiposUsuario.contains(equipo.id) and equipo.privado
+                            and !usuario.admin and !idsEquiposSolicitados.contains(equipo.id)}"
+                            th:href="@{/equipos/{id}/unirse(id=${equipo.id})}">Unirme</a>
+                        <span class="badge bg-warning text-dark"
+                              th:if="${!idsEquiposUsuario.contains(equipo.id)
+                                      and idsEquiposSolicitados.contains(equipo.id)}">Solicitud enviada</span>
                         <a class="btn btn-outline-primary btn-sm" th:if="${usuario.admin}"
                            th:href="@{/equipos/{id}/editar(id=${equipo.id})}"
                            title="Editar equipo" aria-label="Editar equipo"><svg th:replace="fragments :: iconoEditar"></svg></a>

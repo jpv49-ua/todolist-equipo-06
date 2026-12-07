@@ -12,12 +12,7 @@ import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
-import madstodolist.service.CategoriaService;
-import madstodolist.service.EquipoService;
-import madstodolist.service.EquipoServiceException;
-import madstodolist.service.TareaService;
-import madstodolist.service.TareaServiceException;
-import madstodolist.service.UsuarioService;
+import madstodolist.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -29,9 +24,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import madstodolist.controller.exception.UsuarioNoLiderEquipoException;
 import madstodolist.dto.RolEquipoData;
-import madstodolist.service.RolEquipoService;
-import madstodolist.service.RolEquipoServiceException;
-import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.Map;
 
@@ -39,7 +31,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -67,6 +58,9 @@ public class EquipoController {
     @Autowired
     RolEquipoService rolEquipoService;
 
+    @Autowired
+    SolicitudEquipoService solicitudEquipoService;
+
     // Comprueba que hay un usuario logeado y lo devuelve.
     // Si no lo hay se devuelve un 401
     private UsuarioData comprobarUsuarioLogeado() {
@@ -87,6 +81,14 @@ public class EquipoController {
                 .findFirst()
                 .orElse(null);
         if (rol == null) {
+            throw new EquipoNotFoundException();
+        }
+    }
+
+    //Comprueba que la solicitud existe y es de ese equipo (404 si no)
+    private void comprobarSolicitudDelEquipo(Long idEquipo, Long idSolicitud) {
+        Long idEquipoSolicitud = solicitudEquipoService.equipoDeSolicitud(idSolicitud);
+        if (idEquipoSolicitud == null || !idEquipoSolicitud.equals(idEquipo)) {
             throw new EquipoNotFoundException();
         }
     }
@@ -147,6 +149,16 @@ public class EquipoController {
         return miembros;
     }
 
+    //Si el equipo es privado y el usuario sigue sin ser miembro, el fallo ha sido de contraseña y vale la pena devolverle al formulario para reintentarlo
+    private boolean esPrivadoYSigueFuera(Long idEquipo, Long idUsuario) {
+        try {
+            return equipoService.recuperarEquipo(idEquipo).isPrivado()
+                    && !equipoService.esMiembroDeEquipo(idEquipo, idUsuario);
+        } catch (EquipoServiceException e) {
+            return false;
+        }
+    }
+
     @GetMapping("/equipos")
     public String listadoEquipos(Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
@@ -158,6 +170,9 @@ public class EquipoController {
         model.addAttribute("idsEquiposUsuario", equipoService.equiposUsuario(usuario.getId()).stream()
                 .map(EquipoData::getId)
                 .collect(Collectors.toSet()));
+        model.addAttribute("idsEquiposSolicitados",
+                solicitudEquipoService.equiposSolicitadosPor(usuario.getId()));
+
         return "listaEquipos";
     }
 
@@ -179,6 +194,9 @@ public class EquipoController {
         }
 
         boolean esMiembro = miembros.stream().anyMatch(m -> m.getId().equals(usuario.getId()));
+        boolean solicitudPendiente = !esMiembro
+                && solicitudEquipoService.tieneSolicitudPendiente(idEquipo, usuario.getId());
+        model.addAttribute("solicitudPendiente", solicitudPendiente);
         boolean esLider = equipoService.esAdministradorDeEquipo(idEquipo, usuario.getId());
 
         // Ordenamos los miembros: primero el usuario logeado, después por nombre
@@ -192,6 +210,11 @@ public class EquipoController {
         model.addAttribute("miembros", miembros);
         model.addAttribute("esMiembro", esMiembro);
         model.addAttribute("esLider", esLider);
+
+        //El líder ve quién ha pedido entrar en el equipo
+        if (esLider) {
+            model.addAttribute("solicitudes", solicitudEquipoService.solicitudesPendientes(idEquipo));
+        }
 
         // Las tareas del equipo solo las ven sus miembros
         if (esMiembro) {
@@ -235,11 +258,14 @@ public class EquipoController {
     }
 
     @PostMapping("/equipos/nuevo")
-    public String nuevoEquipo(@ModelAttribute EquipoData equipoData, Model model, RedirectAttributes flash) {
+    public String nuevoEquipo(@ModelAttribute EquipoData equipoData,
+                              @RequestParam(value="password", required=false) String password,
+                              Model model, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         try {
-            equipoService.crearEquipo(equipoData.getNombre(), usuario.getId());
+            equipoService.crearEquipo(equipoData.getNombre(), usuario.getId(),
+                    equipoData.isPrivado() ? password : null);
         } catch (EquipoServiceException e) {
             model.addAttribute("usuario", usuario);
             model.addAttribute("logeado", true);
@@ -250,16 +276,43 @@ public class EquipoController {
         return "redirect:/equipos";
     }
 
+    @GetMapping("/equipos/{id}/unirse")
+    public String formUnirseAEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException e) {
+            throw new EquipoNotFoundException();
+        }
+        //A un equipo público se entra directamente desde el listado, sin formulario
+        if (!equipo.isPrivado()) {
+            return "redirect:/equipos";
+        }
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("logeado", true);
+        model.addAttribute("equipo", equipo);
+        return "formUnirseEquipo";
+    }
+
     @PostMapping("/equipos/{id}/unirse")
-    public String unirseAEquipo(@PathVariable(value="id") Long idEquipo, RedirectAttributes flash) {
+    public String unirseAEquipo(@PathVariable(value="id") Long idEquipo,
+                                @RequestParam(value="password", required=false) String password,
+                                RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         try {
-            equipoService.añadirUsuarioAEquipo(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
+            equipoService.unirseAEquipo(idEquipo, usuario.getId(), password);
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            // Solo se vuelve al formulario si tiene sentido reintentar la contraseña
+            if (esPrivadoYSigueFuera(idEquipo, usuario.getId())) {
+                return "redirect:/equipos/" + idEquipo + "/unirse";
+            }
+            return "redirect:/equipos/" + idEquipo;
         }
+        flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -296,6 +349,7 @@ public class EquipoController {
 
     @PostMapping("/equipos/{id}/editar")
     public String editarEquipo(@PathVariable(value="id") Long idEquipo, @ModelAttribute EquipoData equipoData,
+                               @RequestParam(value="password", required=false) String password,
                                Model model, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
@@ -308,6 +362,7 @@ public class EquipoController {
 
         try {
             equipoService.modificarNombreEquipo(idEquipo, equipoData.getNombre());
+            equipoService.actualizarPrivacidadEquipo(idEquipo, equipoData.isPrivado(), password);
         } catch (EquipoServiceException e) {
             equipoData.setId(idEquipo);
             model.addAttribute("usuario", usuario);
@@ -825,6 +880,54 @@ public class EquipoController {
             return "redirect:/equipos/" + idEquipo + "/roles/" + idRol + "/editar";
         }
         flash.addFlashAttribute("mensaje", "Rol modificado correctamente");
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Un usuario pide al líder que le deje entrar en un equipo privado
+    @PostMapping("/equipos/{id}/solicitar")
+    public String solicitarAcceso(@PathVariable(value="id") Long idEquipo, RedirectAttributes flash) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+
+        try {
+            solicitudEquipoService.solicitarAcceso(idEquipo, usuario.getId());
+            flash.addFlashAttribute("mensaje", "Solicitud enviada al líder del equipo");
+        } catch (SolicitudEquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos";
+    }
+
+    @PostMapping("/equipos/{id}/solicitudes/{idSolicitud}/aceptar")
+    public String aceptarSolicitud(@PathVariable(value="id") Long idEquipo,
+                                   @PathVariable(value="idSolicitud") Long idSolicitud,
+                                   RedirectAttributes flash) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarLiderDeEquipo(idEquipo, usuario);
+        comprobarSolicitudDelEquipo(idEquipo, idSolicitud);
+
+        try {
+            solicitudEquipoService.aceptarSolicitud(idSolicitud);
+            flash.addFlashAttribute("mensaje", "Solicitud aceptada, ya es miembro del equipo");
+        } catch (SolicitudEquipoServiceException | EquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{id}/solicitudes/{idSolicitud}/rechazar")
+    public String rechazarSolicitud(@PathVariable(value="id") Long idEquipo,
+                                    @PathVariable(value="idSolicitud") Long idSolicitud,
+                                    RedirectAttributes flash) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarLiderDeEquipo(idEquipo, usuario);
+        comprobarSolicitudDelEquipo(idEquipo, idSolicitud);
+
+        try {
+            solicitudEquipoService.rechazarSolicitud(idSolicitud);
+            flash.addFlashAttribute("mensaje", "Solicitud rechazada");
+        } catch (SolicitudEquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/equipos/" + idEquipo;
     }
 }

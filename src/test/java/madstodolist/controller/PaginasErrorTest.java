@@ -66,7 +66,7 @@ public class PaginasErrorTest {
         // WHEN
         // se envía una petición con un método no permitido (405)
         // y otra con un identificador mal formado (400)
-        ResponseEntity<String> metodoNoPermitido = pedirHtml(HttpMethod.GET, "/equipos/1/unirse");
+        ResponseEntity<String> metodoNoPermitido = pedirHtml(HttpMethod.GET, "/equipos/1/salir");
         ResponseEntity<String> peticionIncorrecta = pedirHtml(HttpMethod.GET, "/usuarios/abc/tareas");
 
         // THEN

@@ -14,10 +14,15 @@
             <div class="d-flex justify-content-between align-items-start">
                 <h2 class="mb-0" th:text="'Equipo ' + ${equipo.nombre}"></h2>
                 <div class="text-nowrap">
-                    <form class="d-inline" method="post" th:unless="${esMiembro}"
+                    <form class="d-inline" method="post"
+                          th:unless="${esMiembro or solicitudPendiente or (equipo.privado and !usuario.admin)}"
                           th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
                         <button class="btn btn-success" type="submit">Unirme al equipo</button>
                     </form>
+                    <a class="btn btn-success"
+                       th:if="${!esMiembro and !solicitudPendiente and equipo.privado and !usuario.admin}"
+                       th:href="@{/equipos/{id}/unirse(id=${equipo.id})}">Unirme al equipo</a>
+                    <span class="badge bg-warning text-dark" th:if="${solicitudPendiente}">Solicitud enviada</span>
                     <a class="btn btn-outline-primary" th:if="${esLider or usuario.admin}"
                         th:href="@{/equipos/{id}/editar(id=${equipo.id})}"><svg th:replace="fragments :: iconoEditar"></svg> Editar equipo</a>
                 </div>
@@ -167,6 +172,34 @@
             </div>
             <div th:if="${esLider}">
                 <hr class="my-4"/>
+
+                <div class="row mt-4" th:if="${esLider and !#lists.isEmpty(solicitudes)}">
+                    <div class="col">
+                        <h4 class="mb-3">Solicitudes de acceso
+                            <span class="badge bg-secondary" th:text="${#lists.size(solicitudes)}"></span>
+                        </h4>
+                        <ul class="list-group col-md-6 mb-0">
+                            <li class="list-group-item d-flex align-items-center justify-content-between py-3"
+                                th:each="solicitud : ${solicitudes}">
+                    <span class="d-flex align-items-center">
+                        <span th:replace="fragments :: avatarUsuario (persona=${solicitud.usuario}, clases='me-2')"></span>
+                        <span th:text="${solicitud.usuario.nombreCorto}"></span>
+                    </span>
+                                <span class="d-flex gap-2">
+                        <form method="post"
+                              th:action="@{/equipos/{id}/solicitudes/{idSolicitud}/aceptar(id=${equipo.id}, idSolicitud=${solicitud.id})}">
+                            <button class="btn btn-outline-success btn-sm" type="submit">Aceptar</button>
+                        </form>
+                        <form method="post"
+                              th:action="@{/equipos/{id}/solicitudes/{idSolicitud}/rechazar(id=${equipo.id}, idSolicitud=${solicitud.id})}">
+                            <button class="btn btn-outline-danger btn-sm" type="submit">Rechazar</button>
+                        </form>
+                    </span>
+                            </li>
+                        </ul>
+                        <hr class="my-4">
+                    </div>
+                </div>
 
                 <h5 class="mb-3">
                     Roles del equipo
