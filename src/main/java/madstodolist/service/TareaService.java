@@ -491,8 +491,16 @@ public class TareaService {
     @Transactional(readOnly = true)
     public List<TareaData> tareasUsuarioEnPeriodo(Long idUsuario, LocalDate desde, LocalDate hasta) {
         return allTareasUsuario(idUsuario).stream()
-                .filter(tarea -> tarea.getFechaInicio() != null || tarea.getFechaFin() != null)
+                .filter(tarea -> estaEnPeriodo(tarea, desde, hasta))
                 .collect(Collectors.toList());
+    }
+
+    // Una tarea ocupa del inicio al fin; si solo tiene una fecha, ocupa ese día, y sin fechas
+    // no sale en el calendario. Está en el periodo si los dos intervalos se solapan.
+    private boolean estaEnPeriodo(TareaData tarea, LocalDate desde, LocalDate hasta) {
+        LocalDate inicio = tarea.getFechaInicio() != null ? tarea.getFechaInicio() : tarea.getFechaFin();
+        LocalDate fin = tarea.getFechaFin() != null ? tarea.getFechaFin() : tarea.getFechaInicio();
+        return inicio != null && !fin.isBefore(desde) && !inicio.isAfter(hasta);
     }
 
     // Asigna una categoría a la tarea (o se la quita si idCategoria es null).
