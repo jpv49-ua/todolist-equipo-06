@@ -63,6 +63,15 @@ public class CalendarioMesTest {
         assertThat(dia(calendario, 10).getTareas()).containsExactly(soloFin);
     }
 
+    @Test
+    public void elCalendarioSabeCualesSonElMesAnteriorYElSiguiente() {
+        CalendarioMes diciembre = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7), List.of());
+
+        assertThat(diciembre.getMes()).isEqualTo(DICIEMBRE);
+        assertThat(diciembre.getMesAnterior()).isEqualTo(YearMonth.of(2026, 11));
+        assertThat(diciembre.getMesSiguiente()).isEqualTo(YearMonth.of(2027, 1));
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
