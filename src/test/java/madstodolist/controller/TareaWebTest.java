@@ -922,4 +922,27 @@ public class TareaWebTest {
         assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"[^>]*value=\"2026-12-01\"");
         assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"[^>]*value=\"2026-12-15\"");
     }
+
+    @Test
+    public void editarTareaCambiaYQuitaLasFechas() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se edita dejando vacía la fecha de inicio y cambiando la de fin
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("fechaInicio", "")
+                        .param("fechaFin", "2026-12-20"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN la tarea queda sin fecha de inicio y con la nueva fecha de fin
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getFechaInicio()).isNull();
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 20));
+    }
 }
