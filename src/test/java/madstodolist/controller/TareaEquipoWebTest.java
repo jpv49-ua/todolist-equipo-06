@@ -523,4 +523,25 @@ public class TareaEquipoWebTest {
                         containsString("Sacar la basura"),
                         containsString("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"))));
     }
+
+    @Test
+    public void detalleEquipoFiltraTareasPorEstado() throws Exception {
+        // GIVEN un equipo con una tarea asignada en progreso y otra sin asignar por hacer
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long cebolla = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(cebolla, EstadoTareaEnum.IN_PROGRESS);
+        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pide la ficha filtrada por En progreso
+        // THEN solo sale la tarea en progreso
+        this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Cortar la cebolla"),
+                        not(containsString("Sacar la basura")))));
+    }
 }
