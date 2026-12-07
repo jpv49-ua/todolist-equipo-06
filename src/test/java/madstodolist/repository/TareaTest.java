@@ -394,4 +394,24 @@ public class TareaTest {
         assertThat(tareaBD.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(tareaBD.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    @Test
+    @Transactional
+    public void unaTareaSinFechasSeGuardaSinFechas() {
+        // GIVEN
+        // Un usuario en la base de datos y una tarea a la que no se le ponen fechas.
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+
+        // WHEN
+        // guardamos la tarea en la BD,
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla no tiene fechas: son opcionales.
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getFechaInicio()).isNull();
+        assertThat(tareaBD.getFechaFin()).isNull();
+    }
 }
