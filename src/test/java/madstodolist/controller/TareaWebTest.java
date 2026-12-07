@@ -447,6 +447,30 @@ public class TareaWebTest {
     }
 
     @Test
+    public void listaTareasMuestraElDesplegableDeEstadoConElEstadoElegido() throws Exception {
+        // GIVEN un usuario con una tarea en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se pide el listado filtrado por En progreso
+        MvcResult resultado = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String html = resultado.getResponse().getContentAsString();
+
+        // THEN hay un desplegable de estado (distinto de los selectores de cada fila)
+        // con la opción de todos los estados y con En progreso elegido
+        assertThat(html).contains("id=\"filtroEstado\"");
+        String filtro = html.substring(html.indexOf("id=\"filtroEstado\""));
+        filtro = filtro.substring(0, filtro.indexOf("</select>"));
+        assertThat(filtro).contains("<option value=\"\">Todos los estados</option>");
+        assertThat(filtro).contains("<option value=\"IN_PROGRESS\" selected=\"selected\">En progreso</option>");
+    }
+
+    @Test
     public void listaTareasSinPendientesLoIndica() throws Exception {
         // GIVEN
         // Un usuario con sus dos tareas hechas
