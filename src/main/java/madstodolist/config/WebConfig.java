@@ -15,6 +15,6 @@ public class WebConfig implements WebMvcConfigurer {
     // Sincronización con GitHub de los equipos conectados
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(sincronizacionGitHubInterceptor).addPathPatterns("/equipos/**");
+        registry.addInterceptor(sincronizacionGitHubInterceptor).addPathPatterns("/equipos/**", "/categorias/**");
     }
 }

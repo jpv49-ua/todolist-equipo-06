@@ -25,6 +25,24 @@ public interface GitHubApi {
 
     IssueGitHub actualizaIssue(String token, String repo, int numero, DatosIssue datos);
 
+    // --- Labels y milestones ---
+
+    List<LabelGitHub> labels(String token, String repo);
+
+    // Color en hexadecimal sin #
+    LabelGitHub creaLabel(String token, String repo, String nombre, String color);
+
+    void borraLabel(String token, String repo, String nombre);
+
+    // Todos, abiertos y cerrados
+    List<MilestoneGitHub> milestones(String token, String repo);
+
+    MilestoneGitHub creaMilestone(String token, String repo, DatosMilestone datos);
+
+    MilestoneGitHub actualizaMilestone(String token, String repo, int numero, DatosMilestone datos);
+
+    void borraMilestone(String token, String repo, int numero);
+
     // --- Tableros de GitHub Projects (API GraphQL) ---
 
     // El tablero de esa dirección (https://github.com/users/<dueño>/projects/<n> o .../orgs/...),

@@ -36,10 +36,14 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
             + "que está conectado a GitHub";
     private static final String ATRIBUTO_EQUIPO = SincronizacionGitHubInterceptor.class.getName() + ".equipo";
     private static final String ATRIBUTO_ISSUE_BORRADA = SincronizacionGitHubInterceptor.class.getName() + ".issueBorrada";
+    private static final String ATRIBUTO_MILESTONE_BORRADO = SincronizacionGitHubInterceptor.class.getName() + ".milestoneBorrado";
+    private static final String ATRIBUTO_LABEL_BORRADA = SincronizacionGitHubInterceptor.class.getName() + ".labelBorrada";
 
     private static final AntPathMatcher RUTAS = new AntPathMatcher();
     private static final String EQUIPO = "/equipos/{id:\\d+}";
     private static final String TAREA = "/equipos/{id:\\d+}/tareas/{idTarea:\\d+}/**";
+    private static final String HITO = "/equipos/{id:\\d+}/hitos/{idHito:\\d+}/**";
+    private static final String BORRAR_CATEGORIA = "/categorias/{idCategoria:\\d+}/borrar";
 
     @Autowired
     private SincronizacionGitHub sincronizacion;
@@ -54,6 +58,12 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws IOException {
         String ruta = ruta(request);
+        if (RUTAS.match(BORRAR_CATEGORIA, ruta) && sincronizacion.estaActivo()) {
+            // La label de una categoría de un equipo conectado se borra después en GitHub
+            Long idCategoria = Long.valueOf(RUTAS.extractUriTemplateVariables(BORRAR_CATEGORIA, ruta).get("idCategoria"));
+            request.setAttribute(ATRIBUTO_LABEL_BORRADA, sincronizacion.labelDeCategoria(idCategoria));
+            return true;
+        }
         Long idEquipo = idEquipo(ruta);
         if (idEquipo == null || ruta.startsWith("/equipos/" + idEquipo + "/github") || !sincronizacion.estaActivo()
                 || !sincronizacion.estaConectado(idEquipo)) {
@@ -86,6 +96,17 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
                 return false;
             }
         }
+        if (ruta.startsWith("/equipos/" + idEquipo + "/hitos/")) {
+            // Los hitos de un equipo conectado son milestones: hay que tener GitHub vinculado
+            if (!sincronizacion.puedeCrear(idEquipo, idUsuario)) {
+                vuelveConError(request, response, idEquipo);
+                return false;
+            }
+            if (RUTAS.match(HITO, ruta) && ruta.endsWith("/borrar")) {
+                Long idHito = Long.valueOf(RUTAS.extractUriTemplateVariables(HITO, ruta).get("idHito"));
+                request.setAttribute(ATRIBUTO_MILESTONE_BORRADO, sincronizacion.milestoneDeHito(idHito));
+            }
+        }
         request.setAttribute(ATRIBUTO_EQUIPO, idEquipo);
         return true;
     }
@@ -93,13 +114,31 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
     @Override
     public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler,
                            ModelAndView modelAndView) {
-        Long idEquipo = (Long) request.getAttribute(ATRIBUTO_EQUIPO);
-        if (idEquipo == null || response.getStatus() >= 400) {
+        if (response.getStatus() >= 400) {
             return;
         }
         Long idUsuario = managerUserSession.usuarioLogeado();
+        Object[] label = (Object[]) request.getAttribute(ATRIBUTO_LABEL_BORRADA);
+        if (label != null) {
+            String aviso = sincronizacion.borraLabel((Long) label[0], (String) label[1], idUsuario);
+            if (aviso != null) {
+                RequestContextUtils.getOutputFlashMap(request).put("avisoGitHub", aviso);
+            }
+            return;
+        }
+        Long idEquipo = (Long) request.getAttribute(ATRIBUTO_EQUIPO);
+        if (idEquipo == null) {
+            return;
+        }
         List<String> avisos = new ArrayList<>();
         try {
+            Integer milestone = (Integer) request.getAttribute(ATRIBUTO_MILESTONE_BORRADO);
+            if (milestone != null) {
+                String aviso = sincronizacion.borraMilestone(idEquipo, milestone, idUsuario);
+                if (aviso != null) {
+                    avisos.add(aviso);
+                }
+            }
             Integer borrada = (Integer) request.getAttribute(ATRIBUTO_ISSUE_BORRADA);
             if (borrada != null) {
                 String aviso = sincronizacion.cierraIssueBorrada(idEquipo, borrada, idUsuario);

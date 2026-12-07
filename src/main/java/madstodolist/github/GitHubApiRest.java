@@ -153,6 +153,7 @@ public class GitHubApiRest implements GitHubApi {
         }
         if (datos.getAssignees() != null) cuerpo.put("assignees", datos.getAssignees());
         if (datos.getLabels() != null) cuerpo.put("labels", datos.getLabels());
+        if (datos.isConMilestone()) cuerpo.put("milestone", datos.getMilestone());
         return cuerpo;
     }
 
@@ -170,6 +171,9 @@ public class GitHubApiRest implements GitHubApi {
         nodo.path("assignees").forEach(a -> assignees.add(a.path("login").asText()));
         List<String> labels = new ArrayList<>();
         nodo.path("labels").forEach(l -> labels.add(l.path("name").asText()));
+        if (nodo.path("milestone").hasNonNull("number")) {
+            issue.milestone(nodo.path("milestone").path("number").asInt());
+        }
         return issue.assignees(assignees).labels(labels);
     }
 
@@ -181,6 +185,107 @@ public class GitHubApiRest implements GitHubApi {
         String texto = texto(nodo, campo);
         return texto == null ? null
                 : OffsetDateTime.parse(texto).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime();
+    }
+
+    // --- Labels y milestones ---
+
+    // Todas las páginas de una lista
+    private List<JsonNode> todas(String token, URI url, String que) {
+        List<JsonNode> elementos = new ArrayList<>();
+        for (int pagina = 0; url != null && pagina < MAX_PAGINAS; pagina++) {
+            ResponseEntity<JsonNode> respuesta = llama(HttpMethod.GET, url, token, null, que);
+            respuesta.getBody().forEach(elementos::add);
+            url = siguiente(respuesta.getHeaders());
+        }
+        return elementos;
+    }
+
+    // Para las peticiones que no devuelven nada (DELETE responde 204)
+    private void borra(URI url, String token, String que) {
+        try {
+            restTemplate.exchange(url, HttpMethod.DELETE, new HttpEntity<>(cabeceras(token)), Void.class);
+        } catch (HttpClientErrorException.NotFound e) {
+            // Ya no estaba
+        } catch (RestClientException e) {
+            throw new GitHubApiException("No se ha podido borrar " + que + " en GitHub", e);
+        }
+    }
+
+    private static LabelGitHub label(JsonNode nodo) {
+        return new LabelGitHub(nodo.path("id").asText(), nodo.path("name").asText(), nodo.path("color").asText());
+    }
+
+    @Override
+    public List<LabelGitHub> labels(String token, String repo) {
+        URI url = UriComponentsBuilder.fromHttpUrl(URL_API).path("/repos/" + repo + "/labels")
+                .queryParam("per_page", 100).build().encode().toUri();
+        List<LabelGitHub> labels = new ArrayList<>();
+        todas(token, url, "las labels de " + repo).forEach(n -> labels.add(label(n)));
+        return labels;
+    }
+
+    @Override
+    public LabelGitHub creaLabel(String token, String repo, String nombre, String color) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("name", nombre);
+        cuerpo.put("color", color);
+        return label(llama(HttpMethod.POST, url("/repos/" + repo + "/labels"), token, cuerpo, "la label " + nombre).getBody());
+    }
+
+    @Override
+    public void borraLabel(String token, String repo, String nombre) {
+        borra(UriComponentsBuilder.fromHttpUrl(URL_API).pathSegment("repos").path("/" + repo)
+                .pathSegment("labels", nombre).build().encode().toUri(), token, "la label " + nombre);
+    }
+
+    private static MilestoneGitHub milestone(JsonNode nodo) {
+        MilestoneGitHub milestone = new MilestoneGitHub(nodo.path("number").asInt(), texto(nodo, "title"))
+                .descripcion(texto(nodo, "description"))
+                .actualizado(fecha(nodo, "updated_at"));
+        // due_on es un instante; el día es el de la fecha en UTC
+        String limite = texto(nodo, "due_on");
+        if (limite != null) {
+            milestone.fechaLimite(LocalDate.parse(limite.substring(0, 10)));
+        }
+        if ("closed".equals(nodo.path("state").asText())) {
+            milestone.cerrado();
+        }
+        return milestone;
+    }
+
+    @Override
+    public List<MilestoneGitHub> milestones(String token, String repo) {
+        URI url = UriComponentsBuilder.fromHttpUrl(URL_API).path("/repos/" + repo + "/milestones")
+                .queryParam("state", "all").queryParam("per_page", 100).build().encode().toUri();
+        List<MilestoneGitHub> milestones = new ArrayList<>();
+        todas(token, url, "los milestones de " + repo).forEach(n -> milestones.add(milestone(n)));
+        return milestones;
+    }
+
+    private static Map<String, Object> cuerpo(DatosMilestone datos) {
+        Map<String, Object> cuerpo = new LinkedHashMap<>();
+        cuerpo.put("title", datos.getTitulo());
+        cuerpo.put("state", datos.isAbierto() ? "open" : "closed");
+        cuerpo.put("description", datos.getDescripcion() == null ? "" : datos.getDescripcion());
+        cuerpo.put("due_on", datos.getFechaLimite() == null ? null : datos.getFechaLimite() + "T12:00:00Z");
+        return cuerpo;
+    }
+
+    @Override
+    public MilestoneGitHub creaMilestone(String token, String repo, DatosMilestone datos) {
+        return milestone(llama(HttpMethod.POST, url("/repos/" + repo + "/milestones"), token, cuerpo(datos),
+                "el milestone " + datos.getTitulo()).getBody());
+    }
+
+    @Override
+    public MilestoneGitHub actualizaMilestone(String token, String repo, int numero, DatosMilestone datos) {
+        return milestone(llama(HttpMethod.PATCH, url("/repos/" + repo + "/milestones/" + numero), token, cuerpo(datos),
+                "el milestone #" + numero).getBody());
+    }
+
+    @Override
+    public void borraMilestone(String token, String repo, int numero) {
+        borra(url("/repos/" + repo + "/milestones/" + numero), token, "el milestone #" + numero);
     }
 
     // --- Tableros de GitHub Projects (API GraphQL: https://docs.github.com/en/graphql) ---

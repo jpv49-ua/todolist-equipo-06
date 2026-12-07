@@ -240,7 +240,7 @@ public class LabelsMilestonesGitHubTest {
         assertThat(datos.getValue().getMilestone()).isEqualTo(1);
 
         // Y quitárselo en GitHub se lo quita en la app
-        when(api.issues(anyString(), eq(REPO), notNull())).thenReturn(List.of(issue(1).actualizada(LocalDateTime.now())));
+        when(api.issues(anyString(), eq(REPO), notNull())).thenReturn(List.of(issue(1).actualizada(LocalDateTime.now().plusMinutes(1))));
         sincronizacion.sincronizaEquipo(equipo);
         assertThat(tareaDe(1).getHitoId()).isNull();
     }

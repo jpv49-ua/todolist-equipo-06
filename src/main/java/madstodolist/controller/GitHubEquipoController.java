@@ -13,7 +13,10 @@ import madstodolist.github.SincronizacionGitHub;
 import madstodolist.github.TableroGitHub;
 import madstodolist.github.SincronizacionGitHubException;
 import madstodolist.github.TokensGitHub;
+import madstodolist.controller.exception.HitoNotFoundException;
+import madstodolist.dto.HitoData;
 import madstodolist.service.EquipoService;
+import madstodolist.service.HitoService;
 import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -48,6 +51,9 @@ public class GitHubEquipoController {
 
     @Autowired
     TokensGitHub tokensGitHub;
+
+    @Autowired
+    HitoService hitoService;
 
     @Autowired
     SincronizacionGitHub sincronizacion;
@@ -206,6 +212,29 @@ public class GitHubEquipoController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return volver(idEquipo);
+    }
+
+    // «Subir a GitHub» un hito del equipo que solo está en la app
+    @PostMapping("/equipos/{id}/github/subir-hito/{idHito}")
+    public String subirHito(@PathVariable("id") Long idEquipo, @PathVariable("idHito") Long idHito,
+                            RedirectAttributes flash) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
+        HitoData hito;
+        try {
+            hito = hitoService.findById(idHito);
+        } catch (RuntimeException e) {
+            hito = null;
+        }
+        if (hito == null || !idEquipo.equals(hito.getEquipoId())) {
+            throw new HitoNotFoundException();
+        }
+        try {
+            int numero = sincronizacion.subeHito(idHito, usuario.getId());
+            flash.addFlashAttribute("mensaje", "Hito «" + hito.getNombre() + "» subido a GitHub como milestone #" + numero);
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo + "/hitos";
     }
 
     // «Subir a GitHub» una tarea del equipo que solo está en la app

@@ -3,6 +3,7 @@ package madstodolist.github;
 import madstodolist.model.*;
 import madstodolist.repository.CategoriaRepository;
 import madstodolist.repository.EquipoRepository;
+import madstodolist.repository.HitoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.slf4j.Logger;
@@ -66,6 +67,8 @@ public class SincronizacionGitHub {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private CategoriaRepository categoriaRepository;
+    @Autowired
+    private HitoRepository hitoRepository;
     @Autowired
     private TokensGitHub tokensGitHub;
     @Autowired
@@ -167,6 +170,13 @@ public class SincronizacionGitHub {
             LocalDateTime ahora = LocalDateTime.now();
             equipo.setGithubRepo(datos.getNombreCompleto());
             equipo.setGithubSincronizadoEn(ahora);
+            // Antes que las issues, para que sus labels y milestones ya tengan su categoría y su hito
+            try {
+                leeLabels(equipo, token);
+                leeMilestones(equipo, token);
+            } catch (GitHubApiException e) {
+                throw new SincronizacionGitHubException(e.getMessage());
+            }
             LocalDateTime limite = ahora.minusDays(DIAS_CERRADAS);
             issues.stream()
                     .filter(i -> i.isAbierta() || (i.getCerradaEn() != null && i.getCerradaEn().isAfter(limite)))
@@ -218,6 +228,19 @@ public class SincronizacionGitHub {
                     tarea.setGithubPendienteUsuario(null);
                 }
             }
+            for (Hito hito : hitoRepository.findByEquipoId(idEquipo)) {
+                if (hito.getGithubMilestone() != null) {
+                    tareaRepository.findByHitoId(hito.getId()).forEach(t -> t.setHito(null));
+                    hitoRepository.delete(hito);
+                } else {
+                    hito.setGithubPendiente(false);
+                }
+            }
+            for (Categoria categoria : categoriaRepository.findByEquipoIdOrderByNombreAsc(idEquipo)) {
+                categoria.setGithubLabelId(null);
+                categoria.setGithubLabelNombre(null);
+                categoria.setGithubLabelColor(null);
+            }
             logger.info("Equipo {} desconectado de {}", idEquipo, equipo.getGithubRepo());
             equipo.setGithubRepo(null);
             equipo.setGithubSincronizadoEn(null);
@@ -236,6 +259,8 @@ public class SincronizacionGitHub {
             List<String> avisos = new ArrayList<>();
             Equipo equipo = equipo(idEquipo);
             if (equipo.getGithubRepo() != null) {
+                enviaHitos(equipo, idUsuario, avisos);
+                creaLabelsUsadas(equipo, idUsuario, avisos);
                 for (Tarea tarea : tareaRepository.findByEquipoIdOrderByIdAsc(idEquipo)) {
                     envia(tarea, idUsuario, avisos);
                 }
@@ -397,8 +422,15 @@ public class SincronizacionGitHub {
                     .forEach(labels::add);
         }
         boolean abierta = abierta(tarea.getEstado());
-        return new DatosIssue(tarea.getTitulo(), tarea.getDescripcion() == null ? "" : tarea.getDescripcion(),
+        DatosIssue datos = new DatosIssue(tarea.getTitulo(), tarea.getDescripcion() == null ? "" : tarea.getDescripcion(),
                 abierta, abierta ? null : motivoCierre(tarea.getEstado()), assignees, labels);
+        // El milestone de su hito; si su hito solo está en la app, el de GitHub no se toca
+        if (tarea.getHito() == null) {
+            datos.milestone(null);
+        } else if (tarea.getHito().getGithubMilestone() != null) {
+            datos.milestone(tarea.getHito().getGithubMilestone());
+        }
+        return datos;
     }
 
     private static boolean abierta(EstadoTareaEnum estado) {
@@ -469,6 +501,8 @@ public class SincronizacionGitHub {
                     : equipo.getGithubSincronizadoEn().minusMinutes(1);
             List<IssueGitHub> issues;
             try {
+                leeLabels(equipo, token);
+                leeMilestones(equipo, token);
                 issues = api.issues(token, equipo.getGithubRepo(), desde);
             } catch (GitHubApiException e) {
                 throw new SincronizacionGitHubException(e.getMessage());
@@ -498,6 +532,8 @@ public class SincronizacionGitHub {
             if (equipo.getTableroGitHub() != null) {
                 leeTablero(equipo, token, avisos);
             }
+            enviaHitos(equipo, null, avisos);
+            creaLabelsUsadas(equipo, null, avisos);
             for (Tarea tarea : tareaRepository.findByEquipoIdOrderByIdAsc(idEquipo)) {
                 envia(tarea, null, avisos);
             }
@@ -584,7 +620,309 @@ public class SincronizacionGitHub {
         tarea.getCategorias().clear();
         tarea.getCategorias().addAll(categorias);
 
+        // Hito: el del milestone (si su hito solo está en la app y la issue no tiene milestone, se queda)
+        if (issue.getMilestone() != null) {
+            tarea.setHito(hitoRepository.findByEquipoId(equipo.getId()).stream()
+                    .filter(h -> issue.getMilestone().equals(h.getGithubMilestone())).findFirst().orElse(null));
+        } else if (tarea.getHito() != null && tarea.getHito().getGithubMilestone() != null) {
+            tarea.setHito(null);
+        }
+
         tarea.cambioDeGitHub(issue.getActualizadaEn() == null ? LocalDateTime.now() : segundos(issue.getActualizadaEn()));
+    }
+
+    // --- Labels ↔ categorías ---
+
+    // Color de la paleta más parecido a uno de GitHub (hexadecimal sin #)
+    static ColorCategoriaEnum colorMasParecido(String hex) {
+        int[] rgb = rgb(hex);
+        ColorCategoriaEnum mejor = ColorCategoriaEnum.GRIS;
+        long menor = Long.MAX_VALUE;
+        for (ColorCategoriaEnum color : ColorCategoriaEnum.values()) {
+            int[] otro = rgb(color.getHex());
+            long distancia = 0;
+            for (int i = 0; i < 3; i++) {
+                distancia += (long) (rgb[i] - otro[i]) * (rgb[i] - otro[i]);
+            }
+            if (distancia < menor) {
+                menor = distancia;
+                mejor = color;
+            }
+        }
+        return mejor;
+    }
+
+    private static int[] rgb(String hex) {
+        String h = hex == null ? "" : hex.replace("#", "").trim();
+        if (!h.matches("[0-9a-fA-F]{6}")) {
+            return new int[]{128, 128, 128};
+        }
+        return new int[]{Integer.parseInt(h.substring(0, 2), 16), Integer.parseInt(h.substring(2, 4), 16),
+                Integer.parseInt(h.substring(4, 6), 16)};
+    }
+
+    // Hace un cambio en las categorías o los hitos sin que las tareas que estaban al día parezcan
+    // cambiadas (lo mismo ha pasado ya en GitHub)
+    private void conservandoHuellas(Equipo equipo, Runnable cambio) {
+        List<Tarea> alDia = tareaRepository.findByEquipoIdAndGithubIssueIsNotNull(equipo.getId()).stream()
+                .filter(t -> !tieneCambiosLocales(t)).collect(Collectors.toList());
+        cambio.run();
+        for (Tarea tarea : alDia) {
+            tarea.setGithubHuella(huella(tarea));
+            tareaRepository.save(tarea);
+        }
+    }
+
+    // Trae las labels del repositorio: empareja por nombre las categorías que aún no tienen label,
+    // crea una categoría por cada label nueva y trae los cambios de nombre y de color y los borrados
+    private void leeLabels(Equipo equipo, String token) {
+        List<LabelGitHub> labels = new ArrayList<>(api.labels(token, equipo.getGithubRepo()));
+        labels.removeIf(l -> esLabelDeLaApp(l.getNombre()));
+        Map<String, LabelGitHub> porId = new HashMap<>();
+        labels.forEach(l -> porId.put(l.getId(), l));
+        conservandoHuellas(equipo, () -> {
+            List<Categoria> categorias = categoriaRepository.findByEquipoIdOrderByNombreAsc(equipo.getId());
+            Set<String> usadas = new HashSet<>();
+            for (Categoria categoria : categorias) {
+                if (categoria.getGithubLabelId() == null) {
+                    continue;
+                }
+                LabelGitHub label = porId.get(categoria.getGithubLabelId());
+                if (label == null) {
+                    // Borrada en GitHub
+                    tareaRepository.findByCategoriasId(categoria.getId()).forEach(t -> t.getCategorias().remove(categoria));
+                    categoriaRepository.delete(categoria);
+                    continue;
+                }
+                usadas.add(label.getId());
+                if (!label.getNombre().equals(categoria.getGithubLabelNombre())) {
+                    boolean repetido = categorias.stream().anyMatch(c -> c != categoria
+                            && c.getNombre().equalsIgnoreCase(label.getNombre()));
+                    if (!repetido) {
+                        categoria.setNombre(label.getNombre());
+                    }
+                    categoria.setGithubLabelNombre(label.getNombre());
+                }
+                ColorCategoriaEnum color = colorMasParecido(label.getColor());
+                if (color != categoria.getGithubLabelColor()) {
+                    categoria.setColor(color);
+                    categoria.setGithubLabelColor(color);
+                }
+                categoriaRepository.save(categoria);
+            }
+            for (LabelGitHub label : labels) {
+                if (usadas.contains(label.getId())) {
+                    continue;
+                }
+                Categoria categoria = categorias.stream()
+                        .filter(c -> c.getGithubLabelId() == null && c.getNombre().equalsIgnoreCase(label.getNombre()))
+                        .findFirst().orElseGet(() -> {
+                            Categoria nueva = new Categoria(equipo, label.getNombre());
+                            nueva.setColor(colorMasParecido(label.getColor()));
+                            return nueva;
+                        });
+                categoria.setGithubLabelId(label.getId());
+                categoria.setGithubLabelNombre(label.getNombre());
+                categoria.setGithubLabelColor(colorMasParecido(label.getColor()));
+                categoriaRepository.save(categoria);
+            }
+        });
+    }
+
+    // Crea la label de las categorías del equipo que aún no tienen y que ya usa alguna tarea sincronizada
+    private void creaLabelsUsadas(Equipo equipo, Long idUsuario, List<String> avisos) {
+        List<Categoria> sinLabel = categoriaRepository.findByEquipoIdOrderByNombreAsc(equipo.getId()).stream()
+                .filter(c -> c.getGithubLabelId() == null)
+                .filter(c -> tareaRepository.findByCategoriasId(c.getId()).stream()
+                        .anyMatch(t -> t.getGithubIssue() != null || t.isGithubPendiente()))
+                .collect(Collectors.toList());
+        if (sinLabel.isEmpty()) {
+            return;
+        }
+        String token = token(equipo, idUsuario, null);
+        if (token == null) {
+            return;
+        }
+        for (Categoria categoria : sinLabel) {
+            try {
+                LabelGitHub label = api.creaLabel(token, equipo.getGithubRepo(), categoria.getNombre(),
+                        categoria.getColor().getHex().replace("#", ""));
+                if (label == null) {
+                    continue;
+                }
+                categoria.setGithubLabelId(label.getId());
+                categoria.setGithubLabelNombre(label.getNombre());
+                categoria.setGithubLabelColor(categoria.getColor());
+                categoriaRepository.save(categoria);
+            } catch (GitHubApiException e) {
+                // P.ej., ya existe: se emparejará en la próxima sincronización
+                logger.warn("No se ha podido crear la label {} en {}: {}", categoria.getNombre(), equipo.getGithubRepo(),
+                        e.getMessage());
+            }
+        }
+    }
+
+    // El equipo conectado de una categoría con label y el nombre de la label (null si no tiene)
+    public Object[] labelDeCategoria(Long idCategoria) {
+        return transaccion.execute(s -> categoriaRepository.findById(idCategoria)
+                .filter(c -> c.getEquipo() != null && c.getEquipo().getGithubRepo() != null && c.getGithubLabelId() != null)
+                .map(c -> new Object[]{c.getEquipo().getId(), c.getGithubLabelNombre()})
+                .orElse(null));
+    }
+
+    // Al borrar una categoría del equipo se borra su label en GitHub. Devuelve un aviso si no se ha podido.
+    public String borraLabel(Long idEquipo, String nombre, Long idUsuario) {
+        return conGitHub(idEquipo, idUsuario, "la label «" + nombre + "»",
+                (token, repo) -> api.borraLabel(token, repo, nombre));
+    }
+
+    // --- Milestones ↔ hitos ---
+
+    static String huellaHito(Hito hito) {
+        return String.join("\n", hito.getNombre(), Objects.toString(hito.getDescripcion(), ""),
+                Objects.toString(hito.getFechaLimite(), ""), String.valueOf(hito.isCerrado()));
+    }
+
+    private void marcaSincronizado(Hito hito, MilestoneGitHub milestone) {
+        hito.setGithubMilestone(milestone.getNumero());
+        hito.setGithubActualizadoEn(segundos(milestone.getActualizadoEn()));
+        hito.setGithubHuella(huellaHito(hito));
+        hito.setGithubPendiente(false);
+        hitoRepository.save(hito);
+    }
+
+    private static void aplica(Hito hito, MilestoneGitHub milestone) {
+        hito.setNombre(milestone.getTitulo() == null || milestone.getTitulo().isBlank() ? "(sin título)" : milestone.getTitulo());
+        hito.setDescripcion(milestone.getDescripcion() == null || milestone.getDescripcion().isBlank() ? null
+                : milestone.getDescripcion());
+        hito.setFechaLimite(milestone.getFechaLimite());
+        hito.setCerrado(!milestone.isAbierto());
+        hito.cambioDeGitHub(milestone.getActualizadoEn() == null ? LocalDateTime.now() : segundos(milestone.getActualizadoEn()));
+    }
+
+    // Trae los milestones: los nuevos crean su hito, los cambiados cambian el suyo (si es más
+    // reciente que sus cambios sin enviar) y los borrados borran su hito
+    private void leeMilestones(Equipo equipo, String token) {
+        List<MilestoneGitHub> milestones = api.milestones(token, equipo.getGithubRepo());
+        Map<Integer, MilestoneGitHub> porNumero = new HashMap<>();
+        milestones.forEach(m -> porNumero.put(m.getNumero(), m));
+        conservandoHuellas(equipo, () -> {
+            Set<Integer> vistos = new HashSet<>();
+            for (Hito hito : hitoRepository.findByEquipoId(equipo.getId())) {
+                if (hito.getGithubMilestone() == null) {
+                    continue;
+                }
+                MilestoneGitHub milestone = porNumero.get(hito.getGithubMilestone());
+                if (milestone == null) {
+                    tareaRepository.findByHitoId(hito.getId()).forEach(t -> t.setHito(null));
+                    hitoRepository.delete(hito);
+                    continue;
+                }
+                vistos.add(milestone.getNumero());
+                LocalDateTime cuando = segundos(milestone.getActualizadoEn());
+                boolean cambiado = cuando == null || hito.getGithubActualizadoEn() == null
+                        || cuando.isAfter(hito.getGithubActualizadoEn());
+                boolean cambiosLocales = hito.isGithubPendiente() || !huellaHito(hito).equals(hito.getGithubHuella());
+                if (cambiado && (!cambiosLocales || (cuando != null && cuando.isAfter(hito.getActualizadoEn())))) {
+                    aplica(hito, milestone);
+                    marcaSincronizado(hito, milestone);
+                }
+            }
+            for (MilestoneGitHub milestone : milestones) {
+                if (!vistos.contains(milestone.getNumero())) {
+                    Hito hito = new Hito(equipo, "");
+                    aplica(hito, milestone);
+                    marcaSincronizado(hito, milestone);
+                }
+            }
+        });
+    }
+
+    // Crea o cambia los milestones de los hitos nuevos o cambiados en la app
+    private void enviaHitos(Equipo equipo, Long idUsuario, List<String> avisos) {
+        for (Hito hito : hitoRepository.findByEquipoId(equipo.getId())) {
+            boolean nuevo = hito.getGithubMilestone() == null;
+            if (nuevo ? !hito.isGithubPendiente()
+                    : !hito.isGithubPendiente() && huellaHito(hito).equals(hito.getGithubHuella())) {
+                continue;
+            }
+            String token = token(equipo, idUsuario, null);
+            DatosMilestone datos = new DatosMilestone(hito.getNombre(), hito.getDescripcion(), hito.getFechaLimite(),
+                    !hito.isCerrado());
+            try {
+                if (token == null) {
+                    throw new GitHubApiException("nadie del equipo tiene GitHub vinculado");
+                }
+                MilestoneGitHub milestone = nuevo ? api.creaMilestone(token, equipo.getGithubRepo(), datos)
+                        : api.actualizaMilestone(token, equipo.getGithubRepo(), hito.getGithubMilestone(), datos);
+                marcaSincronizado(hito, milestone);
+            } catch (GitHubApiException e) {
+                hito.setGithubPendiente(true);
+                hitoRepository.save(hito);
+                avisos.add("No se ha podido enviar el hito «" + hito.getNombre() + "» a GitHub (" + e.getMessage()
+                        + "). Se reintentará en la próxima sincronización");
+            }
+        }
+    }
+
+    // «Subir a GitHub» un hito que solo estaba en la app. Devuelve el número de su milestone.
+    public int subeHito(Long idHito, Long idUsuario) {
+        Hito buscado = hitoRepository.findById(idHito)
+                .orElseThrow(() -> new SincronizacionGitHubException("No existe el hito " + idHito));
+        Long idEquipo = buscado.getEquipo().getId();
+        return conCandado(idEquipo, () -> {
+            Hito hito = hitoRepository.findById(idHito).orElseThrow();
+            Equipo equipo = hito.getEquipo();
+            if (equipo.getGithubRepo() == null) {
+                throw new SincronizacionGitHubException("El equipo del hito no está conectado a GitHub");
+            }
+            if (hito.getGithubMilestone() != null) {
+                return hito.getGithubMilestone();
+            }
+            if (!tokensGitHub.estaVinculado(idUsuario)) {
+                throw new SincronizacionGitHubException("Vincula tu cuenta de GitHub en Cuenta para subir hitos");
+            }
+            hito.setGithubPendiente(true);
+            List<String> avisos = new ArrayList<>();
+            enviaHitos(equipo, idUsuario, avisos);
+            if (hito.getGithubMilestone() == null) {
+                throw new SincronizacionGitHubException(String.join(". ", avisos));
+            }
+            return hito.getGithubMilestone();
+        });
+    }
+
+    // Número del milestone del hito (null si no tiene)
+    public Integer milestoneDeHito(Long idHito) {
+        return hitoRepository.findById(idHito).map(Hito::getGithubMilestone).orElse(null);
+    }
+
+    // Al borrar un hito se borra su milestone en GitHub. Devuelve un aviso si no se ha podido.
+    public String borraMilestone(Long idEquipo, int numero, Long idUsuario) {
+        return conGitHub(idEquipo, idUsuario, "el milestone #" + numero,
+                (token, repo) -> api.borraMilestone(token, repo, numero));
+    }
+
+    private interface LlamadaGitHub {
+        void llama(String token, String repo);
+    }
+
+    private String conGitHub(Long idEquipo, Long idUsuario, String que, LlamadaGitHub llamada) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null || equipo.getGithubRepo() == null) {
+            return null;
+        }
+        String token = transaccion.execute(s -> token(equipoRepository.findById(idEquipo).orElseThrow(), idUsuario, null));
+        if (token == null) {
+            return "No se ha podido borrar " + que + " en GitHub: nadie del equipo tiene GitHub vinculado";
+        }
+        try {
+            llamada.llama(token, equipo.getGithubRepo());
+            return null;
+        } catch (GitHubApiException e) {
+            logger.warn("No se ha podido borrar {} de {}: {}", que, equipo.getGithubRepo(), e.getMessage());
+            return "No se ha podido borrar " + que + " en GitHub (" + e.getMessage() + ")";
+        }
     }
 
     // --- Tablero de GitHub Projects ---
@@ -901,7 +1239,9 @@ public class SincronizacionGitHub {
                         .map(l -> l.toLowerCase(Locale.ROOT)).sorted().collect(Collectors.joining(",")),
                 tarea.getCategorias().stream().map(c -> c.getNombre().toLowerCase(Locale.ROOT)).sorted()
                         .collect(Collectors.joining(",")),
-                fechasDeLaHuella(tarea));
+                fechasDeLaHuella(tarea),
+                tarea.getHito() == null || tarea.getHito().getGithubMilestone() == null ? ""
+                        : String.valueOf(tarea.getHito().getGithubMilestone()));
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(texto.getBytes(StandardCharsets.UTF_8));
             StringBuilder hex = new StringBuilder();

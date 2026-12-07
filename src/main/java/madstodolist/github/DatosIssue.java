@@ -12,6 +12,9 @@ public class DatosIssue {
     private final String motivoCierre;
     private final List<String> assignees;
     private final List<String> labels;
+    // Milestone de la issue: solo se envía con conMilestone (null: quitárselo)
+    private boolean conMilestone = false;
+    private Integer milestone;
 
     public DatosIssue(String titulo, String cuerpo, Boolean abierta, String motivoCierre,
                       List<String> assignees, List<String> labels) {
@@ -27,6 +30,16 @@ public class DatosIssue {
     public static DatosIssue cierre(String motivo) {
         return new DatosIssue(null, null, false, motivo, null, null);
     }
+
+    public DatosIssue milestone(Integer milestone) {
+        this.conMilestone = true;
+        this.milestone = milestone;
+        return this;
+    }
+
+    public boolean isConMilestone() { return conMilestone; }
+
+    public Integer getMilestone() { return milestone; }
 
     public String getTitulo() { return titulo; }
 

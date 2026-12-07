@@ -9,7 +9,9 @@ import java.util.Objects;
 // Hito de un equipo (como un milestone de GitHub): agrupa tareas del equipo que hay que
 // terminar para una fecha límite opcional. Se puede cerrar y volver a abrir.
 @Entity
-@Table(name = "hitos")
+// Un milestone de GitHub, como mucho en un hito de cada equipo
+@Table(name = "hitos", uniqueConstraints = @UniqueConstraint(name = "hitos_equipo_milestone_unico",
+        columnNames = {"equipo_id", "github_milestone"}))
 public class Hito implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -38,6 +40,50 @@ public class Hito implements Serializable {
     // Número del milestone en GitHub, si el equipo está conectado a un repositorio
     @Column(name = "github_milestone")
     private Integer githubMilestone;
+
+    // Como en las tareas: updated_at del milestone la última vez que se vio, huella de los campos
+    // tal como están en GitHub y si hay que crearlo o reenviarlo
+    @Column(name = "github_actualizado_en")
+    private java.time.LocalDateTime githubActualizadoEn;
+    @Column(name = "github_huella", length = 64)
+    private String githubHuella;
+    @Column(name = "github_pendiente", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean githubPendiente = false;
+
+    // Último cambio (para decidir qué gana si cambia en los dos sitios)
+    @Column(name = "actualizado_en", nullable = false, columnDefinition = "timestamp not null default current_timestamp")
+    private java.time.LocalDateTime actualizadoEn;
+
+    @Transient
+    private boolean cambioDeGitHub = false;
+
+    @PrePersist
+    @PreUpdate
+    void alCambiar() {
+        if (!cambioDeGitHub || actualizadoEn == null) {
+            actualizadoEn = java.time.LocalDateTime.now();
+        }
+    }
+
+    // Cambio que viene de GitHub, hecho allí en esa fecha
+    public void cambioDeGitHub(java.time.LocalDateTime cuando) {
+        cambioDeGitHub = true;
+        actualizadoEn = cuando;
+    }
+
+    public java.time.LocalDateTime getActualizadoEn() { return actualizadoEn; }
+
+    public java.time.LocalDateTime getGithubActualizadoEn() { return githubActualizadoEn; }
+
+    public void setGithubActualizadoEn(java.time.LocalDateTime githubActualizadoEn) { this.githubActualizadoEn = githubActualizadoEn; }
+
+    public String getGithubHuella() { return githubHuella; }
+
+    public void setGithubHuella(String githubHuella) { this.githubHuella = githubHuella; }
+
+    public boolean isGithubPendiente() { return githubPendiente; }
+
+    public void setGithubPendiente(boolean githubPendiente) { this.githubPendiente = githubPendiente; }
 
     // Constructor vacío necesario para JPA/Hibernate.
     public Hito() {}

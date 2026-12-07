@@ -23,6 +23,8 @@ public class IssueGitHub {
     private LocalDateTime actualizadaEn;
     // Id global de la issue (node_id), para añadirla a un tablero
     private String nodo;
+    // Número de su milestone (null: sin milestone)
+    private Integer milestone;
 
     public IssueGitHub(int numero, String titulo) {
         this.numero = numero;
@@ -55,6 +57,10 @@ public class IssueGitHub {
     public IssueGitHub nodo(String nodo) { this.nodo = nodo; return this; }
 
     public String getNodo() { return nodo; }
+
+    public IssueGitHub milestone(Integer milestone) { this.milestone = milestone; return this; }
+
+    public Integer getMilestone() { return milestone; }
 
     public int getNumero() { return numero; }
 

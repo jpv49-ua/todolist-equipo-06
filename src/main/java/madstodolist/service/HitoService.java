@@ -80,6 +80,8 @@ public class HitoService {
         Hito hito = new Hito(equipo, nombreValido(nombre));
         hito.setDescripcion(textoOpcional(descripcion));
         hito.setFechaLimite(fechaLimite);
+        // En un equipo conectado a GitHub, el hito nuevo tiene que crear su milestone
+        hito.setGithubPendiente(equipo.getGithubRepo() != null);
         return aData(hitoRepository.save(hito));
     }
 

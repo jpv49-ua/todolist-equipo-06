@@ -25,6 +25,28 @@ public class Categoria implements Serializable {
     @Enumerated(EnumType.STRING)
     private ColorCategoriaEnum color = ColorCategoriaEnum.GRIS;
 
+    // Label de GitHub de una categoría de un equipo conectado: su id y su nombre y su color (el
+    // de la paleta más parecido) la última vez que se vio, para saber si han cambiado en GitHub
+    @Column(name = "github_label_id", length = 100)
+    private String githubLabelId;
+    @Column(name = "github_label_nombre")
+    private String githubLabelNombre;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "github_label_color", length = 20)
+    private ColorCategoriaEnum githubLabelColor;
+
+    public String getGithubLabelId() { return githubLabelId; }
+
+    public void setGithubLabelId(String githubLabelId) { this.githubLabelId = githubLabelId; }
+
+    public String getGithubLabelNombre() { return githubLabelNombre; }
+
+    public void setGithubLabelNombre(String githubLabelNombre) { this.githubLabelNombre = githubLabelNombre; }
+
+    public ColorCategoriaEnum getGithubLabelColor() { return githubLabelColor; }
+
+    public void setGithubLabelColor(ColorCategoriaEnum githubLabelColor) { this.githubLabelColor = githubLabelColor; }
+
     // Usuario propietario (null si es una categoría de equipo)
     @ManyToOne
     @JoinColumn(name = "usuario_id")

@@ -387,7 +387,7 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, el cambio de `tareas.comentario` a `tareas.descripcion` y las columnas de autoría (`creada_por_id`, `github_autor`, `creada_en` y `actualizada_en`) la tabla `tarea_categoria` (varias categorías por tarea, que sustituye a la columna `tareas.categoria_id`) la tabla `tarea_responsable` (varios responsables por tarea de equipo; `tareas.usuario_id` queda solo para las tareas personales) y los hitos (tabla `hitos` y columna `tareas.hito_id`) el orden del tablero (`tareas.posicion`) el límite de tareas en progreso (`equipos.limite_en_progreso`) el token de GitHub de cada usuario (`usuarios.github_token`, `github_refresh_token`, `github_token_caduca` y `github_refresh_caduca`) y la sincronización de equipos con GitHub (`equipos.github_repo` y `github_sincronizado_en`; `tareas.github_issue`, `github_actualizada_en`, `github_huella`, `github_pendiente` y `github_pendiente_usuario_id`) y su tablero de GitHub Projects (`equipos.github_proyecto`, `github_proyecto_id`, `github_campo_*`, `github_columna_*` y `github_prioridad_*`; `tareas.github_item_id` y `github_tablero_actualizada_en`), son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
+Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, el cambio de `tareas.comentario` a `tareas.descripcion` y las columnas de autoría (`creada_por_id`, `github_autor`, `creada_en` y `actualizada_en`) la tabla `tarea_categoria` (varias categorías por tarea, que sustituye a la columna `tareas.categoria_id`) la tabla `tarea_responsable` (varios responsables por tarea de equipo; `tareas.usuario_id` queda solo para las tareas personales) y los hitos (tabla `hitos` y columna `tareas.hito_id`) el orden del tablero (`tareas.posicion`) el límite de tareas en progreso (`equipos.limite_en_progreso`) el token de GitHub de cada usuario (`usuarios.github_token`, `github_refresh_token`, `github_token_caduca` y `github_refresh_caduca`) y la sincronización de equipos con GitHub (`equipos.github_repo` y `github_sincronizado_en`; `tareas.github_issue`, `github_actualizada_en`, `github_huella`, `github_pendiente` y `github_pendiente_usuario_id`) y su tablero de GitHub Projects (`equipos.github_proyecto`, `github_proyecto_id`, `github_campo_*`, `github_columna_*` y `github_prioridad_*`; `tareas.github_item_id` y `github_tablero_actualizada_en`) y las labels y los milestones (`categorias.github_label_id`, `github_label_nombre` y `github_label_color`; `hitos.github_actualizado_en`, `github_huella`, `github_pendiente` y `actualizado_en`), son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
 
 ```bash
 # Contenedores locales (o recargarlos con ./arrancar.sh prod --reset --datos)
@@ -473,6 +473,16 @@ ALTER TABLE public.equipos ADD COLUMN github_prioridad_media character varying(1
 ALTER TABLE public.equipos ADD COLUMN github_prioridad_baja character varying(100);
 ALTER TABLE public.tareas ADD COLUMN github_item_id character varying(100);
 ALTER TABLE public.tareas ADD COLUMN github_tablero_actualizada_en timestamp without time zone;" \
+  | docker exec -i postgres-prod psql -U mads mads -1
+# Labels de las categorías y milestones de los hitos
+echo "ALTER TABLE public.categorias ADD COLUMN github_label_id character varying(100);
+ALTER TABLE public.categorias ADD COLUMN github_label_nombre character varying(255);
+ALTER TABLE public.categorias ADD COLUMN github_label_color character varying(20);
+ALTER TABLE public.hitos ADD COLUMN github_actualizado_en timestamp without time zone;
+ALTER TABLE public.hitos ADD COLUMN github_huella character varying(64);
+ALTER TABLE public.hitos ADD COLUMN github_pendiente boolean NOT NULL DEFAULT false;
+ALTER TABLE public.hitos ADD COLUMN actualizado_en timestamp without time zone NOT NULL DEFAULT now();
+ALTER TABLE public.hitos ADD CONSTRAINT hitos_equipo_milestone_unico UNIQUE (equipo_id, github_milestone);" \
   | docker exec -i postgres-prod psql -U mads mads -1
 ```
 
@@ -596,6 +606,10 @@ Opcional, y solo con `APP_CLAVE_CIFRADO` y el login con GitHub configurados: sin
    - Borrar una tarea cierra su issue como *not planned*; *Deshacer* la reabre. Una issue cerrada como *not planned* en GitHub no borra la tarea: pasa a *Descartada*.
 4. *Desconectar* (con confirmación) borra del equipo las tareas que están en GitHub; en GitHub no se toca nada.
 
+**Categorías y labels.** Cada categoría del equipo es una label del repositorio. Al conectar se emparejan por nombre (sin distinguir mayúsculas y sin cambiar colores) y cada label que solo está en GitHub crea una categoría con el color de la paleta más parecido. Desde entonces se siguen por el id de la label: renombrarla o cambiarle el color en GitHub lo cambia en la app (el color, solo si el más parecido de la paleta es otro), y borrarla borra la categoría. Una categoría nueva de la app crea su label la primera vez que la usa una tarea sincronizada, y borrarla en la app (con aviso) borra su label. Al desconectar, las categorías se quedan.
+
+**Hitos y milestones.** Cada hito es un milestone: nombre, descripción, fecha límite y abierto o cerrado. Al conectar se importan todos los milestones; los hitos que ya había se quedan en la app con un botón *Subir a GitHub*. Crear, cambiar, cerrar o borrar (con aviso) un hito cambia su milestone, y al revés en cada sincronización; si cambia en los dos sitios, gana el cambio más reciente. El hito de una tarea es el milestone de su issue. Al desconectar se borran los hitos que vienen de GitHub. Sin GitHub vinculado no se pueden cambiar los hitos de un equipo conectado.
+
 **Tablero de GitHub Projects** (opcional, en la misma pestaña): se pone la dirección del tablero (`https://github.com/users/<dueño>/projects/<n>` o `.../orgs/<organización>/projects/<n>`) y la app empareja sus campos por nombre: *Status* con sus columnas *Todo* / *In Progress* / *Done* (o *Por hacer* / *En progreso* / *Hecha*), *Start date* e *Inicio*, *Target date* / *End date* / *Fin*, y *Priority* / *Prioridad* con *High* / *Medium* / *Low*, *Alta* / *Media* / *Baja* o *P0* / *P1* / *P2*. Se puede cambiar cada uno o dejarlo en «No sincronizar». Entonces:
 - El estado de cada tarea es la columna de su tarjeta (sin la label `en progreso`); las demás columnas, como *Backlog*, cuentan como «Por hacer». Si la issue está cerrada, manda la issue.
 - Las fechas de inicio y de fin y la prioridad van en sus campos de la tarjeta (sin la label `prioridad: …`). Una opción de prioridad que no es ninguna de las tres no cambia la de la tarea.
@@ -610,6 +624,7 @@ Opcional, y solo con `APP_CLAVE_CIFRADO` y el login con GitHub configurados: sin
 | Hecha / Descartada | cerrada como *completed* / como *not planned* |
 | Responsables | *assignees*, por el usuario de GitHub de cada miembro. Los *assignees* que no son del equipo se conservan en GitHub; un responsable sin GitHub vinculado se queda solo en la app, con un aviso |
 | Categorías | labels con el mismo nombre (las labels nuevas crean una categoría del equipo) |
+| Hito | *milestone* |
 | Destacada / prioridad | labels `destacada` y `prioridad: alta`, `media` o `baja` |
 | Creada por / creada en | autor y fecha de la issue (al importarla) |
 
@@ -683,6 +698,7 @@ Por dentro (paquete `madstodolist.github`):
 | `POST /equipos/{id}/github/sincronizar` | Sincronizar ahora |
 | `GET/POST /equipos/{id}/github/desconectar` | Confirmar y desconectar (borra las tareas sincronizadas) |
 | `POST /equipos/{id}/github/subir/{idTarea}` | Crear la issue de una tarea que solo estaba en la app |
+| `POST /equipos/{id}/github/subir-hito/{idHito}` | Crear el milestone de un hito que solo estaba en la app |
 | `POST /equipos/{id}/github/tablero` | Poner el tablero de GitHub Projects (`url`) y emparejar sus campos por nombre |
 | `POST /equipos/{id}/github/tablero/campos` | Elegir el campo y las opciones del estado, las fechas y la prioridad |
 | `POST /equipos/{id}/github/tablero/quitar` | Quitar el tablero |

@@ -64,7 +64,7 @@ public class CategoriaService {
         Categoria categoria = new Categoria(usuario, nombreLimpio);
         if (color != null) categoria.setColor(color);
         categoria = categoriaRepository.save(categoria);
-        return modelMapper.map(categoria, CategoriaData.class);
+        return aData(categoria);
     }
 
     @Transactional
@@ -86,20 +86,20 @@ public class CategoriaService {
         Categoria categoria = new Categoria(equipo, nombreLimpio);
         if (color != null) categoria.setColor(color);
         categoria = categoriaRepository.save(categoria);
-        return modelMapper.map(categoria, CategoriaData.class);
+        return aData(categoria);
     }
 
     @Transactional(readOnly = true)
     public List<CategoriaData> allCategoriasUsuario(Long idUsuario) {
         return categoriaRepository.findByUsuarioIdOrderByNombreAsc(idUsuario).stream()
-                .map(categoria -> modelMapper.map(categoria, CategoriaData.class))
+                .map(categoria -> aData(categoria))
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<CategoriaData> allCategoriasEquipo(Long idEquipo) {
         return categoriaRepository.findByEquipoIdOrderByNombreAsc(idEquipo).stream()
-                .map(categoria -> modelMapper.map(categoria, CategoriaData.class))
+                .map(categoria -> aData(categoria))
                 .collect(Collectors.toList());
     }
 
@@ -107,7 +107,7 @@ public class CategoriaService {
     public CategoriaData findById(Long idCategoria) {
         Categoria categoria = categoriaRepository.findById(idCategoria).orElse(null);
         if (categoria == null) return null;
-        return modelMapper.map(categoria, CategoriaData.class);
+        return aData(categoria);
     }
 
     // Borra la categoría. Sus tareas no se borran: se quedan sin ella.
@@ -120,5 +120,12 @@ public class CategoriaService {
         }
         tareaRepository.findByCategoriasId(idCategoria).forEach(tarea -> tarea.getCategorias().remove(categoria));
         categoriaRepository.delete(categoria);
+    }
+
+    private CategoriaData aData(Categoria categoria) {
+        CategoriaData datos = modelMapper.map(categoria, CategoriaData.class);
+        datos.setEnGitHub(categoria.getGithubLabelId() != null && categoria.getEquipo() != null
+                && categoria.getEquipo().getGithubRepo() != null);
+        return datos;
     }
 }

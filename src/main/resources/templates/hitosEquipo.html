@@ -63,6 +63,9 @@
                                 <a th:href="@{/equipos/{id}(id=${equipo.id},hito=${hito.id},completadas=true)}" th:text="${hito.nombre}"></a>
                                 <span class="badge text-bg-secondary ms-1" th:if="${hito.cerrado}">Cerrado</span>
                                 <span class="badge text-bg-danger ms-1" th:if="${hito.retrasado}">Con retraso</span>
+                                <a class="enlace-issue" th:if="${hito.githubMilestone != null and equipo.githubRepo != null}"
+                                   th:href="|${equipo.githubUrl}/milestone/${hito.githubMilestone}|"
+                                   target="_blank" rel="noopener" title="Milestone en GitHub">Milestone en GitHub</a>
                             </h2>
                             <p class="text-body-secondary small mb-1">
                                 <span th:if="${hito.fechaLimite != null}" th:text="'Fecha límite: ' + ${#temporals.format(hito.fechaLimite, 'dd/MM/yyyy')}"></span>
@@ -77,8 +80,20 @@
                                 <button class="btn btn-sm btn-outline-secondary" type="submit"
                                         th:text="${hito.cerrado} ? 'Reabrir' : 'Cerrar'"></button>
                             </form>
+                            <form method="post" th:if="${equipo.githubRepo != null and hito.githubMilestone == null}"
+                                  th:action="@{/equipos/{id}/github/subir-hito/{idHito}(id=${equipo.id},idHito=${hito.id})}">
+                                <button class="btn btn-sm btn-outline-secondary" type="submit"
+                                        th:title="'Crear un milestone en ' + ${equipo.githubRepo} + ' con este hito'">Subir a GitHub</button>
+                            </form>
                             <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
+                                  th:unless="${hito.githubMilestone != null}"
                                   onsubmit="return confirm('¿Borrar el hito? Sus tareas no se borran: se quedan sin hito.');">
+                                <button class="boton-icono peligro" type="submit" title="Borrar hito" aria-label="Borrar hito"><svg
+                                        th:replace="fragments :: iconoBorrar"></svg></button>
+                            </form>
+                            <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
+                                  th:if="${hito.githubMilestone != null}"
+                                  onsubmit="return confirm('¿Borrar el hito? También se borrará su milestone en GitHub, y sus issues se quedarán sin milestone. Las tareas no se borran: se quedan sin hito.');">
                                 <button class="boton-icono peligro" type="submit" title="Borrar hito" aria-label="Borrar hito"><svg
                                         th:replace="fragments :: iconoBorrar"></svg></button>
                             </form>
