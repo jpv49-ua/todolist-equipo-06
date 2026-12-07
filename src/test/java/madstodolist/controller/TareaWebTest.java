@@ -1234,4 +1234,32 @@ public class TareaWebTest {
                         containsString("Diciembre de 2026"),
                         containsString("Lavar coche"))));
     }
+
+    @Test
+    public void calendarioDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        // GIVEN un usuario con tareas y otro usuario logeado
+        Map<String, Long> ids = addUsuarioTareasBD();
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+
+        // WHEN, THEN no puede ver su calendario
+        this.mockMvc.perform(get("/usuarios/" + ids.get("usuarioId") + "/calendario"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void calendarioSinMesMuestraElMesActual() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El título lleva el año actual y el día de hoy está marcado
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString(" de " + LocalDate.now().getYear()),
+                        containsString("aria-current=\"date\""))));
+    }
 }
