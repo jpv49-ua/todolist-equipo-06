@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- Calendario mensual de tareas, personal o de un equipo. El controlador pasa:
+     calendario (CalendarioMes), titulo, subtitulo, urlCalendario (para cambiar de mes),
+     urlLista (vista de lista) y urlTareas (prefijo del enlace a cada tarea: urlTareas + id + /editar). -->
+<head th:replace="fragments :: head (titulo='Calendario')"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
+
+<div class="container-fluid">
+
+    <div class="cabecera-pagina">
+        <div>
+            <h1 th:text="${titulo}">Calendario</h1>
+            <p th:text="${subtitulo}"></p>
+        </div>
+    </div>
+
+    <!-- Navegación entre meses, como en Google Calendar: Hoy, anterior, siguiente y el mes -->
+    <div class="calendario-navegacion">
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{${urlCalendario}}">Hoy</a>
+        <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesAnterior})}"
+           title="Mes anterior" aria-label="Mes anterior">&lsaquo;</a>
+        <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesSiguiente})}"
+           title="Mes siguiente" aria-label="Mes siguiente">&rsaquo;</a>
+        <h2 class="calendario-titulo" th:text="${calendario.titulo}">Mes</h2>
+    </div>
+
+    <div class="calendario-contenedor">
+        <table class="calendario">
+            <thead>
+            <tr>
+                <th scope="col"><abbr title="Lunes">Lun</abbr></th>
+                <th scope="col"><abbr title="Martes">Mar</abbr></th>
+                <th scope="col"><abbr title="Miércoles">Mié</abbr></th>
+                <th scope="col"><abbr title="Jueves">Jue</abbr></th>
+                <th scope="col"><abbr title="Viernes">Vie</abbr></th>
+                <th scope="col"><abbr title="Sábado">Sáb</abbr></th>
+                <th scope="col"><abbr title="Domingo">Dom</abbr></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="semana : ${calendario.semanas}">
+                <td th:each="dia : ${semana}"
+                    th:classappend="${(dia.delMes ? '' : 'fuera-del-mes ') + (dia.hoy ? 'hoy' : '')}">
+                    <span class="calendario-numero" th:text="${dia.fecha.dayOfMonth}"
+                          th:attr="aria-current=${dia.hoy} ? 'date'"></span>
+                    <a th:each="tarea : ${dia.tareas}" class="calendario-tarea"
+                       th:classappend="'estado-' + ${tarea.estado?.name()}"
+                       th:href="@{${urlTareas + tarea.id + '/editar'}}"
+                       th:title="${tarea.titulo}" th:text="${tarea.titulo}"></a>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <p class="text-body-secondary small mt-2">Solo salen las tareas con fecha de inicio o de fin; una tarea
+        con las dos ocupa todos los días entre ellas.</p>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>
