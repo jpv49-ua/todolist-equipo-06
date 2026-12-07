@@ -27,6 +27,9 @@ import java.util.Objects;
 public class UsuarioController {
 
     @Autowired
+    madstodolist.github.TokensGitHub tokensGitHub;
+
+    @Autowired
     UsuarioService usuarioService;
 
     @Autowired
@@ -67,6 +70,9 @@ public class UsuarioController {
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
+        // Vincular GitHub para sincronizar: solo si está configurado (APP_CLAVE_CIFRADO)
+        model.addAttribute("sincronizacionGitHub", tokensGitHub.estaActivo());
+        model.addAttribute("gitHubVinculado", tokensGitHub.estaVinculado(usuario.getId()));
         return "cuenta";
     }
 

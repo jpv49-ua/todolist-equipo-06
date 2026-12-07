@@ -35,6 +35,7 @@
 --  16. Orden de las tareas de equipo en el tablero (posicion); las que ya había se numeran
 --      por id dentro de su equipo
 --  17. Límite opcional de tareas en progreso de cada equipo (solo avisa al superarlo)
+--  18. Token de GitHub de cada usuario para sincronizar (cifrado) y cuándo caduca
 --
 
 -- 1. Categorías de tareas
@@ -171,3 +172,10 @@ UPDATE public.tareas t SET posicion = n.fila
 
 -- 17. Límite de tareas en progreso del equipo (opcional; los equipos que ya había, sin límite)
 ALTER TABLE public.equipos ADD COLUMN limite_en_progreso integer;
+
+-- 18. Token de GitHub para sincronizar, cifrado con APP_CLAVE_CIFRADO, su refresh token y
+-- cuándo caducan. Los usuarios que ya había quedan sin vincular.
+ALTER TABLE public.usuarios ADD COLUMN github_token text;
+ALTER TABLE public.usuarios ADD COLUMN github_refresh_token text;
+ALTER TABLE public.usuarios ADD COLUMN github_token_caduca timestamp without time zone;
+ALTER TABLE public.usuarios ADD COLUMN github_refresh_caduca timestamp without time zone;
