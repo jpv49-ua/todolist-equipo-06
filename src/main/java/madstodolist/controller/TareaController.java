@@ -78,12 +78,13 @@ public class TareaController {
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas);
+        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
