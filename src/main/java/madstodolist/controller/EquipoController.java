@@ -460,6 +460,7 @@ public class EquipoController {
             if (tareaData.getPrioridad() != null) {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
+            tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo + "/tareas/nueva";
