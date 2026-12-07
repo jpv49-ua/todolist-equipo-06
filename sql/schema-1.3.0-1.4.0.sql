@@ -6,6 +6,14 @@
 --      y tiene un color (por defecto, GRIS)
 --   2. Categoría (opcional) de cada tarea
 --   3. Tareas destacadas (estrella). Las tareas existentes quedan sin destacar
+--   4. Usuario de GitHub (opcional) de cada usuario, para entrar con GitHub.
+--      No puede haber dos usuarios con el mismo. Los usuarios existentes quedan sin él.
+--      La contraseña ya admitía nulos desde la 1.2.0: los usuarios que se crean al
+--      entrar con GitHub o Google no tienen contraseña.
+--   5. Líder del equipo (opcional). Los equipos que ya existen reciben como
+--      líder a su miembro más antiguo
+--   6. Roles de equipo: el líder define roles y los reparte entre los miembros.
+--      Un rol pertenece a un equipo y puede estar en varios miembros
 --
 
 -- 1. Categorías de tareas
@@ -26,3 +34,50 @@ ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_categoria FOREIGN KEY (catego
 
 -- 3. Tarea destacada. Las tareas existentes quedan sin destacar
 ALTER TABLE public.tareas ADD COLUMN destacada boolean NOT NULL DEFAULT false;
+
+-- 4. Usuario de GitHub (39 caracteres es el máximo que permite GitHub)
+ALTER TABLE public.usuarios ADD COLUMN github_login character varying(39);
+ALTER TABLE public.usuarios ADD CONSTRAINT usuarios_github_login_key UNIQUE (github_login);
+
+-- 5. Líder del equipo
+ALTER TABLE public.equipos ADD COLUMN administrador_id bigint;
+
+ALTER TABLE public.equipos
+    ADD CONSTRAINT fk_equipos_administrador FOREIGN KEY (administrador_id) REFERENCES public.usuarios(id);
+
+-- Los equipos que ya existían no tenían líder: se asigna el miembro más antiguo
+UPDATE public.equipos e
+SET administrador_id = (SELECT MIN(eu.fk_usuario)
+                        FROM public.equipo_usuario eu
+                        WHERE eu.fk_equipo = e.id);
+
+-- 6. Roles que el líder define dentro de su equipo
+CREATE TABLE public.roles_equipo (
+                                     id bigserial NOT NULL,
+                                     nombre character varying(255) NOT NULL,
+                                     equipo_id bigint NOT NULL,
+                                     PRIMARY KEY (id),
+                                     CONSTRAINT fk_roles_equipo_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id)
+);
+
+-- Asignación de roles a los miembros
+CREATE TABLE public.rol_usuario (
+                                    fk_rol bigint NOT NULL,
+                                    fk_usuario bigint NOT NULL,
+                                    PRIMARY KEY (fk_rol, fk_usuario),
+                                    CONSTRAINT fk_rol_usuario_rol FOREIGN KEY (fk_rol) REFERENCES public.roles_equipo(id),
+                                    CONSTRAINT fk_rol_usuario_usuario FOREIGN KEY (fk_usuario) REFERENCES public.usuarios(id)
+);
+-- 7. Contraseña de equipo
+-- Los equipos que ya existen se quedan con password NULL, es decir, públicos.
+ALTER TABLE public.equipos ADD COLUMN password character varying(255);
+-- 8. Solicitudes de acceso a equipos privados (issue #35)
+CREATE TABLE public.solicitudes_equipo (
+                                           id bigserial NOT NULL,
+                                           equipo_id bigint NOT NULL,
+                                           usuario_id bigint NOT NULL,
+                                           estado character varying(255) NOT NULL,
+                                           PRIMARY KEY (id),
+                                           CONSTRAINT fk_solicitudes_equipo_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id),
+                                           CONSTRAINT fk_solicitudes_equipo_usuario FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);

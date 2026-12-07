@@ -10,8 +10,9 @@
 <div class="container-fluid">
 
     <div class="row mt-3">
-        <div class="col">
-            <h2>Cuenta</h2>
+        <div class="col d-flex align-items-center gap-2">
+            <span th:replace="fragments :: avatarUsuario (persona=${usuario}, clases='avatar-menu')"></span>
+            <h2 class="mb-0">Cuenta</h2>
         </div>
     </div>
 

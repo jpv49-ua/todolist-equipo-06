@@ -415,6 +415,289 @@ public class TareaEquipoWebTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    public void cambiarEstadoTareaEquipoGuardaYRedirigeAlEquipo() throws Exception {
+
+        // Una tarea asignada a Luis; quien la cambia es Ana, que no es la responsable
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long luisId = addUsuarioBD("luis.perez@gmail.com", "Luis Pérez");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, luisId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
+    }
+
+    @Test
+    public void cambiarEstadoTareaEquipoSinAsignarConservaFiltros() throws Exception {
+
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE")
+                        .param("destacadas", "true")
+                        .param("completadas", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?destacadas=true&completadas=true"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+    }
+
+    @Test
+    public void cambiarEstadoTareaEquipoDevuelve401ANoMiembro() throws Exception {
+
+        // Ana está registrada y logeada, pero no pertenece al equipo
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().isUnauthorized());
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+    }
+
+    @Test
+    public void cambiarEstadoTareaDeOtroEquipoDevuelve404() throws Exception {
+
+        // Ana es miembro de los dos equipos, pero la tarea es del primero y la pide por el segundo
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipo1 = equipoService.crearEquipo("Piso compartido").getId();
+        Long equipo2 = equipoService.crearEquipo("Trabajo").getId();
+        equipoService.añadirUsuarioAEquipo(equipo1, anaId);
+        equipoService.añadirUsuarioAEquipo(equipo2, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipo1, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().isNotFound());
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+    }
+
+    @Test
+    public void detalleEquipoMuestraSelectorDeEstadoEnTareasAsignadas() throws Exception {
+
+        // Una tarea asignada a Ana y en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // El selector envía el cambio al endpoint de la tarea y ofrece los tres estados en español
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"),
+                        containsString("Por hacer"),
+                        containsString("En progreso"),
+                        containsString("Hecha"))));
+    }
+
+    @Test
+    public void detalleEquipoMuestraSelectorDeEstadoEnTareasSinAsignar() throws Exception {
+
+        // Una tarea sin asignar y en progreso, sin ninguna tarea asignada a un miembro
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // El selector de la tarea sin asignar envía el cambio al endpoint de la tarea
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Sacar la basura"),
+                        containsString("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"))));
+    }
+
+    @Test
+    public void detalleEquipoFiltraTareasPorEstado() throws Exception {
+        // GIVEN un equipo con una tarea asignada en progreso y otra sin asignar por hacer
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long cebolla = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(cebolla, EstadoTareaEnum.IN_PROGRESS);
+        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pide la ficha filtrada por En progreso
+        // THEN solo sale la tarea en progreso
+        this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Cortar la cebolla"),
+                        not(containsString("Sacar la basura")))));
+    }
+
+    @Test
+    public void detalleEquipoMuestraDesplegableDeEstadoConEstadoElegido() throws Exception {
+        // GIVEN un equipo con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long cebolla = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(cebolla, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pide la ficha filtrada por En progreso
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN hay un desplegable de estado (distinto de los selectores de cada tarea)
+        // con la opción de todos los estados y con En progreso elegido
+        assertThat(html).contains("id=\"filtroEstado\"");
+        String filtro = html.substring(html.indexOf("id=\"filtroEstado\""));
+        filtro = filtro.substring(0, filtro.indexOf("</select>"));
+        assertThat(filtro).contains("<option value=\"\">Todos los estados</option>");
+        assertThat(filtro).contains("<option value=\"IN_PROGRESS\" selected=\"selected\">En progreso</option>");
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaEquipoConservaElFiltroDeEstado() throws Exception {
+        // GIVEN la ficha del equipo filtrada por En progreso, con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pasa a Hecha desde esa ficha; el filtro viaja como filtroEstado
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE")
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+        // THEN vuelve a la ficha con el mismo filtro de estado
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+    }
+
+    @Test
+    public void destacarTareaEquipoConservaElFiltroDeEstado() throws Exception {
+        // GIVEN la ficha del equipo filtrada por En progreso, con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se destaca la tarea desde esa ficha
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true")
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+        // THEN vuelve a la ficha con el mismo filtro de estado
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+    }
+
+    @Test
+    public void borrarTareaEquipoConservaElFiltroDeEstado() throws Exception {
+        // GIVEN la ficha del equipo filtrada por En progreso, con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+        MockHttpSession sesion = new MockHttpSession();
+
+        // WHEN se borra la tarea desde esa ficha
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar").session(sesion)
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+        // THEN vuelve a la ficha con el mismo filtro de estado
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId)).isNull();
+    }
+
+    @Test
+    public void deshacerBorradoTareaEquipoConservaElFiltroDeEstado() throws Exception {
+        // GIVEN una tarea en progreso borrada desde la ficha del equipo filtrada por En progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+        MockHttpSession sesion = new MockHttpSession();
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar").session(sesion)
+                .param("filtroEstado", "IN_PROGRESS"));
+
+        // WHEN se deshace el borrado desde esa ficha
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/deshacer-borrado").session(sesion)
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+        // THEN vuelve a la ficha con el mismo filtro de estado y la tarea recuperada
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"))
+                .andExpect(flash().attribute("mensaje", "Tarea «Cortar la cebolla» recuperada"));
+    }
+
+    @Test
+    public void detalleEquipoFiltradoPorEstadoEnviaElFiltroEnLosFormulariosDeCadaTarea() throws Exception {
+        // GIVEN un equipo con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pide la ficha filtrada por En progreso
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN el formulario del selector de estado de la tarea lleva el filtro como filtroEstado
+        String selector = html.substring(html.indexOf("action=\"/equipos/" + equipoId + "/tareas/" + tareaId + "/estado\""));
+        selector = selector.substring(0, selector.indexOf("</form>"));
+        assertThat(selector).contains("name=\"filtroEstado\" value=\"IN_PROGRESS\"");
+        // y también el de la estrella
+        String estrella = html.substring(html.indexOf("name=\"destacada\""));
+        estrella = estrella.substring(0, estrella.indexOf("</form>"));
+        assertThat(estrella).contains("name=\"filtroEstado\" value=\"IN_PROGRESS\"");
+    }
+
+    @Test
+    public void detalleEquipoFiltradoPorUnEstadoSinTareasSinAsignarMuestraUnMensajeConEseEstado() throws Exception {
+        // GIVEN un equipo con una tarea sin asignar por hacer y ninguna hecha
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se filtra la ficha por Hecha
+        // THEN el bloque de tareas sin asignar dice que no hay ninguna en ese estado
+        this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "DONE"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("No hay tareas sin asignar en estado «Hecha»."),
+                        not(containsString("No hay tareas pendientes de asignar.")))));
+    }
+
     //
     // Prioridad de las tareas de equipo
     //

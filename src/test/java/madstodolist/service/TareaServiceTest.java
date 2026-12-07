@@ -404,6 +404,69 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void allTareasUsuarioFiltraPorEstado() {
+        // GIVEN un usuario con tres tareas: por hacer, en progreso y hecha
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.IN_PROGRESS);
+        Long hecha = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
+        tareaService.cambiaEstadoTarea(hecha, EstadoTareaEnum.DONE);
+
+        // WHEN, THEN solo salen las tareas del estado pedido
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, true, EstadoTareaEnum.TODO))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, true, EstadoTareaEnum.IN_PROGRESS))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void allTareasUsuarioFiltraHechasSinVerCompletadas() {
+        // GIVEN un usuario con una tarea hecha y otras pendientes
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DONE);
+
+        // WHEN se filtra por Hecha sin marcar "Mostrar completadas"
+        // THEN sale la tarea hecha, porque es lo que se ha pedido ver
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, EstadoTareaEnum.DONE))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void allTareasUsuarioCombinaFiltroDeEstadoConCategoriaYDestacadas() {
+        // GIVEN tres tareas en progreso: dos de la categoría Casa (una destacada) y una destacada sin categoría
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+
+        Long lavar = ids.get("tareaId");
+        tareaService.asignaCategoria(lavar, casa);
+        tareaService.cambiaDestacada(lavar, true);
+        tareaService.cambiaEstadoTarea(lavar, EstadoTareaEnum.IN_PROGRESS);
+
+        Long dni = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Renovar DNI")).findFirst().get().getId();
+        tareaService.asignaCategoria(dni, casa);
+        tareaService.cambiaEstadoTarea(dni, EstadoTareaEnum.IN_PROGRESS);
+
+        Long luz = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
+        tareaService.cambiaDestacada(luz, true);
+        tareaService.cambiaEstadoTarea(luz, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN, THEN estado + categoría: las dos de Casa
+        assertThat(tareaService.allTareasUsuario(usuarioId, casa, false, false, EstadoTareaEnum.IN_PROGRESS))
+                .extracting(TareaData::getTitulo).containsExactlyInAnyOrder("Lavar coche", "Renovar DNI");
+        // estado + destacadas: las dos destacadas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, true, false, EstadoTareaEnum.IN_PROGRESS))
+                .extracting(TareaData::getTitulo).containsExactlyInAnyOrder("Lavar coche", "Pagar la luz");
+        // los tres filtros a la vez: solo la de Casa destacada
+        assertThat(tareaService.allTareasUsuario(usuarioId, casa, true, false, EstadoTareaEnum.IN_PROGRESS))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        // con otro estado no sale ninguna
+        assertThat(tareaService.allTareasUsuario(usuarioId, casa, true, false, EstadoTareaEnum.TODO)).isEmpty();
+    }
+
+    @Test
     public void restauraTareaRecuperaUnaTareaPersonalBorradaConTodosSusDatos() {
         // GIVEN una tarea personal con comentario, en progreso, destacada y con categoría
         Map<String, Long> ids = addUsuarioTareasBD();

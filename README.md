@@ -2,7 +2,7 @@
 
 Aplicación ToDoList de la asignatura [MADS](https://cvnet.cpd.ua.es/Guia-Docente/GuiaDocente/Index?wlengua=es&wcodasi=34037&scaca=2026-27) desarrollada con Spring Boot y plantillas Thymeleaf.
 
-Versión actual: **1.5.0-SNAPSHOT**
+Versión actual: **1.4.0-SNAPSHOT**
 
 ## Funcionalidades
 
@@ -23,10 +23,11 @@ Versión actual: **1.5.0-SNAPSHOT**
 - Equipos: cualquier usuario puede crear equipos, ver sus miembros y unirse o salir de ellos. El administrador puede además cambiar el nombre de un equipo y eliminarlo. Si el equipo tiene tareas, antes de eliminarlo se muestra un aviso con sus tareas y se puede elegir entre eliminar el equipo junto con sus tareas o cancelar.
 - Tareas de equipo: los miembros de un equipo ven sus tareas en el detalle del equipo (`/equipos/{id}`), agrupadas por responsable, con una sección aparte para las tareas sin asignar. Cualquier miembro puede crear, editar y borrar tareas del equipo, asignarlas a otro miembro o dejarlas sin asignar, y quedarse con una tarea sin asignar (botón *Cogerla*).
 - Reparto de tareas del equipo: el detalle del equipo tiene dos pestañas, *Miembros* y *Reparto* (`/equipos/{id}/reparto`). El reparto es un tablero con una columna por miembro (primero el usuario logeado) y otra de *Sin asignar*, que en escritorio queda fija a la izquierda. Las columnas tienen siempre el mismo ancho y, si no caben, el tablero se desliza en horizontal. Una tarea se reasigna de tres formas: arrastrándola a otra columna (cerca del borde derecho el tablero se desplaza solo), soltándola en un avatar de la tira de miembros de arriba (así se llega a cualquiera sin desplazar el tablero) o con el menú *Mover a…* de la tarjeta, que es el que se usa en el móvil y con el teclado. Después aparece un aviso con *Deshacer*. Los avatares llevan dos iniciales (nombre y último apellido, o las dos primeras letras del email) y un color fijo que sale del id del usuario, así que dos miembros con las mismas iniciales se distinguen por el color; al pasar el ratón o arrastrar encima se ve el nombre completo, y en el móvil el nombre de pila va debajo. Se puede filtrar por categoría, por destacadas y mostrar solo los miembros con tareas.
-- Estado de las tareas: cada tarea personal tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`) que se cambia con un selector en la columna *Estado* del listado de tareas.
+- Estado de las tareas: cada tarea tiene un estado (`TODO`, `IN_PROGRESS` o `DONE`, que se muestran como *Por hacer*, *En progreso* y *Hecha*). En las tareas personales se cambia con un selector en la columna *Estado* del listado. En las tareas de equipo el selector está junto a cada tarea en el detalle del equipo (`/equipos/{id}`), tanto en las de cada miembro como en las sin asignar, y lo puede cambiar cualquier miembro del equipo, aunque no sea el responsable de la tarea. Al cambiarlo se vuelve al detalle con los mismos filtros (categoría, destacadas y completadas), así que una tarea que pasa a *Hecha* desaparece del listado salvo que esté marcado *Mostrar completadas*.
 - Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Cada categoría tiene un color, que se elige al crearla en un desplegable que se abre hacia abajo con las muestras de una paleta predefinida, una debajo de otra (por defecto, gris); el botón del desplegable muestra el color elegido. Al crear o editar una tarea se le puede asignar una categoría (como máximo una) de su propietario. El listado de tareas tiene una columna *Categoría*, que muestra la categoría con su color, y un desplegable (*Todas las categorías* o una de ellas) que filtra en cuanto se elige y muestra el color de la categoría elegida; el detalle del equipo muestra la categoría junto a cada tarea y tiene el mismo desplegable. Al borrar una categoría sus tareas no se borran: se quedan sin categoría.
 - Tareas destacadas: junto al título de cada tarea hay una estrella, como en Gmail, que al pulsarla marca la tarea como destacada (estrella amarilla y rellena) o le quita la marca. Está en el listado de tareas personales y en el detalle del equipo, tanto en las tareas de cada miembro como en las sin asignar. En las tareas de equipo la estrella es de la tarea, así que todos los miembros la ven igual. Los dos listados tienen un chip *Solo destacadas*, que se combina con el desplegable de categoría, y al pulsar una estrella se vuelve al listado con los mismos filtros.
 - Prioridad de las tareas: cada tarea tiene una prioridad (*Baja*, *Media* o *Alta*), que se elige en un desplegable al crearla y al editarla, tanto si es personal como de equipo. Una tarea nueva sale con *Media*, y las que ya existían también la tienen. El listado de tareas personales tiene una columna *Prioridad*, entre *Categoría* y *Comentario*, que la muestra en una etiqueta con su color (verde, naranja o rojo); el detalle del equipo muestra la misma etiqueta junto a cada tarea, tanto en las de cada miembro como en las sin asignar.
+- Filtro por estado: el listado de tareas personales y el detalle del equipo tienen un desplegable con forma de chip (*Todos los estados*, *Por hacer*, *En progreso* o *Hecha*) que filtra en cuanto se elige, junto al de categoría. En el equipo afecta tanto a las tareas de cada miembro como a las sin asignar. Se combina con la categoría y con *Solo destacadas*. Al elegir un estado deja de importar *Mostrar completadas*: con *Hecha* se ven las tareas hechas aunque la casilla esté desmarcada. El filtro se mantiene al cambiar el estado de una tarea, destacarla, borrarla o deshacer el borrado, y si no hay tareas en ese estado el listado lo dice (*No hay tareas en estado «Hecha».*).
 - Modo claro y oscuro: el botón con la luna / el sol del menú (al pie de la columna, encima del usuario; en móvil, en la barra superior) cambia toda la aplicación entre modo claro y oscuro. En login y registro, que no tienen barra, el botón está en la esquina superior derecha. La elección se guarda en el navegador (`localStorage`), así que se mantiene al cambiar de página, al recargar y al volver a entrar; si nunca se ha elegido, se usa el modo del sistema operativo.
 
 ## Requisitos
@@ -81,7 +82,7 @@ $ ./mvnw spring-boot:run
 
 ```
 $ ./mvnw clean package
-$ java -jar target/todolist-equipo-06-1.5.0-SNAPSHOT.jar
+$ java -jar target/todolist-equipo-06-1.4.0-SNAPSHOT.jar
 ```
 
 ### Con Docker
@@ -99,7 +100,7 @@ En los tres casos la aplicación queda disponible en [http://localhost:8080/logi
 Por defecto se usa H2. Para usar PostgreSQL hay dos perfiles:
 
 - `postgres` (`application-postgres.properties`): usa `ddl-auto=update`, así que crea las tablas solo.
-- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias`, con su `color`, y añade `categoria_id` y `destacada` a `tareas`).
+- `postgres-prod` (`application-postgres-prod.properties`): usa `ddl-auto=validate`, así que el esquema tiene que existir antes. Hay que cargar `sql/schema-1.2.0.sql` o `sql/backup11112026.sql`, y después las migraciones `sql/schema-1.2.0-1.3.0.sql`, que adapta la tabla `tareas` a la versión 1.3.0 (añade `comentario`, `equipo_id` y `estado`), y `sql/schema-1.3.0-1.4.0.sql`, que prepara el esquema para la versión 1.4.0 (crea la tabla `categorias`, con su `color`, y añade `categoria_id`, `destacada` y `prioridad` a `tareas`).
 
 Los dos perfiles se conectan a la base de datos `mads` usando las variables `POSTGRES_HOST`, `POSTGRES_PORT`, `DB_USER` y `DB_PASSWD` (por defecto `localhost:5432`, `mads`/`mads`). Se pueden sobrescribir con variables de entorno o con argumentos (`--POSTGRES_HOST=...`). El `ENTRYPOINT` del `Dockerfile` pasa los argumentos a `java -jar`, así que `docker run ... imagen --spring.profiles.active=...` funciona.
 
@@ -120,7 +121,7 @@ $ sql/cargar-bd.sh --reset --datos
 $ ./mvnw spring-boot:run -D spring-boot.run.profiles=postgres-prod
 ```
 
-`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql`, `schema-1.3.0-1.4.0.sql` y `schema-1.4.0-1.5.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
+`sql/cargar-bd.sh` aplica en orden las migraciones (`schema-1.2.0.sql`, `schema-1.2.0-1.3.0.sql` y `schema-1.3.0-1.4.0.sql`) dentro del contenedor, cada una en una sola transacción, y se para en el primer error:
 
 - `--reset` borra antes todo el esquema `public`, así que se pierden los datos. Sin `--reset` solo funciona con una base de datos vacía: si ya tiene tablas, avisa y no hace nada.
 - `--datos` carga al final los [datos de prueba](#datos-de-prueba) (`sql/datos-prueba-1.4.0.sql`).
@@ -138,7 +139,6 @@ $ docker run -d --name postgres-prod --network network-equipo -e POSTGRES_USER=m
 $ docker exec -i postgres-prod psql -U mads mads < sql/backup11112026.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.2.0-1.3.0.sql
 $ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.3.0-1.4.0.sql
-$ docker exec -i postgres-prod psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
 
 # O, en lugar del backup, esquema + datos de prueba (borra lo que haya)
 $ CONTENEDOR=postgres-prod sql/cargar-bd.sh --reset --datos
@@ -316,7 +316,7 @@ En el login y el registro salen los botones **Entrar con GitHub** y **Entrar con
 2. El proveedor pide permiso al usuario y vuelve a `/login/{github|google}/callback` con un código y el mismo *state*. Si el *state* no coincide, no se inicia sesión.
 3. La app cambia el código por un token, lee con él el usuario de GitHub o la cuenta de Google y el **email verificado**. El token no se guarda.
 4. `UsuarioService.loginExterno` elige el usuario:
-   - con GitHub, el que tiene ese usuario de GitHub (columna `usuarios.github_login`, nueva en el esquema 1.5.0);
+   - con GitHub, el que tiene ese usuario de GitHub (columna `usuarios.github_login`, nueva en el esquema 1.4.0);
    - si no, el que tiene ese email, que queda vinculado a la cuenta de GitHub y conserva su contraseña;
    - si no hay ninguno, crea uno nuevo **sin contraseña** y sin ser administrador.
 5. Un usuario bloqueado no puede entrar. Si no, se inicia la sesión igual que con contraseña (`ManagerUserSession`).
@@ -377,17 +377,18 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-El esquema 1.5.0 añade `usuarios.github_login` y `tareas.prioridad`. Para aplicarlo a una base de datos que ya tiene datos, sin borrarlos:
+Las columnas `usuarios.github_login` y `tareas.prioridad` son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]». Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
 
 ```bash
-# Supabase
-BD_URL='postgresql://...' sql/cargar-bd-remota.sh --migracion schema-1.4.0-1.5.0.sql
-# Contenedores locales (o recargarlos con ./arrancar.sh postgres --reset --datos)
-docker exec -i postgres-develop psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
-docker exec -i postgres-prod psql -U mads mads < sql/schema-1.4.0-1.5.0.sql
+# Contenedores locales (o recargarlos con ./arrancar.sh prod --reset --datos)
+echo "ALTER TABLE public.usuarios ADD COLUMN github_login character varying(39);
+ALTER TABLE public.usuarios ADD CONSTRAINT usuarios_github_login_key UNIQUE (github_login);" \
+  | docker exec -i postgres-prod psql -U mads mads -1
+echo "ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255) NOT NULL DEFAULT 'MEDIA';" \
+  | docker exec -i postgres-prod psql -U mads mads -1
 ```
 
-Hay que aplicarlo **antes** de desplegar la versión 1.5.0: con `ddl-auto=validate`, la app no arranca si falta alguna de las columnas.
+En Supabase, las mismas sentencias en el *SQL Editor*. Con el perfil `postgres` no hace falta: usa `ddl-auto=update` y Hibernate las crea solo.
 
 ## Tests
 
@@ -479,6 +480,12 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 - Al crear y al editar una tarea (personal o de equipo), los controladores llaman a `asignaPrioridad` si el formulario trae una prioridad. Los formularios reciben `prioridades` en el modelo; al crear, sale seleccionada `MEDIA`, y al editar, la actual.
 - La etiqueta es el fragmento `insigniaPrioridad (prioridad)` de `fragments.html`, que usan el listado de tareas personales y el detalle del equipo.
 
+### Filtro por estado
+
+- `TareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado)` y `allTareasEquipo(idEquipo, idCategoria, soloDestacadas, verCompletadas, estado)` aplican los filtros anteriores y se quedan con las tareas del estado pedido; con `estado` a `null` no filtran por estado. Si se pide un estado, `verCompletadas` se ignora (así *Hecha* muestra las hechas).
+- El listado y el detalle del equipo reciben el filtro como parámetro `estado` (`?estado=IN_PROGRESS`). En los formularios de cada tarea viaja como `filtroEstado`, porque en `POST …/estado` el parámetro `estado` es el estado nuevo de la tarea; el fragmento `filtrosListado` lo añade como campo oculto y `añadeFiltros` (en `TareaController` y en `EquipoController`) lo devuelve a la redirección como `estado`.
+- El desplegable es el fragmento `desplegableEstado` de `fragments.html`, común a los dos listados.
+
 ### Reparto de tareas del equipo
 
 `GET /equipos/{id}/reparto` (solo miembros: 401 si no lo es, 404 si el equipo no existe) monta las columnas del tablero con `ColumnaReparto`. `POST /equipos/{id}/tareas/{idTarea}/responsable` cambia el responsable con `TareaService.modificaTareaEquipo` (sin `usuarioId`, la tarea queda sin asignar) y vuelve al reparto con los mismos filtros; deja en el flash el mensaje y la tarea y el responsable anteriores, que usa el botón *Deshacer* para volver a llamar a la misma ruta. El arrastre lo hace `static/js/reparto.js`, que envía un formulario normal; sin JavaScript sigue funcionando el menú *Mover a…*, que es un formulario por tarjeta.
@@ -503,7 +510,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /registro` | Registro de usuarios |
 | `GET /login/{github\|google}`, `GET /login/{github\|google}/callback` | Entrar con GitHub o Google (404 si el proveedor no está configurado) |
 | `GET /about` | Página "acerca de" (versión y fecha de release) |
-| `GET /usuarios/{id}/tareas?categoria={idCategoria}&destacadas=true` | Listado de tareas del usuario, opcionalmente filtrado por categoría y solo con las destacadas |
+| `GET /usuarios/{id}/tareas?categoria={idCategoria}&destacadas=true&estado={estado}` | Listado de tareas del usuario, opcionalmente filtrado por categoría, solo con las destacadas y por estado (`TODO`, `IN_PROGRESS` o `DONE`) |
 | `GET/POST /usuarios/{id}/tareas/nueva` | Crear tarea |
 | `GET/POST /tareas/{id}/editar`, `DELETE /tareas/{id}` | Editar y borrar tarea |
 | `GET /tareas/{id}` | Formulario para añadir o editar el comentario de la tarea |
@@ -520,7 +527,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET/POST /cuenta/editar` | Editar el perfil del usuario logeado |
 | `GET/POST /cuenta/contrasena` | Cambiar la contraseña del usuario logeado, o crearla si entró con GitHub o Google y no tiene |
 | `GET /equipos` | Listado de equipos |
-| `GET /equipos/{id}?categoria={idCategoria}&destacadas=true` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría y solo con las destacadas |
+| `GET /equipos/{id}?categoria={idCategoria}&destacadas=true&estado={estado}` | Detalle de un equipo, sus miembros y sus tareas, opcionalmente filtradas por categoría, solo con las destacadas y por estado |
 | `GET/POST /equipos/nuevo` | Crear equipo (el creador queda como miembro) |
 | `POST /equipos/{id}/unirse`, `POST /equipos/{id}/salir` | Unirse a un equipo o salir de él |
 | `GET/POST /equipos/{id}/editar` | Cambiar el nombre de un equipo (solo administrador) |
@@ -531,6 +538,7 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `POST /equipos/{id}/tareas/{idTarea}/borrar` | Borrar una tarea del equipo (solo miembros) |
 | `POST /equipos/{id}/tareas/{idTarea}/asignarme` | Quedarse con una tarea del equipo sin asignar (solo miembros) |
 | `POST /equipos/{id}/tareas/{idTarea}/destacada` | Destacar una tarea del equipo o quitarle la marca, como en las tareas personales (solo miembros) |
+| `POST /equipos/{id}/tareas/{idTarea}/estado` | Cambiar el estado de una tarea del equipo (parámetro `estado`: `TODO`, `IN_PROGRESS` o `DONE`) y volver al detalle del equipo con los mismos filtros (solo miembros; 404 si la tarea no es de ese equipo) |
 
 ### Vistas
 

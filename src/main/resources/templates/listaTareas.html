@@ -40,6 +40,7 @@
                         th:selected="${categoria.id == categoriaSeleccionada}"></option>
             </select>
         </div>
+        <th:block th:replace="fragments :: desplegableEstado"></th:block>
         <!-- Casillas con forma de chip: al marcarlas o desmarcarlas se envía el formulario -->
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
@@ -52,8 +53,10 @@
         <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
     </form>
 
+    <!-- Con un filtro de estado, el mensaje dice el estado; si no, depende de si se ven las completadas -->
     <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas)}"
-       th:text="${verCompletadas} ? 'No hay tareas que mostrar.' : 'No hay tareas pendientes.'">No hay tareas que mostrar.</p>
+       th:text="${estadoSeleccionado != null} ? 'No hay tareas en estado «' + ${estadoSeleccionado.descripcion} + '».'
+                : (${verCompletadas} ? 'No hay tareas que mostrar.' : 'No hay tareas pendientes.')">No hay tareas que mostrar.</p>
 
     <table class="table tabla-tareas" th:unless="${#lists.isEmpty(tareas)}">
         <thead>

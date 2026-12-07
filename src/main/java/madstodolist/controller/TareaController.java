@@ -87,18 +87,20 @@ public class TareaController {
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas);
+        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         model.addAttribute("categoriaSeleccionada", idCategoria);
         model.addAttribute("soloDestacadas", soloDestacadas);
         model.addAttribute("verCompletadas", verCompletadas);
+        model.addAttribute("estadoSeleccionado", estado);
         // Si hay tareas personales borradas, se pueden recuperar con Deshacer o Ctrl+Z
         model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
@@ -221,8 +223,9 @@ public class TareaController {
     @PostMapping("/tareas/{id}/borrar")
     public String borrarTareaDesdeListado(@PathVariable(value="id") Long idTarea,
                                           @RequestParam(value="categoria", required=false) Long idCategoria,
-                                  @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
-                                  @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                          @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                          @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                           RedirectAttributes redirect, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -233,7 +236,7 @@ public class TareaController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         redirect.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -241,8 +244,9 @@ public class TareaController {
     @PostMapping("/usuarios/{id}/tareas/deshacer-borrado")
     public String deshacerBorradoTarea(@PathVariable(value="id") Long idUsuario,
                                        @RequestParam(value="categoria", required=false) Long idCategoria,
-                                  @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
-                                  @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                       @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                       @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                       @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                        RedirectAttributes redirect, HttpSession session) {
         comprobarUsuarioLogeado(idUsuario);
 
@@ -257,7 +261,7 @@ public class TareaController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
@@ -267,6 +271,7 @@ public class TareaController {
                                     @RequestParam(value="categoria", required=false) Long idCategoria,
                                     @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                     @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                    @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                     RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -277,7 +282,7 @@ public class TareaController {
 
         tareaService.cambiaEstadoTarea(idTarea, estado);
         flash.addFlashAttribute("mensaje", "Estado de la tarea modificado correctamente");
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -289,6 +294,7 @@ public class TareaController {
                                        @RequestParam(value="categoria", required=false) Long idCategoria,
                                        @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                        @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                       @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                        RedirectAttributes redirect, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -298,13 +304,15 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
-    // Añade a la redirección los filtros activos del listado, para volver a él tal como estaba
+    // Añade a la redirección los filtros activos del listado, para volver a él tal como estaba.
+    // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
+    // estado nuevo de la tarea) y vuelve al listado como estado, que es como lo lee el listado.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas) {
+                              boolean verCompletadas, EstadoTareaEnum filtroEstado) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
         }
@@ -313,6 +321,9 @@ public class TareaController {
         }
         if (verCompletadas) {
             redirect.addAttribute("completadas", true);
+        }
+        if (filtroEstado != null) {
+            redirect.addAttribute("estado", filtroEstado);
         }
     }
 }

@@ -16,6 +16,9 @@ public class Equipo  implements Serializable {
     @NotNull
     private String nombre;
 
+    //Hash BCrypt de la contraseña del equipo --> null o vacío => equipo público, cualquiera puede unirse.
+    private String password;
+
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
     // relación a muchos.
@@ -60,6 +63,14 @@ public class Equipo  implements Serializable {
         this.usuarios = usuarios;
     }
 
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
     public void addUsuario(Usuario usuario) {
         // Hay que actualiar ambas colecciones, porque
         // JPA/Hibernate no lo hace automáticamente
@@ -72,6 +83,19 @@ public class Equipo  implements Serializable {
         // JPA/Hibernate no lo hace automáticamente
         this.getUsuarios().remove(usuario);
         usuario.getEquipos().remove(this);
+    }
+
+    //Líder del equipo --> quien lo creó, o a quien se le haya cedido.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "administrador_id")
+    private Usuario administrador;
+
+    public Usuario getAdministrador() {
+        return administrador;
+    }
+
+    public void setAdministrador(Usuario administrador) {
+        this.administrador = administrador;
     }
 
     @Override
