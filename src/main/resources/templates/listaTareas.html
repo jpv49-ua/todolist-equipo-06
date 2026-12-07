@@ -64,6 +64,7 @@
             <th>Tarea</th>
             <th>Categoría</th>
             <th>Prioridad</th>
+            <th>Fechas</th>
             <th>Comentario</th>
             <th>Estado</th>
             <th><span class="visually-hidden">Acciones</span></th>
@@ -83,6 +84,9 @@
             </td>
             <td class="celda-prioridad">
                 <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+            </td>
+            <td class="celda-fechas">
+                <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
             </td>
             <td class="celda-comentario small">
                 <!-- Sin comentario: solo se puede añadir -->

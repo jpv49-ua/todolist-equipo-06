@@ -646,7 +646,8 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 
 .tarea-acciones,
 .celda-categoria,
-.celda-prioridad {
+.celda-prioridad,
+.celda-fechas {
     white-space: nowrap;
 }
 
@@ -752,6 +753,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     .tabla-tareas .celda-comentario { order: 1; flex-basis: 100%; padding-left: 1.5rem; }
     .tabla-tareas .celda-categoria { order: 2; padding-left: 1.5rem; }
     .tabla-tareas .celda-prioridad { order: 2; }
+    .tabla-tareas .celda-fechas { order: 2; }
     .tabla-tareas .celda-estado { order: 3; }
     .tabla-tareas .tarea-acciones { order: 4; margin-left: auto; }
 }
