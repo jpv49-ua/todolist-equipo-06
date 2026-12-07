@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.Set;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -125,7 +126,7 @@ public class CategoriaServiceTest {
         Long usuarioId = addUsuarioBD("user@ua");
         CategoriaData categoria = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa");
         TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche");
-        tareaService.asignaCategoria(tarea.getId(), categoria.getId());
+        tareaService.asignaCategorias(tarea.getId(), Set.of(categoria.getId()));
 
         // WHEN se borra la categoría
         categoriaService.borraCategoria(categoria.getId());
@@ -134,7 +135,7 @@ public class CategoriaServiceTest {
         assertThat(categoriaService.allCategoriasUsuario(usuarioId)).isEmpty();
         TareaData tareaBD = tareaService.findById(tarea.getId());
         assertThat(tareaBD).isNotNull();
-        assertThat(tareaBD.getCategoriaId()).isNull();
+        assertThat(tareaBD.getCategoriaIds()).isEmpty();
     }
 
     @Test
@@ -173,8 +174,8 @@ public class CategoriaServiceTest {
         Long usuarioId = addUsuarioBD("user@ua");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Coche", ColorCategoriaEnum.ROJO).getId();
         Long tareaId = tareaService.nuevaTareaUsuario(usuarioId, "Lavar coche").getId();
-        tareaService.asignaCategoria(tareaId, categoriaId);
+        tareaService.asignaCategorias(tareaId, Set.of(categoriaId));
 
-        assertThat(tareaService.findById(tareaId).getCategoriaColor()).isEqualTo(ColorCategoriaEnum.ROJO);
+        assertThat(tareaService.findById(tareaId).getCategorias()).extracting(CategoriaData::getColor).containsExactly(ColorCategoriaEnum.ROJO);
     }
 }

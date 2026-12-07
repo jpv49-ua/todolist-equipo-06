@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.CategoriaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
@@ -9,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -198,11 +200,11 @@ public class TareaEquipoServiceTest {
         Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
         Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
 
-        tareaService.asignaCategoria(tareaId, categoriaId);
+        tareaService.asignaCategorias(tareaId, Set.of(categoriaId));
 
         TareaData tarea = tareaService.findById(tareaId);
-        assertThat(tarea.getCategoriaId()).isEqualTo(categoriaId);
-        assertThat(tarea.getCategoriaNombre()).isEqualTo("Cocina");
+        assertThat(tarea.getCategoriaIds()).containsExactly(categoriaId);
+        assertThat(tarea.getCategorias()).extracting(CategoriaData::getNombre).containsExactly("Cocina");
     }
 
     @Test
@@ -216,10 +218,10 @@ public class TareaEquipoServiceTest {
         Long categoriaOtroEquipo = categoriaService.nuevaCategoriaEquipo(otroEquipoId, "Cocina").getId();
         Long categoriaPersonal = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
 
-        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaId, categoriaOtroEquipo))
-                .isInstanceOf(TareaServiceException.class);
-        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaId, categoriaPersonal))
-                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaOtroEquipo))
+                .isInstanceOf(TareaServiceException.class));
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaId, Set.of(categoriaPersonal))
+                .isInstanceOf(TareaServiceException.class));
     }
 
     @Test
@@ -230,8 +232,8 @@ public class TareaEquipoServiceTest {
         Long tareaPersonal = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
         Long categoriaEquipo = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
 
-        assertThatThrownBy(() -> tareaService.asignaCategoria(tareaPersonal, categoriaEquipo))
-                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.asignaCategorias(tareaPersonal, Set.of(categoriaEquipo))
+                .isInstanceOf(TareaServiceException.class));
     }
 
     @Test
@@ -240,7 +242,7 @@ public class TareaEquipoServiceTest {
         Long platos = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
         tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz");
         Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
-        tareaService.asignaCategoria(platos, categoriaId);
+        tareaService.asignaCategorias(platos, Set.of(categoriaId));
 
         assertThat(tareaService.allTareasEquipo(equipoId, categoriaId))
                 .extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");

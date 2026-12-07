@@ -93,12 +93,12 @@ public class CategoriaTest {
 
         // WHEN se guarda una tarea con esa categoría
         Tarea tarea = new Tarea(usuario, "Renovar DNI");
-        tarea.setCategoria(categoria);
+        tarea.getCategorias().add(categoria);
         tareaRepository.save(tarea);
 
         // THEN al recuperarla tiene la categoría
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
-        assertThat(tareaBD.getCategoria()).isEqualTo(categoria);
+        assertThat(tareaBD.getCategorias()).containsExactly(categoria);
     }
 
     @Test
@@ -138,17 +138,17 @@ public class CategoriaTest {
         Categoria categoria = new Categoria(usuario, "Casa");
         categoriaRepository.save(categoria);
         Tarea conCategoria = new Tarea(usuario, "Lavar coche");
-        conCategoria.setCategoria(categoria);
+        conCategoria.getCategorias().add(categoria);
         tareaRepository.save(conCategoria);
         tareaRepository.save(new Tarea(usuario, "Renovar DNI"));
 
         // WHEN se filtran sus tareas por la categoría
         List<Tarea> tareas = tareaRepository
-                .findByUsuarioIdAndEquipoIsNullAndCategoriaIdOrderByIdAsc(usuario.getId(), categoria.getId());
+                .findByUsuarioIdAndEquipoIsNullAndCategoriasIdOrderByIdAsc(usuario.getId(), categoria.getId());
 
         // THEN solo aparece la tarea de esa categoría
         assertThat(tareas).containsExactly(conCategoria);
-        assertThat(tareaRepository.findByCategoriaId(categoria.getId())).containsExactly(conCategoria);
+        assertThat(tareaRepository.findByCategoriasId(categoria.getId())).containsExactly(conCategoria);
     }
 
     //
