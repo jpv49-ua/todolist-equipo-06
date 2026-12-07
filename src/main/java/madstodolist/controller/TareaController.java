@@ -255,6 +255,7 @@ public class TareaController {
                                     @RequestParam(value="categoria", required=false) Long idCategoria,
                                     @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                     @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                    @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                     RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -266,6 +267,11 @@ public class TareaController {
         tareaService.cambiaEstadoTarea(idTarea, estado);
         flash.addFlashAttribute("mensaje", "Estado de la tarea modificado correctamente");
         añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas);
+        // El filtro llega como filtroEstado (estado es el estado nuevo de la tarea)
+        // y vuelve al listado como estado, que es como lo lee el listado
+        if (filtroEstado != null) {
+            flash.addAttribute("estado", filtroEstado);
+        }
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
