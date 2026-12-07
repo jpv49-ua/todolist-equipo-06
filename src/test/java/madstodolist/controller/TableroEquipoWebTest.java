@@ -1,8 +1,10 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 import madstodolist.service.EquipoService;
 import madstodolist.service.HitoService;
 import madstodolist.service.TareaService;
@@ -15,6 +17,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -198,5 +201,100 @@ public class TableroEquipoWebTest {
         html = this.mockMvc.perform(get(e.tablero)).andReturn().getResponse().getContentAsString();
         todo = columna(html, EstadoTareaEnum.TODO);
         assertThat(todo.indexOf("Crear la API")).isLessThan(todo.indexOf("Escribir los tests"));
+    }
+
+    //
+    // Tareas recurrentes en el tablero
+    //
+
+    // Hace semanal, con fecha de fin, la tarea por hacer del escenario (creada por Ana, de Ana y Luis)
+    private void haceSemanal(Escenario e) {
+        tareaService.asignaFechas(e.porHacer, null, LocalDate.of(2026, 12, 15));
+        tareaService.asignaRecurrencia(e.porHacer, RecurrenciaTareaEnum.SEMANAL);
+    }
+
+    // La tarea del equipo con ese título que no es la original
+    private TareaData otraConTitulo(Escenario e, String titulo, Long idOriginal) {
+        return tareaService.allTareasEquipo(e.equipo).stream()
+                .filter(t -> t.getTitulo().equals(titulo) && !t.getId().equals(idOriginal))
+                .findFirst().orElse(null);
+    }
+
+    @Test
+    public void elTableroMuestraElIndicadorDeRecurrencia() throws Exception {
+        // GIVEN la tarea por hacer es semanal
+        Escenario e = new Escenario();
+        haceSemanal(e);
+
+        // WHEN, THEN su tarjeta muestra «↻ Semanal» con su explicación
+        String todo = columna(this.mockMvc.perform(get(e.tablero))
+                .andReturn().getResponse().getContentAsString(), EstadoTareaEnum.TODO);
+        assertThat(todo).contains("↻ Semanal").contains("title=\"Se repite cada semana\"");
+    }
+
+    @Test
+    public void arrastrarAHechaUnaTareaRecurrenteCreaLaSiguienteCreadaPorQuienLaMueve() throws Exception {
+        // GIVEN la tarea por hacer, creada por Ana, es semanal y Luis está logeado
+        Escenario e = new Escenario();
+        haceSemanal(e);
+        when(managerUserSession.usuarioLogeado()).thenReturn(e.luis);
+
+        // WHEN Luis la arrastra a la columna Hecha, al principio
+        this.mockMvc.perform(post("/equipos/" + e.equipo + "/tareas/" + e.porHacer + "/mover")
+                        .param("estado", "DONE").param("ordenar", "true").param("despuesDe", ""))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("mensaje", "«Crear la API» pasa a Hecha"));
+
+        // THEN la original queda hecha y sin recurrencia, y hay una nueva por hacer una semana
+        // después, creada por Luis
+        TareaData original = tareaService.findById(e.porHacer);
+        assertThat(original.getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+        assertThat(original.getRecurrencia()).isNull();
+        TareaData siguiente = otraConTitulo(e, "Crear la API", e.porHacer);
+        assertThat(siguiente).isNotNull();
+        assertThat(siguiente.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(siguiente.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 22));
+        assertThat(siguiente.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(siguiente.getCreadaPorId()).isEqualTo(e.luis);
+    }
+
+    @Test
+    public void moverAHechaConElMenuUnaTareaRecurrenteCreaLaSiguienteCreadaPorQuienLaMueve() throws Exception {
+        // GIVEN la tarea por hacer, creada por Ana, es semanal y Luis está logeado
+        Escenario e = new Escenario();
+        haceSemanal(e);
+        when(managerUserSession.usuarioLogeado()).thenReturn(e.luis);
+
+        // WHEN Luis la pasa a Hecha con el menú «Mover a…» (sin ordenar)
+        this.mockMvc.perform(post("/equipos/" + e.equipo + "/tareas/" + e.porHacer + "/mover")
+                        .param("estado", "DONE"))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN hay una nueva por hacer, semanal y creada por Luis
+        TareaData siguiente = otraConTitulo(e, "Crear la API", e.porHacer);
+        assertThat(siguiente).isNotNull();
+        assertThat(siguiente.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(siguiente.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(siguiente.getCreadaPorId()).isEqualTo(e.luis);
+    }
+
+    @Test
+    public void deshacerElMovimientoAHechaDejaLaSiguienteRepeticion() throws Exception {
+        // GIVEN la tarea por hacer es semanal y se ha movido a Hecha con el menú
+        Escenario e = new Escenario();
+        haceSemanal(e);
+        this.mockMvc.perform(post("/equipos/" + e.equipo + "/tareas/" + e.porHacer + "/mover")
+                .param("estado", "DONE"));
+
+        // WHEN se deshace, devolviéndola a Por hacer
+        this.mockMvc.perform(post("/equipos/" + e.equipo + "/tareas/" + e.porHacer + "/mover")
+                        .param("estado", "TODO"))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN la original vuelve a Por hacer sin recurrencia y la siguiente repetición sigue ahí
+        TareaData original = tareaService.findById(e.porHacer);
+        assertThat(original.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(original.getRecurrencia()).isNull();
+        assertThat(otraConTitulo(e, "Crear la API", e.porHacer)).isNotNull();
     }
 }

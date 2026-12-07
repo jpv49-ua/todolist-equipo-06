@@ -334,13 +334,20 @@ public class TareaController {
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
-    // Mensaje tras cambiar el estado. La tarea original solo pierde la recurrencia cuando se crea
-    // su siguiente repetición, así que eso es lo que se avisa en ese caso.
-    static String mensajeCambioEstado(TareaData antes, TareaData despues) {
+    // Mensaje tras cambiar el estado: el aviso de la siguiente repetición si se ha creado, o el de siempre
+    private static String mensajeCambioEstado(TareaData antes, TareaData despues) {
+        String repeticion = mensajeSiguienteRepeticion(antes, despues);
+        return repeticion != null ? repeticion : "Estado de la tarea modificado correctamente";
+    }
+
+    // Aviso de que, al cambiar el estado, se ha creado la siguiente repetición de una tarea recurrente
+    // (null si no). La tarea original solo pierde la recurrencia cuando se crea esa repetición.
+    // Lo usan también las tareas de equipo.
+    static String mensajeSiguienteRepeticion(TareaData antes, TareaData despues) {
         if (antes.getRecurrencia() != null && despues.getRecurrencia() == null) {
             return "Se ha creado la siguiente repetición de «" + antes.getTitulo() + "»";
         }
-        return "Estado de la tarea modificado correctamente";
+        return null;
     }
 
     // Marca o desmarca la tarea como destacada (la estrella del listado). Vuelve al
