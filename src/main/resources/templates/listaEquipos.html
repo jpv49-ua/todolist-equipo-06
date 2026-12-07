@@ -58,9 +58,13 @@
                               th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
                             <button class="btn btn-outline-success btn-sm" type="submit">Unirme</button>
                         </form>
-                        <a class="btn btn-outline-success btn-sm"
-                           th:if="${!idsEquiposUsuario.contains(equipo.id) and equipo.privado and !usuario.admin}"
-                           th:href="@{/equipos/{id}/unirse(id=${equipo.id})}">Unirme</a>
+                      <a class="btn btn-outline-success btn-sm"
+                            th:if="${!idsEquiposUsuario.contains(equipo.id) and equipo.privado
+                            and !usuario.admin and !idsEquiposSolicitados.contains(equipo.id)}"
+                            th:href="@{/equipos/{id}/unirse(id=${equipo.id})}">Unirme</a>
+                        <span class="badge bg-warning text-dark"
+                              th:if="${!idsEquiposUsuario.contains(equipo.id)
+                                      and idsEquiposSolicitados.contains(equipo.id)}">Solicitud enviada</span>
                         <a class="btn btn-outline-primary btn-sm" th:if="${usuario.admin}"
                            th:href="@{/equipos/{id}/editar(id=${equipo.id})}"
                            title="Editar equipo" aria-label="Editar equipo"><svg th:replace="fragments :: iconoEditar"></svg></a>

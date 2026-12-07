@@ -26,6 +26,15 @@
             <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
         </div>
     </form>
+
+    <hr class="col-6 my-4">
+
+    <div class="col-6">
+        <p class="mb-2">¿No la tienes? Pídele al líder que te deje entrar.</p>
+        <form method="post" th:action="@{/equipos/{id}/solicitar(id=${equipo.id})}">
+            <button class="btn btn-outline-secondary" type="submit">Solicitar acceso</button>
+        </form>
+    </div>
 </div>
 
 <div th:replace="fragments::javascript"/>
