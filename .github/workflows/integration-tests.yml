@@ -1,5 +1,10 @@
 name: Integration tests
 on: push
+
+# Un push nuevo a la misma rama cancela la ejecución anterior que aún no ha terminado
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   container-job:
     runs-on: ubuntu-latest
@@ -17,9 +22,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v5 # Actualizado a la versión más reciente
 
@@ -31,8 +36,10 @@ jobs:
           cache: 'maven' # Mantiene en caché las dependencias para que corra más rápido
 
       - name: Launch tests with Maven
-        run: ./mvnw test -D spring.profiles.active=postgres
+        run: ./mvnw -B -ntp test -D spring.profiles.active=postgres
         env:
+          # Sin el SQL de Hibernate en el log del CI (en local sigue saliendo): son miles de líneas
+          SPRING_APPLICATION_JSON: '{"logging.level.org.hibernate.SQL":"info"}'
           POSTGRES_HOST: localhost
 
   # Tests con el perfil postgres-prod (ddl-auto=validate). El esquema no lo crea Hibernate:
@@ -52,9 +59,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 30
     steps:
       - uses: actions/checkout@v5
 
@@ -72,6 +79,8 @@ jobs:
           CONTENEDOR: ${{ job.services.postgres.id }}
 
       - name: Launch tests with Maven (perfil postgres-prod)
-        run: ./mvnw test -D spring.profiles.active=postgres-prod
+        run: ./mvnw -B -ntp test -D spring.profiles.active=postgres-prod
         env:
+          # Sin el SQL de Hibernate en el log del CI (en local sigue saliendo): son miles de líneas
+          SPRING_APPLICATION_JSON: '{"logging.level.org.hibernate.SQL":"info"}'
           POSTGRES_HOST: localhost
