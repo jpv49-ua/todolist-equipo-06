@@ -889,4 +889,20 @@ public class TareaWebTest {
         assertThat(tareaService.allTareasUsuario(usuarioId))
                 .extracting(TareaData::getTitulo).doesNotContain("Estudiar examen MADS");
     }
+
+    @Test
+    public void getNuevaTareaMuestraLosCamposDeFechaDeInicioYDeFin() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el formulario de nueva tarea tiene dos campos de fecha, opcionales
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("<label for=\"fechaInicio\">Fecha de inicio:</label>");
+        assertThat(html).contains("<label for=\"fechaFin\">Fecha de fin:</label>");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"");
+    }
 }
