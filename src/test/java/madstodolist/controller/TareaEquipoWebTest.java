@@ -955,4 +955,24 @@ public class TareaEquipoWebTest {
         assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
     }
+
+    @Test
+    public void paginaDelEquipoMuestraLasFechasDeSusTareas() throws Exception {
+        // GIVEN una tarea asignada y otra sin asignar, cada una con sus fechas
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long asignadaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(asignadaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        Long sinAsignarId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.asignaFechas(sinAsignarId, null, LocalDate.of(2026, 12, 20));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN la página del equipo muestra las fechas de las dos
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("01/12/2026 → 15/12/2026"),
+                        containsString("Hasta 20/12/2026"))));
+    }
 }
