@@ -45,10 +45,12 @@
               th:with="nombreUsuario=${usuario.nombre != null and !#strings.isEmpty(usuario.nombre)} ? ${usuario.nombre} : ${usuario.email},
                        rutaTareas=${'/usuarios/' + usuario.id + '/tareas'},
                        rutaCategorias=${'/usuarios/' + usuario.id + '/categorias'},
+                       rutaCalendario=${'/usuarios/' + usuario.id + '/calendario'},
                        enDestacadas=${ruta == rutaTareas and param.destacadas != null and param.destacadas[0] == 'true'}">
         <ul class="menu-enlaces">
             <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a></li>
             <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}">Destacadas</a></li>
+            <li><a class="menu-enlace icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}">Calendario</a></li>
             <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a></li>
             <li><a class="menu-enlace icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a></li>
             <li th:if="${usuario.admin}"><a class="menu-enlace icono-usuarios" th:aria-current="${#strings.startsWith(ruta, '/registrados')} ? 'page'" th:href="@{/registrados}">Usuarios</a></li>
