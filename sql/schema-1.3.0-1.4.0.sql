@@ -71,3 +71,13 @@ CREATE TABLE public.rol_usuario (
 -- 7. Contraseña de equipo
 -- Los equipos que ya existen se quedan con password NULL, es decir, públicos.
 ALTER TABLE public.equipos ADD COLUMN password character varying(255);
+-- 8. Solicitudes de acceso a equipos privados (issue #35)
+CREATE TABLE public.solicitudes_equipo (
+                                           id bigserial NOT NULL,
+                                           equipo_id bigint NOT NULL,
+                                           usuario_id bigint NOT NULL,
+                                           estado character varying(255) NOT NULL,
+                                           PRIMARY KEY (id),
+                                           CONSTRAINT fk_solicitudes_equipo_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id),
+                                           CONSTRAINT fk_solicitudes_equipo_usuario FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
+);
