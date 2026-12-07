@@ -629,4 +629,26 @@ public class TareaEquipoWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"));
         assertThat(tareaService.findById(tareaId)).isNull();
     }
+
+    @Test
+    public void deshacerBorradoTareaEquipoConservaElFiltroDeEstado() throws Exception {
+        // GIVEN una tarea en progreso borrada desde la ficha del equipo filtrada por En progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+        MockHttpSession sesion = new MockHttpSession();
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar").session(sesion)
+                .param("filtroEstado", "IN_PROGRESS"));
+
+        // WHEN se deshace el borrado desde esa ficha
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/deshacer-borrado").session(sesion)
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+        // THEN vuelve a la ficha con el mismo filtro de estado y la tarea recuperada
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"))
+                .andExpect(flash().attribute("mensaje", "Tarea «Cortar la cebolla» recuperada"));
+    }
 }
