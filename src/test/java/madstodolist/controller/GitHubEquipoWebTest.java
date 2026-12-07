@@ -333,4 +333,48 @@ public class GitHubEquipoWebTest {
                 .andExpect(content().string(not(containsString("Usar este tablero"))));
         verify(api, never()).proyectosDelRepo(anyString(), anyString());
     }
+
+    private Long conectaConUnaIssueAjena() {
+        when(api.issues(anyString(), eq(REPO), isNull())).thenReturn(List.of(new IssueGitHub(7, "Desplegar en Render")
+                .autor("pepe-gh").assignees("pepe-gh").creada(LocalDateTime.now().minusDays(1))
+                .actualizada(LocalDateTime.now().minusHours(1))));
+        sincronizacion.conecta(equipo, REPO, ana);
+        return tareaService.allTareasEquipo(equipo).stream().filter(t -> Integer.valueOf(7).equals(t.getGithubIssue()))
+                .findFirst().map(TareaData::getId).orElseThrow();
+    }
+
+    @Test
+    public void losAssigneesAjenosTienenSuColumnaEnElRepartoYSuFilaEnLaFichaDelEquipo() throws Exception {
+        conectaConUnaIssueAjena();
+
+        this.mockMvc.perform(get("/equipos/" + equipo + "/reparto"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("data-github-login=\"pepe-gh\""),
+                        containsString("@pepe-gh"),
+                        containsString("No está en el equipo"),
+                        containsString("Desplegar en Render"))));
+        this.mockMvc.perform(get("/equipos/" + equipo))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("href=\"https://github.com/pepe-gh\""),
+                        containsString("No está en el equipo"),
+                        containsString("Desplegar en Render"))));
+    }
+
+    @Test
+    public void seQuitaUnAssigneeAjenoDesdeElRepartoYSePuedeDeshacer() throws Exception {
+        Long idTarea = conectaConUnaIssueAjena();
+        String url = "/equipos/" + equipo + "/tareas/" + idTarea + "/responsables";
+
+        this.mockMvc.perform(post(url + "/quitar-github").param("githubLogin", "pepe-gh"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("mensaje", containsString("@pepe-gh")));
+        assertThat(tareaService.findById(idTarea).getGithubAjenos()).isEmpty();
+        assertThat(tareaService.findById(idTarea).isSinAsignar()).isTrue();
+
+        this.mockMvc.perform(post(url).param("githubLogins", "pepe-gh"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(idTarea).getGithubAjenos()).containsExactly("pepe-gh");
+    }
 }
