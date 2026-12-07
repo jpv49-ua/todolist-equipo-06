@@ -1218,4 +1218,20 @@ public class TareaWebTest {
                         containsString("href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true&amp;estado=TODO\""),
                         containsString(">Quitar búsqueda</a>"))));
     }
+
+    @Test
+    public void calendarioDelUsuarioMuestraElMesYSusTareasConFechas() throws Exception {
+        // GIVEN una tarea del 3 al 5 de diciembre
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 5));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el calendario de diciembre muestra el mes y la tarea
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Diciembre de 2026"),
+                        containsString("Lavar coche"))));
+    }
 }
