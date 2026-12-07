@@ -158,6 +158,7 @@ public class TareaController {
         if (tareaData.getPrioridad() != null) {
             tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
         }
+        tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
