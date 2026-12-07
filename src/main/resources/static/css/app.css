@@ -526,6 +526,48 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     color: var(--bs-secondary-color);
 }
 
+/* Botones de la derecha de la cabecera: selector de vista y botón principal */
+.cabecera-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+
+/* Selector de vista Lista | Calendario: dos botones unidos, el activo relleno */
+.selector-vista {
+    display: inline-flex;
+    padding: .1875rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 999px;
+}
+
+.selector-vista-opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .3125rem .875rem;
+    border-radius: 999px;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+.selector-vista-opcion::before {
+    width: 16px;
+    height: 16px;
+}
+
+.selector-vista-opcion:hover {
+    color: var(--bs-body-color);
+}
+
+.selector-vista-opcion[aria-current="page"] {
+    background-color: var(--acento-suave);
+    color: var(--acento);
+}
+
 .chips {
     display: flex;
     flex-wrap: wrap;

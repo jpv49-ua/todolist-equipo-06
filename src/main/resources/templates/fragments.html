@@ -90,6 +90,15 @@
     </div>
 </nav>
 
+<!-- Selector de vista Lista | Calendario, como el de Google Calendar. Va en la cabecera del listado
+     y del calendario (personal o de equipo); activa es 'lista' o 'calendario'. -->
+<nav th:fragment="selectorVista (urlLista, urlCalendario, activa)" class="selector-vista" aria-label="Vista">
+    <a class="selector-vista-opcion icono-tareas" th:href="@{${urlLista}}"
+       th:aria-current="${activa == 'lista'} ? 'page'">Lista</a>
+    <a class="selector-vista-opcion icono-calendario" th:href="@{${urlCalendario}}"
+       th:aria-current="${activa == 'calendario'} ? 'page'">Calendario</a>
+</nav>
+
 <!-- Pestañas del detalle de un equipo: Miembros (detalle) y Reparto (tablero por miembro) -->
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" aria-label="Vistas del equipo">
     <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}">Miembros</a>
