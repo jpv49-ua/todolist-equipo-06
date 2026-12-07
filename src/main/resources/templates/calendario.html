@@ -17,6 +17,7 @@
             <h1 th:text="${titulo}">Calendario</h1>
             <p th:text="${subtitulo}"></p>
         </div>
+        <nav th:replace="fragments :: selectorVista (urlLista=${urlLista}, urlCalendario=${urlCalendario}, activa='calendario')"></nav>
     </div>
 
     <!-- Navegación entre meses, como en Google Calendar: Hoy, anterior, siguiente y el mes -->
