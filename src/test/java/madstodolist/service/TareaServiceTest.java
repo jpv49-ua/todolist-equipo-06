@@ -612,4 +612,30 @@ public class TareaServiceTest {
         assertThat(tareaBD.getFechaInicio()).isNull();
         assertThat(tareaBD.getFechaFin()).isNull();
     }
+
+    @Test
+    public void asignaFechasAdmiteSoloUnaFechaONingunaParaQuitarlas() {
+        // GIVEN una tarea con las dos fechas
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+
+        // WHEN se deja solo la fecha de fin
+        TareaData soloFin = tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 12, 20));
+        // THEN se guarda sin fecha de inicio
+        assertThat(soloFin.getFechaInicio()).isNull();
+        assertThat(soloFin.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 20));
+
+        // WHEN se deja solo la fecha de inicio
+        TareaData soloInicio = tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 3), null);
+        // THEN se guarda sin fecha de fin
+        assertThat(soloInicio.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 3));
+        assertThat(soloInicio.getFechaFin()).isNull();
+
+        // WHEN se quitan las dos
+        tareaService.asignaFechas(tareaId, null, null);
+        // THEN la tarea queda sin fechas
+        TareaData tareaBD = tareaService.findById(tareaId);
+        assertThat(tareaBD.getFechaInicio()).isNull();
+        assertThat(tareaBD.getFechaFin()).isNull();
+    }
 }
