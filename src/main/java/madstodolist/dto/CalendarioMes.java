@@ -18,7 +18,8 @@ public class CalendarioMes {
         for (LocalDate lunes = primerDiaVisible(mes); !lunes.isAfter(ultimo); lunes = lunes.plusWeeks(1)) {
             List<DiaCalendario> semana = new ArrayList<>();
             for (int i = 0; i < 7; i++) {
-                semana.add(new DiaCalendario(lunes.plusDays(i)));
+                LocalDate fecha = lunes.plusDays(i);
+                semana.add(new DiaCalendario(fecha, YearMonth.from(fecha).equals(mes), fecha.equals(hoy)));
             }
             semanas.add(semana);
         }
