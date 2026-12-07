@@ -988,4 +988,22 @@ public class TareaWebTest {
                         containsString("01/12/2026"),
                         containsString("15/12/2026"))));
     }
+
+    @Test
+    public void listadoDeTareasConUnaSolaFechaMuestraDesdeOHasta() throws Exception {
+        // GIVEN una tarea con solo fecha de inicio y otra con solo fecha de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 1), null);
+        Long otraId = tareaService.nuevaTareaUsuario(usuarioId, "Hacer la compra").getId();
+        tareaService.asignaFechas(otraId, null, LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el listado indica desde cuándo o hasta cuándo es cada una
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Desde 01/12/2026"),
+                        containsString("Hasta 15/12/2026"))));
+    }
 }
