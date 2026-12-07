@@ -447,6 +447,7 @@ public class EquipoController {
                                       @RequestParam(value="categoria", required=false) Long idCategoria,
                                       @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                       @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                      @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                       RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -454,7 +455,7 @@ public class EquipoController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         flash.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, null);
+        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
