@@ -589,4 +589,24 @@ public class TareaEquipoWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"));
         assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
     }
+
+    @Test
+    public void destacarTareaEquipoConservaElFiltroDeEstado() throws Exception {
+        // GIVEN la ficha del equipo filtrada por En progreso, con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se destaca la tarea desde esa ficha
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true")
+                        .param("filtroEstado", "IN_PROGRESS"))
+                .andExpect(status().is3xxRedirection())
+        // THEN vuelve a la ficha con el mismo filtro de estado
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=IN_PROGRESS"));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+    }
 }
