@@ -466,6 +466,7 @@ public class EquipoController {
                                              @RequestParam(value="categoria", required=false) Long idCategoria,
                                              @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                              @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                                             @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -481,7 +482,7 @@ public class EquipoController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, null);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado);
         return "redirect:/equipos/" + idEquipo;
     }
 
