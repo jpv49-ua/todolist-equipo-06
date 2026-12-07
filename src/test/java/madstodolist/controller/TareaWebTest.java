@@ -905,4 +905,21 @@ public class TareaWebTest {
         assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"");
         assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"");
     }
+
+    @Test
+    public void getEditarTareaMuestraLasFechasActuales() throws Exception {
+        // GIVEN una tarea con fecha de inicio y de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el formulario de edición muestra las dos fechas en sus campos
+        String html = this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaInicio\"[^>]*value=\"2026-12-01\"");
+        assertThat(html).containsPattern("<input[^>]*type=\"date\"[^>]*name=\"fechaFin\"[^>]*value=\"2026-12-15\"");
+    }
 }
