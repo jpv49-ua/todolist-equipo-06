@@ -645,4 +645,23 @@ public class TareaServiceTest {
                 LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15)))
                 .isInstanceOf(TareaServiceException.class);
     }
+
+    @Test
+    public void restauraTareaConservaLasFechas() {
+        // GIVEN
+        // Una tarea con fecha de inicio y de fin que se ha borrado,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        TareaData copia = tareaService.borraTarea(tareaId);
+
+        // WHEN
+        // se restaura la copia (deshacer el borrado),
+        TareaData recuperada = tareaService.restauraTarea(copia);
+
+        // THEN
+        // la tarea recuperada mantiene las dos fechas.
+        TareaData tareaBD = tareaService.findById(recuperada.getId());
+        assertThat(tareaBD.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tareaBD.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
 }
