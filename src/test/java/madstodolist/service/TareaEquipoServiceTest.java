@@ -391,4 +391,22 @@ public class TareaEquipoServiceTest {
         // y un texto vacío no filtra.
         assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, null, " ")).hasSize(3);
     }
+
+    @Test
+    public void tareasEquipoEnPeriodoDevuelveLasTareasDelEquipoQueSeSolapanConElPeriodo() {
+        // GIVEN un equipo con una tarea de diciembre, otra de enero y otra sin fechas
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long diciembreId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        tareaService.asignaFechas(diciembreId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        Long eneroId = tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz").getId();
+        tareaService.asignaFechas(eneroId, LocalDate.of(2027, 1, 5), null);
+        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
+
+        // WHEN se piden las tareas del equipo de diciembre
+        List<TareaData> tareas = tareaService.tareasEquipoEnPeriodo(equipoId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN solo sale la de diciembre
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");
+    }
 }
