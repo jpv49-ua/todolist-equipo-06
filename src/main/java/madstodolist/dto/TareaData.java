@@ -30,6 +30,10 @@ public class TareaData implements Serializable {
     // y sus datos, ordenadas por nombre, para mostrarlas en las vistas. Las rellena ModelMapperConfig.
     private List<Long> categoriaIds = new ArrayList<>();
     private List<CategoriaData> categorias = new ArrayList<>();
+    // Responsables de una tarea de equipo: sus ids (los formularios los envían así, una casilla
+    // por miembro) y sus datos, ordenados por nombre. Los rellena ModelMapperConfig.
+    private List<Long> responsableIds = new ArrayList<>();
+    private List<ResponsableData> responsables = new ArrayList<>();
     // Quién creó la tarea y cuándo, y cuándo se cambió por última vez
     private Long creadaPorId;
     private String creadaPorNombre;
@@ -125,6 +129,33 @@ public class TareaData implements Serializable {
 
     public void setCategoriaIds(List<Long> categoriaIds) {
         this.categoriaIds = categoriaIds != null ? categoriaIds : new ArrayList<>();
+    }
+
+    public List<Long> getResponsableIds() {
+        return responsableIds;
+    }
+
+    public void setResponsableIds(List<Long> responsableIds) {
+        this.responsableIds = responsableIds != null ? responsableIds : new ArrayList<>();
+    }
+
+    public List<ResponsableData> getResponsables() {
+        return responsables;
+    }
+
+    public void setResponsables(List<ResponsableData> responsables) {
+        this.responsables = responsables != null ? responsables : new ArrayList<>();
+    }
+
+    // Los nombres de los demás responsables (sin el de ese id), para «con Ana García»
+    public String otrosResponsables(Long idResponsable) {
+        return responsables.stream().filter(r -> !r.getId().equals(idResponsable))
+                .map(ResponsableData::getNombre).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    // Si la tarea de equipo no tiene ningún responsable
+    public boolean isSinAsignar() {
+        return responsables.isEmpty();
     }
 
     public List<CategoriaData> getCategorias() {

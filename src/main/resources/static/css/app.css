@@ -1424,3 +1424,16 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     flex: 1;
     border-top: 1px solid var(--bs-border-color);
 }
+
+/* Responsables de una tarea compartida: avatares solapados, como en el tablero de GitHub */
+.tarjeta-reparto-responsables,
+.avatares-responsables {
+    display: inline-flex;
+    align-items: center;
+}
+
+.tarjeta-reparto-responsables .avatar + .avatar,
+.avatares-responsables .avatar + .avatar {
+    margin-left: -0.4rem;
+    box-shadow: 0 0 0 2px var(--bs-body-bg);
+}

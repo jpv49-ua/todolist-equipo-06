@@ -43,7 +43,13 @@ public class InitDbServiceTest {
         assertThat(contar("SELECT COUNT(*) FROM tareas")).isEqualTo(43);
 
         // Tareas de equipo sin asignar (para la columna «Sin asignar» del reparto)
-        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NULL")).isEqualTo(4);
+        assertThat(contar("SELECT COUNT(*) FROM tareas t WHERE equipo_id IS NOT NULL "
+                + "AND NOT EXISTS (SELECT 1 FROM tarea_responsable r WHERE r.fk_tarea = t.id)")).isEqualTo(4);
+        // Las de equipo tienen sus responsables en tarea_responsable (una, compartida, con dos),
+        // y usuario_id solo lo tienen las personales
+        assertThat(contar("SELECT COUNT(*) FROM tarea_responsable")).isEqualTo(13);
+        assertThat(contar("SELECT COUNT(DISTINCT fk_tarea) FROM tarea_responsable")).isEqualTo(12);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL")).isZero();
         // Tareas en los tres estados y destacadas
         assertThat(contar("SELECT COUNT(DISTINCT estado) FROM tareas")).isEqualTo(3);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE destacada = TRUE")).isEqualTo(10);

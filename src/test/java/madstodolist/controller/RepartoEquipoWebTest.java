@@ -8,6 +8,8 @@ import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -169,13 +171,14 @@ public class RepartoEquipoWebTest {
         Escenario e = new Escenario();
 
         this.mockMvc.perform(post("/equipos/" + e.equipoId + "/tareas/" + e.tareaLuis + "/responsable")
+                        .param("desde", e.luisId.toString())
                         .param("usuarioId", e.luciaId.toString()))
                 .andExpect(redirectedUrl("/equipos/" + e.equipoId + "/reparto"))
                 .andExpect(flash().attribute("mensaje", "«Actualizar el README» asignada a Lucía Martín"))
                 .andExpect(flash().attribute("deshacerTareaId", e.tareaLuis))
-                .andExpect(flash().attribute("deshacerUsuarioId", e.luisId));
+                .andExpect(flash().attribute("deshacerResponsableIds", List.of(e.luisId)));
 
-        assertThat(tareaService.findById(e.tareaLuis).getUsuarioId()).isEqualTo(e.luciaId);
+        assertThat(tareaService.findById(e.tareaLuis).getResponsableIds()).containsExactly(e.luciaId);
     }
 
     @Test
@@ -183,11 +186,12 @@ public class RepartoEquipoWebTest {
         Escenario e = new Escenario();
 
         this.mockMvc.perform(post("/equipos/" + e.equipoId + "/tareas/" + e.tareaLuis + "/responsable")
+                        .param("desde", e.luisId.toString())
                         .param("usuarioId", ""))
                 .andExpect(redirectedUrl("/equipos/" + e.equipoId + "/reparto"))
                 .andExpect(flash().attribute("mensaje", "«Actualizar el README» queda sin asignar"));
 
-        assertThat(tareaService.findById(e.tareaLuis).getUsuarioId()).isNull();
+        assertThat(tareaService.findById(e.tareaLuis).getResponsableIds()).isEmpty();
     }
 
     @Test
@@ -207,11 +211,12 @@ public class RepartoEquipoWebTest {
         Long pedroId = addUsuarioBD("pedro@ua.es", "Pedro López");
 
         this.mockMvc.perform(post("/equipos/" + e.equipoId + "/tareas/" + e.tareaLuis + "/responsable")
+                        .param("desde", e.luisId.toString())
                         .param("usuarioId", pedroId.toString()))
                 .andExpect(redirectedUrl("/equipos/" + e.equipoId + "/reparto"))
                 .andExpect(flash().attributeExists("error"));
 
-        assertThat(tareaService.findById(e.tareaLuis).getUsuarioId()).isEqualTo(e.luisId);
+        assertThat(tareaService.findById(e.tareaLuis).getResponsableIds()).containsExactly(e.luisId);
     }
 
     @Test
@@ -239,13 +244,13 @@ public class RepartoEquipoWebTest {
         this.mockMvc.perform(get("/equipos/" + e.equipoId + "/reparto")
                         .flashAttr("mensaje", "«Actualizar el README» asignada a Lucía Martín")
                         .flashAttr("deshacerTareaId", e.tareaLuis)
-                        .flashAttr("deshacerUsuarioId", e.luisId))
+                        .flashAttr("deshacerResponsableIds", List.of(e.luisId)))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("class=\"aviso-reparto\""),
                         containsString("«Actualizar el README» asignada a Lucía Martín"),
                         containsString("Deshacer"),
-                        containsString("name=\"usuarioId\" value=\"" + e.luisId + "\""))));
+                        containsString("name=\"usuarioIds\" value=\"" + e.luisId + "\""))));
     }
 
     @Test

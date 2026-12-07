@@ -80,7 +80,7 @@ public class TareaAutoriaWebTest {
 
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Crear la API")
-                        .param("usuarioId", luisId.toString()))
+                        .param("responsableIds", luisId.toString()))
                 .andExpect(status().is3xxRedirection());
 
         assertThat(tareaService.allTareasEquipo(equipoId).get(0).getCreadaPorId()).isEqualTo(anaId);

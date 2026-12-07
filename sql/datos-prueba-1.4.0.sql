@@ -152,6 +152,14 @@ INSERT INTO public.tarea_categoria (fk_tarea, fk_categoria) VALUES
 -- Cada tarea la creó su usuario (las de equipo sin asignar quedan sin creador)
 UPDATE public.tareas SET creada_por_id = usuario_id;
 
+-- Responsables de las tareas de equipo: el usuario con el que se han cargado (las que no
+-- tienen quedan sin asignar), y Ana también en Crear la API de usuarios, que es compartida.
+-- Después, usuario_id queda solo en las tareas personales.
+INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario)
+    SELECT id, usuario_id FROM public.tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL;
+INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario) VALUES (12, 3);
+UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;
+
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
 SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios));
 SELECT setval('public.equipos_id_seq',    (SELECT max(id) FROM public.equipos));

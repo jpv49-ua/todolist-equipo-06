@@ -68,6 +68,15 @@ public class TareaService {
     // no ser su responsable
     @Transactional
     public TareaData nuevaTareaEquipo(Long idEquipo, Long idResponsable, String tituloTarea, Long idCreador) {
+        return nuevaTareaEquipo(idEquipo, idResponsable == null ? Set.of() : Set.of(idResponsable),
+                tituloTarea, idCreador);
+    }
+
+    // Crea una tarea de equipo con varios responsables (vacío: sin asignar), todos miembros del
+    // equipo, y guarda quién la crea (idCreador, opcional)
+    @Transactional
+    public TareaData nuevaTareaEquipo(Long idEquipo, Collection<Long> idsResponsables, String tituloTarea,
+                                      Long idCreador) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al equipo " + idEquipo);
         if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
             throw new TareaServiceException("El título de la tarea no puede estar vacío");
@@ -77,21 +86,90 @@ public class TareaService {
             throw new TareaServiceException("Equipo " + idEquipo + " no existe al crear tarea " + tituloTarea);
         }
         Tarea tarea = new Tarea(equipo, tituloTarea.trim());
-        if (idResponsable != null) {
-            Usuario responsable = usuarioRepository.findById(idResponsable).orElse(null);
-            if (responsable == null) {
-                throw new TareaServiceException("Usuario " + idResponsable + " no existe al crear tarea " + tituloTarea);
-            }
-            if (!equipo.getUsuarios().contains(responsable)) {
-                throw new TareaServiceException("Usuario " + idResponsable + " no pertenece al equipo " + idEquipo);
-            }
-            tarea.setUsuario(responsable);
-        }
+        tarea.getResponsables().addAll(miembros(equipo, idsResponsables));
         if (idCreador != null) {
             usuarioRepository.findById(idCreador).ifPresent(tarea::setCreadaPor);
         }
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Los usuarios de esos ids (los null se ignoran), comprobando que son miembros del equipo
+    private Set<Usuario> miembros(Equipo equipo, Collection<Long> idsUsuarios) {
+        Set<Usuario> usuarios = new HashSet<>();
+        if (idsUsuarios == null) {
+            return usuarios;
+        }
+        for (Long idUsuario : idsUsuarios) {
+            if (idUsuario == null) {
+                continue;
+            }
+            Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+            if (usuario == null) {
+                throw new TareaServiceException("Usuario " + idUsuario + " no existe");
+            }
+            if (!equipo.getUsuarios().contains(usuario)) {
+                throw new TareaServiceException("Usuario " + idUsuario + " no pertenece al equipo " + equipo.getId());
+            }
+            usuarios.add(usuario);
+        }
+        return usuarios;
+    }
+
+    // La tarea de equipo con ese id (si no existe o no es de un equipo, lanza la excepción)
+    private Tarea tareaDeEquipo(Long idTarea) {
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        if (tarea.getEquipo() == null) {
+            throw new TareaServiceException("La tarea " + idTarea + " no pertenece a ningún equipo");
+        }
+        return tarea;
+    }
+
+    // Pone a la tarea de equipo exactamente estos responsables (vacío o null: sin asignar)
+    @Transactional
+    public TareaData asignaResponsables(Long idTarea, Collection<Long> idsResponsables) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        Set<Usuario> responsables = miembros(tarea.getEquipo(), idsResponsables);
+        tarea.getResponsables().clear();
+        tarea.getResponsables().addAll(responsables);
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
+    }
+
+    // Añade un responsable a la tarea de equipo, sin quitar a los que ya tenía
+    @Transactional
+    public TareaData anadeResponsable(Long idTarea, Long idUsuario) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        tarea.getResponsables().addAll(miembros(tarea.getEquipo(), Set.of(idUsuario)));
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
+    }
+
+    // Quita un responsable de la tarea de equipo. Sin ninguno, queda sin asignar.
+    @Transactional
+    public TareaData quitaResponsable(Long idTarea, Long idUsuario) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        tarea.getResponsables().removeIf(u -> u.getId().equals(idUsuario));
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
+    }
+
+    // Lo que hace arrastrar la tarjeta de una columna del reparto a otra: quita al responsable
+    // de la columna de origen (desde; null si es «Sin asignar») y pone al de la de destino
+    // (hacia; null si es «Sin asignar»). Los demás responsables se quedan.
+    @Transactional
+    public TareaData cambiaResponsable(Long idTarea, Long desde, Long hacia) {
+        Tarea tarea = tareaDeEquipo(idTarea);
+        if (hacia != null && !hacia.equals(desde)
+                && tarea.getResponsables().stream().anyMatch(u -> u.getId().equals(hacia))) {
+            throw new TareaServiceException("ese miembro ya es responsable de la tarea");
+        }
+        Set<Usuario> nuevos = miembros(tarea.getEquipo(), hacia == null ? Set.of() : Set.of(hacia));
+        if (desde != null) {
+            tarea.getResponsables().removeIf(u -> u.getId().equals(desde));
+        }
+        tarea.getResponsables().addAll(nuevos);
+        return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
     }
 
     @Transactional(readOnly = true)
@@ -196,8 +274,8 @@ public class TareaService {
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
     // La tarea recuperada tiene un id nuevo, y conserva título, descripción, estado, destacada, prioridad, fechas, creador y fecha de creación.
-    // Si alguna de sus categorías ya no existe, vuelve sin ella; si era de un equipo y el responsable
-    // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
+    // Si alguna de sus categorías ya no existe, vuelve sin ella; si era de un equipo, vuelve con los responsables
+    // que siguen siendo miembros. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
     public TareaData restauraTarea(TareaData copia) {
         logger.debug("Recuperando la tarea borrada " + copia.getTitulo());
@@ -215,12 +293,10 @@ public class TareaService {
                 throw new TareaServiceException("El equipo de la tarea " + copia.getTitulo() + " ya no existe");
             }
             tarea = new Tarea(equipo, copia.getTitulo());
-            if (copia.getUsuarioId() != null) {
-                equipo.getUsuarios().stream()
-                        .filter(u -> u.getId().equals(copia.getUsuarioId()))
-                        .findFirst()
-                        .ifPresent(tarea::setUsuario);
-            }
+            // Vuelven los responsables que siguen en el equipo
+            equipo.getUsuarios().stream()
+                    .filter(u -> copia.getResponsableIds().contains(u.getId()))
+                    .forEach(tarea.getResponsables()::add);
         }
         tarea.setDescripcion(copia.getDescripcion());
         if (copia.getEstado() != null) {
@@ -255,51 +331,25 @@ public class TareaService {
         return usuario.getTareas().contains(tarea);
     }
 
-    // Modifica el título y el responsable de una tarea de equipo.
-    // El nuevo responsable debe pertenecer al equipo de la tarea.
+    // Modifica el título de una tarea de equipo y deja como único responsable a idResponsable
+    // (null: sin asignar). El responsable debe pertenecer al equipo de la tarea.
     @Transactional
     public TareaData modificaTareaEquipo(Long idTarea, String nuevoTitulo, Long idResponsable) {
+        return modificaTareaEquipo(idTarea, nuevoTitulo, idResponsable == null ? Set.of() : Set.of(idResponsable));
+    }
 
-        //logger.debug("Modificando la tarea de equipo " + idTarea);
-
-        if(nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
-
+    // Modifica el título y los responsables de una tarea de equipo (vacío: sin asignar).
+    // Todos deben pertenecer al equipo de la tarea; si alguno no, no se cambia nada.
+    @Transactional
+    public TareaData modificaTareaEquipo(Long idTarea, String nuevoTitulo, Collection<Long> idsResponsables) {
+        if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
             throw new TareaServiceException("El título de la tarea no puede estar vacío");
         }
-
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if(tarea == null) {
-
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
-        }
-
-        Equipo equipo = tarea.getEquipo();
-        if(equipo == null) {
-
-            throw new TareaServiceException("La tarea " + idTarea + " no pertenece a ningún equipo");
-        }
-
+        Tarea tarea = tareaDeEquipo(idTarea);
+        Set<Usuario> responsables = miembros(tarea.getEquipo(), idsResponsables);
         tarea.setTitulo(nuevoTitulo.trim());
-
-        if (idResponsable == null) {
-
-            // La tarea se queda sin asignar
-            tarea.setUsuario(null);
-        } else {
-
-            Usuario responsable = usuarioRepository.findById(idResponsable).orElse(null);
-            if(responsable == null) {
-
-                throw new TareaServiceException("Usuario " + idResponsable + " no existe");
-            }
-            if(!equipo.getUsuarios().contains(responsable)) {
-
-                throw new TareaServiceException("Usuario " + idResponsable + " no pertenece al equipo " + equipo.getId());
-            }
-
-            tarea.setUsuario(responsable);
-        }
-
+        tarea.getResponsables().clear();
+        tarea.getResponsables().addAll(responsables);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

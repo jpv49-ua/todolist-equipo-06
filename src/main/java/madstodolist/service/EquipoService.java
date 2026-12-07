@@ -114,6 +114,7 @@ public class EquipoService {
         // de tareas de su responsable, porque JPA no lo hace automáticamente
         tareaRepository.findByEquipoIdOrderByIdAsc(id).forEach(tarea -> {
             tarea.setUsuario(null);
+            tarea.getResponsables().clear();
             tareaRepository.delete(tarea);
         });
         // Las categorías del equipo desaparecen con él (sus tareas se quedan sin categoría)
@@ -221,10 +222,9 @@ public class EquipoService {
             throw new EquipoServiceException("El líder no puede salir del equipo sin ceder antes el liderazgo");
         }
 
-        //Sus tareas del equipo se quedan en el equipo, pero sin responsable
-        tareaRepository.findByEquipoIdOrderByIdAsc(equipoId).stream()
-                .filter(tarea -> usuario.equals(tarea.getUsuario()))
-                .forEach(tarea -> tarea.setUsuario(null));
+        // Sus tareas del equipo se quedan en el equipo, pero deja de ser uno de sus responsables
+        tareaRepository.findByEquipoIdOrderByIdAsc(equipoId)
+                .forEach(tarea -> tarea.getResponsables().remove(usuario));
 
         equipo.removeUsuario(usuario);
     }

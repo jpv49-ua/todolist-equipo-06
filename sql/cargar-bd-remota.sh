@@ -37,7 +37,7 @@ MIGRACIONES=(
     schema-1.3.0-1.4.0.sql
 )
 DATOS=datos-prueba-1.4.0.sql
-TABLAS=(solicitudes_equipo rol_usuario roles_equipo equipo_usuario tarea_categoria tareas categorias equipos usuarios)
+TABLAS=(solicitudes_equipo rol_usuario roles_equipo equipo_usuario tarea_categoria tarea_responsable tareas categorias equipos usuarios)
 IMAGEN_PSQL=postgres:17
 
 RESET=false

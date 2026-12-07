@@ -42,6 +42,15 @@ public class Tarea implements Serializable {
     @Enumerated(EnumType.STRING)
     private EstadoTareaEnum estado = EstadoTareaEnum.TODO;
 
+    // Responsables de una tarea de equipo (pueden ser varios, como los assignees de una issue
+    // de GitHub; sin ninguno, la tarea está sin asignar). Las tareas personales no tienen:
+    // son de su usuario.
+    @ManyToMany
+    @JoinTable(name = "tarea_responsable",
+            joinColumns = @JoinColumn(name = "fk_tarea"),
+            inverseJoinColumns = @JoinColumn(name = "fk_usuario"))
+    private Set<Usuario> responsables = new HashSet<>();
+
     // Categorías de la tarea (del mismo usuario o equipo que la tarea). Puede tener varias,
     // como una issue de GitHub tiene varias labels.
     @ManyToMany
@@ -138,6 +147,8 @@ public class Tarea implements Serializable {
     public void setEstado(EstadoTareaEnum estado) { this.estado = estado; }
 
     public Set<Categoria> getCategorias() { return categorias; }
+
+    public Set<Usuario> getResponsables() { return responsables; }
 
     public boolean isDestacada() { return destacada; }
 

@@ -82,7 +82,10 @@ public class InitDbService {
         // Tareas del equipo Proyecto Web
         crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null, -21, -14);
         crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma", -7, 5);
-        crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9);
+        // Compartida: Luis y Ana
+        Tarea api = crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9);
+        api.getResponsables().add(ana);
+        tareaRepository.save(api);
         Tarea validacion = crearTarea(user, web, "Añadir validación a los formularios", TODO, frontend, false, null, 6, 13);
         crearTarea(null, web, "Configurar la integración continua", TODO, backend, false, null, 3, 8);
         crearTarea(null, web, "Revisar la accesibilidad", TODO, frontend, false, null, 10, 20);
@@ -161,16 +164,18 @@ public class InitDbService {
         return categoriaRepository.save(categoria);
     }
 
-    // Tarea personal (equipo null), de equipo asignada (los dos)
+    // Tarea personal (equipo null), de equipo con ese responsable (los dos)
     // o de equipo sin asignar (usuario null). Las fechas de inicio y de fin se dan en días
     // desde hoy (negativos, en el pasado), igual que en sql/datos-prueba-1.4.0.sql
     private Tarea crearTarea(Usuario usuario, Equipo equipo, String titulo, EstadoTareaEnum estado,
                             Categoria categoria, boolean destacada, String descripcion,
                             int diasInicio, int diasFin) {
-        Tarea tarea = usuario != null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
+        Tarea tarea = equipo == null ? new Tarea(usuario, titulo) : new Tarea(equipo, titulo);
+        if (equipo != null && usuario != null) {
+            tarea.getResponsables().add(usuario);
+        }
         // Cada tarea la creó su usuario (las de equipo sin asignar quedan sin creador)
         tarea.setCreadaPor(usuario);
-        tarea.setEquipo(equipo);
         tarea.setEstado(estado);
         if (categoria != null) {
             tarea.getCategorias().add(categoria);

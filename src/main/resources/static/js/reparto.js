@@ -61,6 +61,8 @@
         }
         form.action = tarjeta.dataset.url;
         form.elements.usuarioId.value = usuarioId;
+        // Desde qué columna: solo cambia ese responsable, los demás se quedan
+        form.elements.desde.value = origen;
         guardarDesplazamiento();
         form.submit();
     }

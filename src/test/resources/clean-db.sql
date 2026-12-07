@@ -3,6 +3,7 @@ DELETE FROM rol_usuario;
 DELETE FROM roles_equipo;
 DELETE FROM equipo_usuario;
 DELETE FROM tarea_categoria;
+DELETE FROM tarea_responsable;
 DELETE FROM tareas;
 DELETE FROM categorias;
 DELETE FROM equipos;

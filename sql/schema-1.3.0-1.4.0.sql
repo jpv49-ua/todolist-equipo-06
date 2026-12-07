@@ -27,6 +27,9 @@
 --  13. Una tarea puede tener varias categorías (como una issue de GitHub, varias labels):
 --      la categoría de cada tarea (cambio 2) pasa a la tabla tarea_categoria y se quita
 --      la columna tareas.categoria_id
+--  14. Una tarea de equipo puede tener varios responsables (como una issue de GitHub, varios
+--      assignees): el responsable de cada tarea de equipo pasa a la tabla tarea_responsable,
+--      y tareas.usuario_id queda solo para el dueño de las tareas personales
 --
 
 -- 1. Categorías de tareas
@@ -124,3 +127,16 @@ CREATE TABLE public.tarea_categoria (
 INSERT INTO public.tarea_categoria (fk_tarea, fk_categoria)
     SELECT id, categoria_id FROM public.tareas WHERE categoria_id IS NOT NULL;
 ALTER TABLE public.tareas DROP COLUMN categoria_id;
+
+-- 14. Varios responsables por tarea de equipo. Se copia el que ya tenía cada una, y
+-- usuario_id se queda solo en las tareas personales.
+CREATE TABLE public.tarea_responsable (
+    fk_tarea bigint NOT NULL,
+    fk_usuario bigint NOT NULL,
+    CONSTRAINT tarea_responsable_pkey PRIMARY KEY (fk_tarea, fk_usuario),
+    CONSTRAINT fk_tarea_responsable_tarea FOREIGN KEY (fk_tarea) REFERENCES public.tareas(id),
+    CONSTRAINT fk_tarea_responsable_usuario FOREIGN KEY (fk_usuario) REFERENCES public.usuarios(id)
+);
+INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario)
+    SELECT id, usuario_id FROM public.tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL;
+UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;

@@ -139,6 +139,10 @@
                                         <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
                                   th:style="'background-color: ' + ${categoria.color.hex}"
                                   th:text="${categoria.nombre}"></span>
+                                        <!-- Si es compartida, con quién -->
+                                        <small class="text-body-secondary ms-1"
+                                               th:unless="${#strings.isEmpty(tarea.otrosResponsables(miembro.id))}"
+                                               th:text="'con ' + ${tarea.otrosResponsables(miembro.id)}"></small>
                                     </span>
                                     <span class="flex-shrink-0 text-nowrap">
                                     <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
@@ -164,7 +168,7 @@
                             </form>
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/miembros/{idU}/expulsar(id=${equipo.id},idU=${miembro.id})}"
-                                  onsubmit="return confirm('¿Expulsar a esta persona del equipo? Sus tareas quedarán sin asignar.');">
+                                  onsubmit="return confirm('¿Expulsar a esta persona del equipo? Dejará de ser responsable de sus tareas.');">
                                 <button class="btn btn-outline-danger btn-sm" type="submit">Expulsar</button>
                             </form>
                         </span>

@@ -49,16 +49,7 @@
                         <div th:replace="fragments :: camposFechas"></div>
                         <div th:replace="fragments :: campoDescripcion"></div>
 
-                        <div class="mb-0">
-                            <label for="usuarioId">¿Quién se encarga?</label>
-                            <select class="form-select" id="usuarioId" name="usuarioId"
-                                    th:field="*{usuarioId}">
-                                <option value="">— Sin asignar —</option>
-                                <option th:each="miembro : ${miembros}" th:value="${miembro.id}"
-                                        th:text="${miembro.nombre} ?: ${miembro.email}"></option>
-                            </select>
-                            <small class="form-text text-muted">Solo puedes asignarla a miembros del equipo.</small>
-                        </div>
+                        <div th:replace="fragments :: casillasResponsables"></div>
                     </form>
                 </div>
                 <div class="card-footer bg-body">

@@ -112,7 +112,7 @@ public class TareaCategoriasWebTest {
 
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Validar formularios")
-                        .param("usuarioId", usuarioId.toString())
+                        .param("responsableIds", usuarioId.toString())
                         .param("categoriaIds", backend.toString(), frontend.toString()))
                 .andExpect(status().is3xxRedirection());
 

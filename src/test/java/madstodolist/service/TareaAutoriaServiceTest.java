@@ -64,7 +64,7 @@ public class TareaAutoriaServiceTest {
         TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, luisId, "Crear la API", anaId);
 
         assertThat(tareaService.findById(tarea.getId()).getCreadaPorId()).isEqualTo(anaId);
-        assertThat(tareaService.findById(tarea.getId()).getUsuarioId()).isEqualTo(luisId);
+        assertThat(tareaService.findById(tarea.getId()).getResponsableIds()).containsExactly(luisId);
     }
 
     @Test
