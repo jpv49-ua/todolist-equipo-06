@@ -703,4 +703,20 @@ public class TareaWebTest {
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/deshacer-borrado"))
                 .andExpect(status().isUnauthorized());
     }
+
+    @Test
+    public void listaTareasFiltradaPorUnEstadoSinTareasMuestraUnMensajeConEseEstado() throws Exception {
+        // GIVEN un usuario con sus dos tareas por hacer y ninguna hecha
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se filtra por Hecha
+        // THEN el listado vacío dice que no hay tareas en ese estado (no que no haya pendientes)
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas")
+                        .param("estado", "DONE"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("No hay tareas en estado «Hecha»."),
+                        not(containsString("No hay tareas pendientes.")))));
+    }
 }
