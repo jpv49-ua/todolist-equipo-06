@@ -171,7 +171,7 @@ public class TareaService {
     }
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
-    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado, destacada y prioridad.
+    // La tarea recuperada tiene un id nuevo, y conserva título, comentario, estado, destacada, prioridad y fechas.
     // Si su categoría ya no existe, vuelve sin categoría; si era de un equipo y el responsable
     // ya no es miembro, vuelve sin asignar. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
@@ -206,6 +206,8 @@ public class TareaService {
         if (copia.getPrioridad() != null) {
             tarea.setPrioridad(copia.getPrioridad());
         }
+        tarea.setFechaInicio(copia.getFechaInicio());
+        tarea.setFechaFin(copia.getFechaFin());
         if (copia.getCategoriaId() != null) {
             categoriaRepository.findById(copia.getCategoriaId()).ifPresent(tarea::setCategoria);
         }
