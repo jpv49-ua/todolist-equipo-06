@@ -419,6 +419,19 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void allTareasUsuarioFiltraHechasSinVerCompletadas() {
+        // GIVEN un usuario con una tarea hecha y otras pendientes
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DONE);
+
+        // WHEN se filtra por Hecha sin marcar "Mostrar completadas"
+        // THEN sale la tarea hecha, porque es lo que se ha pedido ver
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, EstadoTareaEnum.DONE))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
     public void restauraTareaRecuperaUnaTareaPersonalBorradaConTodosSusDatos() {
         // GIVEN una tarea personal con comentario, en progreso, destacada y con categoría
         Map<String, Long> ids = addUsuarioTareasBD();
