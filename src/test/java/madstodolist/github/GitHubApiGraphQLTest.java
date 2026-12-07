@@ -155,4 +155,22 @@ public class GitHubApiGraphQLTest {
         assertThat(api.prQueCerro("tok", "d/r", 6)).isNull();
         servidor.verify();
     }
+
+    @Test
+    public void losTablerosDelRepositorioSonSusProyectosAbiertos() {
+        servidor.expect(once(), requestTo(GRAPHQL))
+                .andExpect(jsonPath("$.query", containsString("projectsV2")))
+                .andExpect(jsonPath("$.variables.dueno").value("d"))
+                .andExpect(jsonPath("$.variables.nombre").value("r"))
+                .andRespond(withSuccess(json("{'data':{'repository':{'projectsV2':{'nodes':["
+                        + "{'id':'P1','title':'Tablero','url':'https://github.com/users/d/projects/9','closed':false},"
+                        + "{'id':'P2','title':'Viejo','url':'https://github.com/users/d/projects/3','closed':true}]}}}}"),
+                        MediaType.APPLICATION_JSON));
+
+        List<ProyectoGitHub> proyectos = api.proyectosDelRepo("tok", "d/r");
+
+        assertThat(proyectos).extracting(ProyectoGitHub::getTitulo).containsExactly("Tablero");
+        assertThat(proyectos.get(0).getUrl()).isEqualTo("https://github.com/users/d/projects/9");
+        servidor.verify();
+    }
 }

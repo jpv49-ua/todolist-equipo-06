@@ -289,4 +289,48 @@ public class GitHubEquipoWebTest {
         this.mockMvc.perform(get("/equipos/" + equipo + "?completadas=true"))
                 .andExpect(content().string(containsString("href=\"https://github.com/" + REPO + "/pull/91\"")));
     }
+
+    static final String URL_TABLERO = "https://github.com/users/dueno/projects/9";
+
+    @Test
+    public void laPestanaGitHubSugiereElTableroDelRepositorio() throws Exception {
+        conectaConUnaIssue();
+        when(api.proyectosDelRepo(anyString(), eq(REPO))).thenReturn(List.of(
+                new ProyectoGitHub("P1", "Tablero del equipo", URL_TABLERO, List.of())));
+
+        this.mockMvc.perform(get("/equipos/" + equipo + "/github"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Tablero del equipo"),
+                        containsString("Usar este tablero"),
+                        containsString("value=\"" + URL_TABLERO + "\""),
+                        containsString("se cerrarán en GitHub"),
+                        // El formulario para escribir otra dirección sigue
+                        containsString("placeholder=\"https://github.com/users/dueño/projects/1\""))));
+    }
+
+    @Test
+    public void siNoSePuedenLeerLosTablerosDelRepositorioLaPestanaFuncionaIgual() throws Exception {
+        conectaConUnaIssue();
+        when(api.proyectosDelRepo(anyString(), eq(REPO))).thenThrow(new GitHubApiException("GitHub no responde"));
+
+        this.mockMvc.perform(get("/equipos/" + equipo + "/github"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        not(containsString("Usar este tablero")),
+                        containsString("placeholder=\"https://github.com/users/dueño/projects/1\""))));
+    }
+
+    @Test
+    public void conTableroPuestoNoSeSugiereNinguno() throws Exception {
+        conectaConUnaIssue();
+        jdbc.update("UPDATE equipos SET github_proyecto = ?, github_proyecto_id = 'P1' WHERE id = ?", URL_TABLERO, equipo);
+        when(api.proyecto(anyString(), eq(URL_TABLERO))).thenReturn(
+                new ProyectoGitHub("P1", "Tablero del equipo", URL_TABLERO, List.of()));
+
+        this.mockMvc.perform(get("/equipos/" + equipo + "/github"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Usar este tablero"))));
+        verify(api, never()).proyectosDelRepo(anyString(), anyString());
+    }
 }
