@@ -20,6 +20,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDate;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
@@ -974,5 +976,214 @@ public class TareaEquipoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("01/12/2026 → 15/12/2026"),
                         containsString("Hasta 20/12/2026"))));
+    }
+
+    //
+    // Buscador de tareas del equipo
+    //
+
+    @Test
+    public void detalleEquipoFiltraPorElTextoBuscadoYLoMuestraEnLaCaja() throws Exception {
+
+        // GIVEN
+        // Un equipo con "Cortar la cebolla" (de Ana), "Comprar cebollas" (sin asignar)
+        // y "Sacar la basura" (sin asignar), y Ana logeada
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla");
+        tareaService.nuevaTareaEquipo(equipoId, null, "Comprar cebollas");
+        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN
+        // se pide la página del equipo buscando "Cebolla",
+        // THEN
+        // salen las dos tareas con ese texto, asignadas o no, y la caja tiene el texto buscado.
+        this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("buscar", "Cebolla"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Cortar la cebolla"),
+                        containsString("Comprar cebollas"),
+                        not(containsString("Sacar la basura")),
+                        containsString("type=\"search\""),
+                        containsString("aria-label=\"Buscar tareas\""),
+                        containsString("name=\"buscar\" value=\"Cebolla\""))));
+    }
+
+    // Devuelve el formulario del HTML cuyo action es la url indicada (desde <form hasta </form>)
+    private String formularioConAction(String html, String url) {
+        int i = html.indexOf("action=\"" + url + "\"");
+        assertThat(i).as("formulario con action " + url).isGreaterThanOrEqualTo(0);
+        int inicio = html.lastIndexOf("<form", i);
+        return html.substring(inicio, html.indexOf("</form>", i));
+    }
+
+    @Test
+    public void detalleEquipoConBusquedaLaEnviaEnLosFormulariosDeCadaTareaYEnDeshacer() throws Exception {
+
+        // GIVEN
+        // Un equipo con "Cortar la cebolla" (de Ana) y "Comprar cebollas" (sin asignar),
+        // y una tarea borrada (así la página tiene el formulario de Deshacer)
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long asignada = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        Long sinAsignar = tareaService.nuevaTareaEquipo(equipoId, null, "Comprar cebollas").getId();
+        Long borrada = tareaService.nuevaTareaEquipo(equipoId, null, "Tarea borrada").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+        MockHttpSession sesion = new MockHttpSession();
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + borrada + "/borrar").session(sesion));
+
+        // WHEN
+        // se pide la página del equipo buscando "cebolla",
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId).session(sesion)
+                        .param("buscar", "cebolla"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN
+        // los formularios de las tareas (estado, estrella y borrar), asignadas o no,
+        // y el de Deshacer llevan la búsqueda como campo oculto.
+        String oculto = "type=\"hidden\" name=\"buscar\" value=\"cebolla\"";
+        for (Long tareaId : List.of(asignada, sinAsignar)) {
+            String url = "/equipos/" + equipoId + "/tareas/" + tareaId;
+            assertThat(formularioConAction(html, url + "/estado")).contains(oculto);
+            assertThat(formularioConAction(html, url + "/destacada")).contains(oculto);
+            assertThat(formularioConAction(html, url + "/borrar")).contains(oculto);
+        }
+        assertThat(formularioConAction(html, "/equipos/" + equipoId + "/tareas/deshacer-borrado")).contains(oculto);
+    }
+
+    @Test
+    public void cambiarEstadoDeTareaEquipoConservaLaBusqueda() throws Exception {
+
+        // GIVEN
+        // La página del equipo buscando "cebolla", con "Cortar la cebolla"
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN
+        // se pasa la tarea a En progreso desde esa página,
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "IN_PROGRESS")
+                        .param("buscar", "cebolla"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // vuelve a la página del equipo con la misma búsqueda.
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?buscar=cebolla"));
+        assertThat(tareaService.findById(tareaId).getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
+    }
+
+    @Test
+    public void destacarTareaEquipoConservaLaBusquedaYElFiltroDeEstado() throws Exception {
+
+        // GIVEN
+        // La página del equipo filtrada por Por hacer y buscando "cebolla"
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN
+        // se destaca la tarea desde esa página,
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/destacada")
+                        .param("destacada", "true")
+                        .param("filtroEstado", "TODO")
+                        .param("buscar", "cebolla"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // vuelve con el mismo estado y la misma búsqueda.
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?estado=TODO&buscar=cebolla"));
+        assertThat(tareaService.findById(tareaId).isDestacada()).isTrue();
+    }
+
+    @Test
+    public void borrarYDeshacerTareaEquipoConservanLaBusqueda() throws Exception {
+
+        // GIVEN
+        // La página del equipo buscando "cebolla", con "Cortar la cebolla"
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+        MockHttpSession sesion = new MockHttpSession();
+
+        // WHEN
+        // se borra la tarea desde esa página,
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar").session(sesion)
+                        .param("buscar", "cebolla"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // vuelve con la misma búsqueda,
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?buscar=cebolla"));
+
+        // WHEN
+        // y al deshacer el borrado desde esa página,
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/deshacer-borrado").session(sesion)
+                        .param("buscar", "cebolla"))
+                .andExpect(status().is3xxRedirection())
+                // THEN
+                // también vuelve con la misma búsqueda y la tarea recuperada.
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "?buscar=cebolla"))
+                .andExpect(flash().attribute("mensaje", "Tarea «Cortar la cebolla» recuperada"));
+    }
+
+    @Test
+    public void detalleEquipoBuscandoSinResultadosMuestraElMensajeYQuitarBusqueda() throws Exception {
+
+        // GIVEN
+        // Un equipo con "Cortar la cebolla" (de Ana, destacada) y Ana logeada
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaDestacada(tareaId, true);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN
+        // se busca un texto que no tiene ninguna tarea, filtrando también por
+        // Por hacer y solo destacadas,
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "TODO")
+                        .param("destacadas", "true")
+                        .param("buscar", "piscina"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN
+        // sale el mensaje de la búsqueda, encima de la tabla de miembros, con el enlace
+        // Quitar búsqueda, que vuelve a la página del equipo con el resto de filtros activos.
+        String mensaje = "No hay tareas que coincidan con «piscina».";
+        assertThat(html).contains(mensaje)
+                .contains("href=\"/equipos/" + equipoId + "?destacadas=true&amp;estado=TODO\">Quitar búsqueda</a>");
+        assertThat(html.indexOf(mensaje)).isLessThan(html.indexOf("<table"));
+    }
+
+    @Test
+    public void detalleEquipoBuscandoConResultadosNoMuestraElMensaje() throws Exception {
+
+        // GIVEN
+        // Un equipo con "Cortar la cebolla" y Ana logeada
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla");
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN
+        // buscando un texto que sí está, no sale el mensaje de sin resultados.
+        this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("buscar", "cebolla"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Cortar la cebolla"),
+                        not(containsString("No hay tareas que coincidan")))));
     }
 }
