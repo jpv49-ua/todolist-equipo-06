@@ -487,6 +487,14 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Tareas personales del usuario que se ven en el calendario entre desde y hasta
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasUsuarioEnPeriodo(Long idUsuario, LocalDate desde, LocalDate hasta) {
+        return allTareasUsuario(idUsuario).stream()
+                .filter(tarea -> tarea.getFechaInicio() != null || tarea.getFechaFin() != null)
+                .collect(Collectors.toList());
+    }
+
     // Asigna una categoría a la tarea (o se la quita si idCategoria es null).
     // La categoría tiene que ser del mismo propietario que la tarea: del equipo
     // si es una tarea de equipo, o del usuario si es una tarea personal.
