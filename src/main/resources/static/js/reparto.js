@@ -55,10 +55,14 @@
     });
 
     function reasignar(tarjeta, usuarioId) {
-        var origen = tarjeta.closest('.columna-reparto').dataset.usuarioId || '';
-        if (origen === usuarioId) {
+        var columna = tarjeta.closest('.columna-reparto');
+        var origen = columna.dataset.usuarioId || '';
+        // Desde la columna de un @usuario de GitHub que no es del equipo: se le quita a él
+        var origenGitHub = columna.dataset.githubLogin || '';
+        if (origen === usuarioId && !origenGitHub) {
             return;
         }
+        form.elements.desdeGitHub.value = origenGitHub;
         form.action = tarjeta.dataset.url;
         form.elements.usuarioId.value = usuarioId;
         // Desde qué columna: solo cambia ese responsable, los demás se quedan
@@ -135,7 +139,8 @@
         tarjeta.addEventListener('dragend', limpiar);
     });
 
-    document.querySelectorAll('.columna-reparto, .avatar-destino').forEach(function (destino) {
+    // Las columnas de los @usuario de GitHub que no son del equipo no reciben tareas
+    document.querySelectorAll('.columna-reparto:not(.columna-ajena), .avatar-destino').forEach(function (destino) {
         destino.addEventListener('dragover', function (e) {
             if (!arrastrada) {
                 return;

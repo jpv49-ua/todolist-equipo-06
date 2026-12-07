@@ -635,7 +635,7 @@ Opcional, y solo con `APP_CLAVE_CIFRADO` y el login con GitHub configurados: sin
 | Título y descripción | `title` y `body` (Markdown) |
 | Por hacer / En progreso | abierta / abierta con la label `en progreso` |
 | Hecha / Descartada | cerrada como *completed* / como *not planned* |
-| Responsables | *assignees*, por el usuario de GitHub de cada miembro. Los *assignees* que no son del equipo se conservan en GitHub; un responsable sin GitHub vinculado se queda solo en la app, con un aviso |
+| Responsables | *assignees*, por el usuario de GitHub de cada miembro. Los *assignees* que no son del equipo salen como **@usuario** (con enlace a su perfil): tienen su columna en el reparto y su fila en la ficha del equipo, marcadas «No está en el equipo», y no se les pueden dar tareas desde la app, pero sí quitárselas (también en GitHub). Si esa persona entra después en el equipo con su GitHub en la app, en la siguiente sincronización pasa a ser responsable normal, sin cambiar nada en GitHub. Un responsable sin GitHub vinculado se queda solo en la app, con un aviso |
 | Categorías | labels con el mismo nombre (las labels nuevas crean una categoría del equipo) |
 | Hito | *milestone* |
 | Destacada / prioridad | labels `destacada` y `prioridad: alta`, `media` o `baja` |

@@ -185,15 +185,37 @@ public class TareaData implements Serializable {
         this.responsables = responsables != null ? responsables : new ArrayList<>();
     }
 
-    // Los nombres de los demás responsables (sin el de ese id), para «con Ana García»
+    // Los nombres de los demás responsables (sin el de ese id), para «con Ana García», con los
+    // assignees de GitHub que no son del equipo como @usuario
     public String otrosResponsables(Long idResponsable) {
-        return responsables.stream().filter(r -> !r.getId().equals(idResponsable))
-                .map(ResponsableData::getNombre).collect(java.util.stream.Collectors.joining(", "));
+        return otros(idResponsable, null);
     }
 
-    // Si la tarea de equipo no tiene ningún responsable
+    // Lo mismo, para la fila de un assignee de GitHub que no es del equipo
+    public String otrosResponsablesDeGitHub(String login) {
+        return otros(null, login);
+    }
+
+    private String otros(Long idResponsable, String login) {
+        java.util.stream.Stream<String> miembros = responsables.stream()
+                .filter(r -> !r.getId().equals(idResponsable)).map(ResponsableData::getNombre);
+        java.util.stream.Stream<String> ajenos = githubAjenos.stream()
+                .filter(l -> !l.equalsIgnoreCase(login)).map(l -> "@" + l);
+        return java.util.stream.Stream.concat(miembros, ajenos).collect(java.util.stream.Collectors.joining(", "));
+    }
+
+    // Si la tarea de equipo no tiene ningún responsable, ni en el equipo ni solo en GitHub
     public boolean isSinAsignar() {
-        return responsables.isEmpty();
+        return responsables.isEmpty() && githubAjenos.isEmpty();
+    }
+
+    // Assignees de su issue de GitHub que no son miembros del equipo (sus usuarios de GitHub)
+    private List<String> githubAjenos = new ArrayList<>();
+
+    public List<String> getGithubAjenos() { return githubAjenos; }
+
+    public void setGithubAjenos(List<String> githubAjenos) {
+        this.githubAjenos = githubAjenos != null ? new ArrayList<>(githubAjenos) : new ArrayList<>();
     }
 
     public List<CategoriaData> getCategorias() {

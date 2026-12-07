@@ -904,6 +904,10 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .avatar-color-8 { --av-fondo: #fae8ff; --av-texto: #86198f; }
 .avatar-color-9 { --av-fondo: #e2e8f0; --av-texto: #334155; }
 .avatar-sin-asignar { --av-fondo: #e7e5e4; --av-texto: #57534e; }
+/* Assignee de GitHub que no es del equipo: gris y con borde discontinuo */
+.avatar-github { --av-fondo: #f5f5f4; --av-texto: #44403c; border: 1px dashed currentColor; }
+.columna-ajena .columna-reparto-cabecera { flex-wrap: wrap; }
+.nota-ajeno { font-size: .75rem; font-weight: 400; color: var(--bs-secondary-color); }
 
 [data-bs-theme="dark"] .avatar-color-0 { --av-fondo: #134e4a; --av-texto: #99f6e4; }
 [data-bs-theme="dark"] .avatar-color-1 { --av-fondo: #1e3a8a; --av-texto: #bfdbfe; }
@@ -916,6 +920,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 [data-bs-theme="dark"] .avatar-color-8 { --av-fondo: #701a75; --av-texto: #f5d0fe; }
 [data-bs-theme="dark"] .avatar-color-9 { --av-fondo: #334155; --av-texto: #e2e8f0; }
 [data-bs-theme="dark"] .avatar-sin-asignar { --av-fondo: #292524; --av-texto: #d6d3d1; }
+[data-bs-theme="dark"] .avatar-github { --av-fondo: #1c1917; --av-texto: #d6d3d1; }
 
 /* ---------- Tira de avatares del reparto: ir a la columna de alguien o soltarle una tarea ---------- */
 

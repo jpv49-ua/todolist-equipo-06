@@ -256,6 +256,8 @@ public class EquipoController {
             // Agrupadas por responsable (una tarea compartida sale en cada uno), dejando fuera
             // las que no tienen
             model.addAttribute("tareasPorMiembro", porResponsable(tareas));
+            // Y por cada assignee de GitHub que no es del equipo
+            model.addAttribute("tareasPorAjeno", porResponsableDeGitHub(tareas));
 
             model.addAttribute("tareasSinAsignar", tareas.stream()
                     .filter(TareaData::isSinAsignar)
@@ -752,6 +754,8 @@ public class EquipoController {
         columnasMiembros.stream()
                 .filter(c -> !conTareas || !c.getTareas().isEmpty())
                 .forEach(columnas::add);
+        // Después, una columna por cada assignee de GitHub que no es del equipo (siempre tienen tareas)
+        porResponsableDeGitHub(tareas).forEach((login, suyas) -> columnas.add(ColumnaReparto.deGitHub(login, suyas)));
 
         List<ColumnaReparto> destinos = new ArrayList<>();
         destinos.add(sinAsignar);
@@ -794,6 +798,17 @@ public class EquipoController {
         return porMiembro;
     }
 
+    // Las tareas agrupadas por cada assignee de GitHub que no es del equipo, por orden alfabético
+    private static Map<String, List<TareaData>> porResponsableDeGitHub(List<TareaData> tareas) {
+        Map<String, List<TareaData>> porLogin = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (TareaData tarea : tareas) {
+            for (String login : tarea.getGithubAjenos()) {
+                porLogin.computeIfAbsent(login, l -> new ArrayList<>()).add(tarea);
+            }
+        }
+        return porLogin;
+    }
+
     // Lo que hace arrastrar una tarjeta del reparto, o el menú «Mover a…»: quita al responsable de
     // la columna de origen (desde; vacío si es «Sin asignar») y pone al de la de destino (usuarioId;
     // vacío para «Sin asignar»). Los demás responsables se quedan. El aviso tiene Deshacer, que
@@ -803,13 +818,28 @@ public class EquipoController {
                                                 @PathVariable(value="idTarea") Long idTarea,
                                                 @RequestParam(value="desde", required=false) Long desde,
                                                 @RequestParam(value="usuarioId", required=false) Long hacia,
+                                                @RequestParam(value="desdeGitHub", required=false) String desdeGitHub,
                                                 @ModelAttribute FiltrosReparto filtros,
                                                 RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
 
-        if (!Objects.equals(desde, hacia)) {
+        if (desdeGitHub != null && !desdeGitHub.isBlank()) {
+            // Desde la columna de un @usuario de GitHub que no es del equipo: se le quita a él
+            try {
+                if (hacia != null) {
+                    tareaService.anadeResponsable(idTarea, hacia);
+                }
+                TareaData cambiada = tareaService.quitaResponsableGitHub(idTarea, desdeGitHub);
+                String titulo = "«" + tarea.getTitulo() + "»";
+                redirect.addFlashAttribute("mensaje", hacia != null ? titulo + " asignada a " + nombreDe(hacia)
+                        : cambiada.isSinAsignar() ? titulo + " queda sin asignar" : titulo + " ya no es de @" + desdeGitHub);
+                avisoDeshacer(redirect, tarea);
+            } catch (TareaServiceException e) {
+                redirect.addFlashAttribute("error", "No se ha podido reasignar la tarea: " + e.getMessage());
+            }
+        } else if (!Objects.equals(desde, hacia)) {
             try {
                 TareaData cambiada = tareaService.cambiaResponsable(idTarea, desde, hacia);
                 String titulo = "«" + tarea.getTitulo() + "»";
@@ -873,11 +903,31 @@ public class EquipoController {
         return filtros.redirige(idEquipo, redirect);
     }
 
+    // Menú «Quitar a…» de una tarjeta del reparto: quita a un @usuario de GitHub que no es del equipo
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/responsables/quitar-github")
+    public String quitarResponsableGitHubTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                                     @PathVariable(value="idTarea") Long idTarea,
+                                                     @RequestParam(value="githubLogin") String login,
+                                                     @ModelAttribute FiltrosReparto filtros,
+                                                     RedirectAttributes redirect) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        comprobarMiembroDeEquipo(idEquipo, usuario);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        TareaData cambiada = tareaService.quitaResponsableGitHub(idTarea, login);
+        String titulo = "«" + tarea.getTitulo() + "»";
+        redirect.addFlashAttribute("mensaje", cambiada.isSinAsignar() ? titulo + " queda sin asignar (ya no es de @" + login + ")"
+                : titulo + " ya no es de @" + login);
+        avisoDeshacer(redirect, tarea);
+        return filtros.redirige(idEquipo, redirect);
+    }
+
     // Pone exactamente estos responsables (ninguno: sin asignar). Lo usa el botón Deshacer del aviso.
     @PostMapping("/equipos/{id}/tareas/{idTarea}/responsables")
     public String ponerResponsablesTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                                @PathVariable(value="idTarea") Long idTarea,
                                                @RequestParam(value="usuarioIds", required=false) List<Long> idsUsuarios,
+                                               @RequestParam(value="githubLogins", required=false) List<String> logins,
                                                @ModelAttribute FiltrosReparto filtros,
                                                RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
@@ -886,6 +936,7 @@ public class EquipoController {
 
         try {
             tareaService.asignaResponsables(idTarea, idsUsuarios);
+            tareaService.ponResponsablesGitHub(idTarea, logins);
             redirect.addFlashAttribute("mensaje", "Se ha deshecho el cambio en «" + tarea.getTitulo() + "»");
         } catch (TareaServiceException e) {
             redirect.addFlashAttribute("error", "No se ha podido deshacer: " + e.getMessage());
@@ -897,6 +948,7 @@ public class EquipoController {
     private static void avisoDeshacer(RedirectAttributes redirect, TareaData antes) {
         redirect.addFlashAttribute("deshacerTareaId", antes.getId());
         redirect.addFlashAttribute("deshacerResponsableIds", new ArrayList<>(antes.getResponsableIds()));
+        redirect.addFlashAttribute("deshacerGithubLogins", new ArrayList<>(antes.getGithubAjenos()));
     }
 
     // El nombre de un usuario, o su email si no tiene

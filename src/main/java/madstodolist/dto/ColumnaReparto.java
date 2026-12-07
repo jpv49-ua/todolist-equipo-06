@@ -13,6 +13,8 @@ public class ColumnaReparto {
     private final int color;
     private final boolean tu;
     private final List<TareaData> tareas;
+    // Columna de un assignee de GitHub que no es del equipo (su usuario de GitHub)
+    private String githubLogin;
 
     private ColumnaReparto(Long usuarioId, String nombre, String nombreCorto, String iniciales,
                            int color, boolean tu, List<TareaData> tareas) {
@@ -32,6 +34,22 @@ public class ColumnaReparto {
                 AvatarMiembro.nombreCorto(miembro.getNombre(), miembro.getEmail()),
                 AvatarMiembro.iniciales(miembro.getNombre(), miembro.getEmail()),
                 AvatarMiembro.color(miembro.getId()), esElUsuarioLogeado, tareas);
+    }
+
+    // Un assignee de GitHub que no es del equipo, con las tareas en las que está
+    public static ColumnaReparto deGitHub(String login, List<TareaData> tareas) {
+        ColumnaReparto columna = new ColumnaReparto(null, "@" + login, "@" + login,
+                login.substring(0, 1).toUpperCase(java.util.Locale.ROOT), -2, false, tareas);
+        columna.githubLogin = login;
+        return columna;
+    }
+
+    public String getGithubLogin() {
+        return githubLogin;
+    }
+
+    public boolean isDeGitHub() {
+        return githubLogin != null;
     }
 
     public static ColumnaReparto sinAsignar(List<TareaData> tareas) {
@@ -61,6 +79,9 @@ public class ColumnaReparto {
 
     // Clase CSS del color del avatar
     public String getClaseColor() {
+        if (color == -2) {
+            return "avatar-github";
+        }
         return color < 0 ? "avatar-sin-asignar" : "avatar-color-" + color;
     }
 
@@ -69,7 +90,7 @@ public class ColumnaReparto {
     }
 
     public boolean isSinAsignar() {
-        return usuarioId == null;
+        return usuarioId == null && githubLogin == null;
     }
 
     public List<TareaData> getTareas() {

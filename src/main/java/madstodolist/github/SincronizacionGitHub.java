@@ -27,6 +27,7 @@ import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 // Sincronización de las tareas de un equipo con las issues de un repositorio público de GitHub,
 // en los dos sentidos:
@@ -413,10 +414,18 @@ public class SincronizacionGitHub {
         if (tablero == null || tablero.getCampoPrioridad() == null) {
             labels.add(PREFIJO_PRIORIDAD + tarea.getPrioridad().getDescripcion().toLowerCase(Locale.ROOT));
         }
-        if (actual != null) {
+        // Los que no son del equipo: los de la tarea (se pueden quitar en la app) más los que se
+        // hayan añadido en GitHub desde la última sincronización
+        List<String> ajenos = tarea.getGithubAjenos();
+        ajenos.removeIf(a -> loginsEquipo.contains(a.toLowerCase(Locale.ROOT)));
+        if (actual != null && cambiadaEnGitHub(tarea, actual)) {
             actual.getAssignees().stream()
                     .filter(a -> !loginsEquipo.contains(a.toLowerCase(Locale.ROOT)))
-                    .forEach(assignees::add);
+                    .forEach(ajenos::add);
+        }
+        tarea.setGithubAjenos(ajenos);
+        assignees.addAll(tarea.getGithubAjenos());
+        if (actual != null) {
             actual.getLabels().stream()
                     .filter(l -> !categoriasEquipo.contains(l.toLowerCase(Locale.ROOT)) && !esLabelDeLaApp(l))
                     .forEach(labels::add);
@@ -508,6 +517,7 @@ public class SincronizacionGitHub {
                 throw new SincronizacionGitHubException(e.getMessage());
             }
 
+            reconoceMiembrosNuevos(equipo);
             Map<Integer, Tarea> porIssue = new HashMap<>();
             for (Tarea tarea : tareaRepository.findByEquipoIdAndGithubIssueIsNotNull(idEquipo)) {
                 porIssue.put(tarea.getGithubIssue(), tarea);
@@ -620,6 +630,11 @@ public class SincronizacionGitHub {
         }
         tarea.getResponsables().clear();
         tarea.getResponsables().addAll(responsables);
+        // Los assignees que no son del equipo se guardan aparte, como @usuario
+        Set<String> loginsEquipo = equipo.getUsuarios().stream().map(Usuario::getGithubLogin).filter(Objects::nonNull)
+                .map(l -> l.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+        tarea.setGithubAjenos(issue.getAssignees().stream()
+                .filter(a -> !loginsEquipo.contains(a.toLowerCase(Locale.ROOT))).collect(Collectors.toList()));
 
         // Categorías: una por label (las que no existen en el equipo, se crean)
         List<Categoria> delEquipo = categoriaRepository.findByEquipoIdOrderByNombreAsc(equipo.getId());
@@ -648,6 +663,35 @@ public class SincronizacionGitHub {
         }
 
         tarea.cambioDeGitHub(issue.getActualizadaEn() == null ? LocalDateTime.now() : segundos(issue.getActualizadaEn()));
+    }
+
+    // Los assignees de GitHub que no eran del equipo y ya son miembros (con su GitHub en la app)
+    // pasan a ser responsables de la tarea. En GitHub no cambia nada, y la huella tampoco.
+    private void reconoceMiembrosNuevos(Equipo equipo) {
+        Map<String, Usuario> porLogin = new HashMap<>();
+        for (Usuario miembro : equipo.getUsuarios()) {
+            if (miembro.getGithubLogin() != null) {
+                porLogin.put(miembro.getGithubLogin().toLowerCase(Locale.ROOT), miembro);
+            }
+        }
+        for (Tarea tarea : tareaRepository.findByEquipoIdAndGithubIssueIsNotNull(equipo.getId())) {
+            List<String> ajenos = tarea.getGithubAjenos();
+            boolean alDia = !tieneCambiosLocales(tarea);
+            boolean cambiada = ajenos.removeIf(login -> {
+                Usuario miembro = porLogin.get(login.toLowerCase(Locale.ROOT));
+                if (miembro != null) {
+                    tarea.getResponsables().add(miembro);
+                }
+                return miembro != null;
+            });
+            if (cambiada) {
+                tarea.setGithubAjenos(ajenos);
+                if (alDia) {
+                    tarea.setGithubHuella(huella(tarea));
+                }
+                tareaRepository.save(tarea);
+            }
+        }
     }
 
     // --- Labels ↔ categorías ---
@@ -1270,8 +1314,10 @@ public class SincronizacionGitHub {
                 tarea.getEstado().name(),
                 String.valueOf(tarea.isDestacada()),
                 tarea.getPrioridad().name(),
-                tarea.getResponsables().stream().map(Usuario::getGithubLogin).filter(Objects::nonNull)
-                        .map(l -> l.toLowerCase(Locale.ROOT)).sorted().collect(Collectors.joining(",")),
+                // Todos sus assignees: los responsables del equipo y los que solo están en GitHub
+                Stream.concat(tarea.getResponsables().stream().map(Usuario::getGithubLogin).filter(Objects::nonNull),
+                                tarea.getGithubAjenos().stream())
+                        .map(l -> l.toLowerCase(Locale.ROOT)).distinct().sorted().collect(Collectors.joining(",")),
                 tarea.getCategorias().stream().map(c -> c.getNombre().toLowerCase(Locale.ROOT)).sorted()
                         .collect(Collectors.joining(",")),
                 fechasDeLaHuella(tarea),
