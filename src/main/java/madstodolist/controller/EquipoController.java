@@ -497,6 +497,8 @@ public class EquipoController {
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         try {
+            // Se comprueban las fechas antes de cambiar nada
+            tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getUsuarioId());
             tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
             if (tareaData.getPrioridad() != null) {
