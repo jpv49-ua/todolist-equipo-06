@@ -544,4 +544,29 @@ public class TareaEquipoWebTest {
                         containsString("Cortar la cebolla"),
                         not(containsString("Sacar la basura")))));
     }
+
+    @Test
+    public void detalleEquipoMuestraDesplegableDeEstadoConEstadoElegido() throws Exception {
+        // GIVEN un equipo con una tarea en progreso
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long cebolla = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.cambiaEstadoTarea(cebolla, EstadoTareaEnum.IN_PROGRESS);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se pide la ficha filtrada por En progreso
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId)
+                        .param("estado", "IN_PROGRESS"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN hay un desplegable de estado (distinto de los selectores de cada tarea)
+        // con la opción de todos los estados y con En progreso elegido
+        assertThat(html).contains("id=\"filtroEstado\"");
+        String filtro = html.substring(html.indexOf("id=\"filtroEstado\""));
+        filtro = filtro.substring(0, filtro.indexOf("</select>"));
+        assertThat(filtro).contains("<option value=\"\">Todos los estados</option>");
+        assertThat(filtro).contains("<option value=\"IN_PROGRESS\" selected=\"selected\">En progreso</option>");
+    }
 }
