@@ -4,10 +4,25 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.List;
 
 // Un mes del calendario: semanas completas de lunes a domingo, con los días
 // del final del mes anterior y del principio del siguiente para completarlas
 public class CalendarioMes {
+
+    private final List<List<DiaCalendario>> semanas = new ArrayList<>();
+
+    public CalendarioMes(YearMonth mes, LocalDate hoy, List<TareaData> tareas) {
+        LocalDate ultimo = ultimoDiaVisible(mes);
+        for (LocalDate lunes = primerDiaVisible(mes); !lunes.isAfter(ultimo); lunes = lunes.plusWeeks(1)) {
+            List<DiaCalendario> semana = new ArrayList<>();
+            for (int i = 0; i < 7; i++) {
+                semana.add(new DiaCalendario(lunes.plusDays(i)));
+            }
+            semanas.add(semana);
+        }
+    }
 
     // Lunes de la semana del día 1 del mes
     public static LocalDate primerDiaVisible(YearMonth mes) {
@@ -17,5 +32,9 @@ public class CalendarioMes {
     // Domingo de la semana del último día del mes
     public static LocalDate ultimoDiaVisible(YearMonth mes) {
         return mes.atEndOfMonth().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
+    }
+
+    public List<List<DiaCalendario>> getSemanas() {
+        return semanas;
     }
 }
