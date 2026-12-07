@@ -10,6 +10,20 @@ public class EquipoData {
     private boolean privado;
     // Límite de tareas en progreso (null: sin límite)
     private Integer limiteEnProgreso;
+    // Repositorio de GitHub conectado («dueño/nombre»; null: sin conectar)
+    private String githubRepo;
+    private java.time.LocalDateTime githubSincronizadoEn;
+
+    public String getGithubRepo() { return githubRepo; }
+
+    public void setGithubRepo(String githubRepo) { this.githubRepo = githubRepo; }
+
+    public java.time.LocalDateTime getGithubSincronizadoEn() { return githubSincronizadoEn; }
+
+    public void setGithubSincronizadoEn(java.time.LocalDateTime githubSincronizadoEn) { this.githubSincronizadoEn = githubSincronizadoEn; }
+
+    // Dirección del repositorio en GitHub
+    public String getGithubUrl() { return githubRepo == null ? null : "https://github.com/" + githubRepo; }
 
     public void setId(Long id) {
         this.id = id;

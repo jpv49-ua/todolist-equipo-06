@@ -12,4 +12,6 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
     List<Tarea> findByEquipoIdAndCategoriasIdOrderByIdAsc(Long equipoId, Long categoriaId);
     List<Tarea> findByHitoId(Long hitoId);
     List<Tarea> findByCategoriasId(Long categoriaId);
+    // Tareas de un equipo sincronizadas con una issue de GitHub
+    List<Tarea> findByEquipoIdAndGithubIssueIsNotNull(Long equipoId);
 }

@@ -95,7 +95,40 @@
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}">Reparto</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'cronograma'}" th:href="@{/equipos/{id}/cronograma(id=${equipo.id})}">Cronograma</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Hitos</a>
+    <a class="pestana" role="tab" th:if="${@tokensGitHub.estaActivo()}" th:aria-selected="${activa == 'github'}"
+       th:href="@{/equipos/{id}/github(id=${equipo.id})}">GitHub</a>
 </nav>
+
+<!-- Avisos de la sincronización con GitHub, debajo de las pestañas del equipo: hay que vincular
+     GitHub para cambiar sus tareas, o no se ha podido enviar algún cambio (avisoGitHub) -->
+<div th:fragment="avisosGitHub (equipo)">
+    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status"
+         th:if="${equipo.githubRepo != null and @tokensGitHub.estaActivo() and !@tokensGitHub.estaVinculado(@managerUserSession.usuarioLogeado())}">
+        <span>Este equipo está conectado a GitHub. Vincula tu cuenta de GitHub para cambiar sus tareas: los cambios
+            salen allí a tu nombre.</span>
+        <a class="btn btn-sm btn-primary" th:href="@{/cuenta/github/vincular}">Vincular GitHub</a>
+    </div>
+    <div class="alert alert-warning alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(avisoGitHub)}">
+        <span th:text="${avisoGitHub}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
+</div>
+
+<!-- Número de la issue de GitHub de una tarea sincronizada, con enlace -->
+<a th:fragment="enlaceIssue (tarea, equipo)" class="enlace-issue"
+   th:if="${tarea.githubIssue != null and equipo.githubRepo != null}"
+   th:href="|${equipo.githubUrl}/issues/${tarea.githubIssue}|" th:text="|#${tarea.githubIssue}|"
+   th:title="|Issue #${tarea.githubIssue} en GitHub|" target="_blank" rel="noopener">#1</a>
+
+<!-- En un equipo conectado, la issue de la tarea o el botón para subirla a GitHub -->
+<th:block th:fragment="githubTarea (tarea, equipo)">
+    <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
+    <form class="d-inline" method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
+          th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+        <button class="btn btn-link btn-sm p-0 ms-1 align-baseline" type="submit"
+                th:title="'Crear una issue en ' + ${equipo.githubRepo} + ' con esta tarea'">Subir a GitHub</button>
+    </form>
+</th:block>
 
 <!-- Filtros del reparto que se conservan al reasignar una tarea -->
 <th:block th:fragment="filtrosReparto">

@@ -1656,3 +1656,15 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     background-color: #f59e0b;
     color: #000;
 }
+
+/* Número de la issue de GitHub de una tarea sincronizada */
+.enlace-issue {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+    white-space: nowrap;
+    margin-left: .25rem;
+}
+.enlace-issue:hover {
+    text-decoration: underline;
+}

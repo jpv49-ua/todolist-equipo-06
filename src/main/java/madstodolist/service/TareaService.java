@@ -99,6 +99,11 @@ public class TareaService {
         if (idCreador != null) {
             usuarioRepository.findById(idCreador).ifPresent(tarea::setCreadaPor);
         }
+        // En un equipo conectado a GitHub, la tarea nueva tiene que crear su issue
+        if (equipo.getGithubRepo() != null) {
+            tarea.setGithubPendiente(true);
+            tarea.setGithubPendienteUsuario(tarea.getCreadaPor());
+        }
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }
@@ -367,6 +372,10 @@ public class TareaService {
             tarea = new Tarea(equipo, copia.getTitulo());
             // Vuelve a su sitio del tablero
             tarea.setPosicion(copia.getPosicion());
+            // Y a su issue de GitHub, si el equipo sigue conectado (al enviarla se reabre)
+            if (equipo.getGithubRepo() != null) {
+                tarea.setGithubIssue(copia.getGithubIssue());
+            }
             // Vuelve a su hito, si sigue existiendo
             if (copia.getHitoId() != null) {
                 hitoRepository.findById(copia.getHitoId())

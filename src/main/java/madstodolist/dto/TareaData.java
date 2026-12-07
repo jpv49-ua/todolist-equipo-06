@@ -45,7 +45,10 @@ public class TareaData implements Serializable {
     private String creadaPorEmail;
     private String githubAutor;
     private LocalDateTime creadaEn;
-    private LocalDateTime actualizadaEn;  // Color de la categoría, para mostrarlo en las vistas
+    private LocalDateTime actualizadaEn;
+    // Número de su issue de GitHub (null: solo está en la app) y si tiene cambios sin enviar
+    private Integer githubIssue;
+    private boolean githubPendiente;  // Color de la categoría, para mostrarlo en las vistas
     private boolean destacada;       // Marcada con la estrella
     private PrioridadTareaEnum prioridad;
     // Fechas opcionales. Los formularios las envían en ISO (aaaa-mm-dd), el formato de <input type="date">
@@ -266,4 +269,12 @@ public class TareaData implements Serializable {
     public int hashCode() {
         return Objects.hash(id);
     }
+
+    public Integer getGithubIssue() { return githubIssue; }
+
+    public void setGithubIssue(Integer githubIssue) { this.githubIssue = githubIssue; }
+
+    public boolean isGithubPendiente() { return githubPendiente; }
+
+    public void setGithubPendiente(boolean githubPendiente) { this.githubPendiente = githubPendiente; }
 }

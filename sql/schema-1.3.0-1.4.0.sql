@@ -36,6 +36,7 @@
 --      por id dentro de su equipo
 --  17. Límite opcional de tareas en progreso de cada equipo (solo avisa al superarlo)
 --  18. Token de GitHub de cada usuario para sincronizar (cifrado) y cuándo caduca
+--  19. Equipos conectados a un repositorio de GitHub y tareas sincronizadas con sus issues
 --
 
 -- 1. Categorías de tareas
@@ -179,3 +180,17 @@ ALTER TABLE public.usuarios ADD COLUMN github_token text;
 ALTER TABLE public.usuarios ADD COLUMN github_refresh_token text;
 ALTER TABLE public.usuarios ADD COLUMN github_token_caduca timestamp without time zone;
 ALTER TABLE public.usuarios ADD COLUMN github_refresh_caduca timestamp without time zone;
+
+-- 19. Repositorio de GitHub de cada equipo (opcional; cada repositorio, en un solo equipo) y,
+-- en cada tarea, su issue y el estado de la sincronización. Ningún equipo queda conectado.
+ALTER TABLE public.equipos ADD COLUMN github_repo character varying(140);
+ALTER TABLE public.equipos ADD CONSTRAINT equipos_github_repo_unico UNIQUE (github_repo);
+ALTER TABLE public.equipos ADD COLUMN github_sincronizado_en timestamp without time zone;
+ALTER TABLE public.tareas ADD COLUMN github_issue integer;
+ALTER TABLE public.tareas ADD COLUMN github_actualizada_en timestamp without time zone;
+ALTER TABLE public.tareas ADD COLUMN github_huella character varying(64);
+ALTER TABLE public.tareas ADD COLUMN github_pendiente boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tareas ADD COLUMN github_pendiente_usuario_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT tareas_github_pendiente_usuario_fk
+    FOREIGN KEY (github_pendiente_usuario_id) REFERENCES public.usuarios(id);
+ALTER TABLE public.tareas ADD CONSTRAINT tareas_equipo_issue_unica UNIQUE (equipo_id, github_issue);

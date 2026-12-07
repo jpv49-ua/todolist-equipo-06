@@ -10,7 +10,9 @@ import java.util.Objects;
 import java.util.Set;
 
 @Entity
-@Table(name = "tareas")
+// Una issue de GitHub, como mucho en una tarea de cada equipo
+@Table(name = "tareas", uniqueConstraints = @UniqueConstraint(name = "tareas_equipo_issue_unica",
+        columnNames = {"equipo_id", "github_issue"}))
 public class Tarea implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -100,6 +102,29 @@ public class Tarea implements Serializable {
 
     @Column(name = "actualizada_en", nullable = false, columnDefinition = "timestamp not null default current_timestamp")
     private LocalDateTime actualizadaEn;
+
+    // Sincronización con GitHub (solo tareas de un equipo conectado a un repositorio):
+    // - githubIssue: número de su issue (null: solo está en la app).
+    // - githubActualizadaEn: el updated_at de la issue la última vez que se leyó o se cambió.
+    // - githubHuella: resumen de los campos que se sincronizan tal como están en GitHub; si
+    //   la tarea ya no coincide, tiene cambios sin enviar.
+    // - githubPendiente: hay que crear su issue o no se pudo enviar el último cambio; se
+    //   reintenta con el token de githubPendienteUsuario (quien la cambió).
+    @Column(name = "github_issue")
+    private Integer githubIssue;
+    @Column(name = "github_actualizada_en")
+    private LocalDateTime githubActualizadaEn;
+    @Column(name = "github_huella", length = 64)
+    private String githubHuella;
+    @Column(name = "github_pendiente", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean githubPendiente = false;
+    @ManyToOne
+    @JoinColumn(name = "github_pendiente_usuario_id")
+    private Usuario githubPendienteUsuario;
+
+    // Al aplicar un cambio de GitHub se guarda su fecha en actualizadaEn, en lugar de la de ahora
+    @Transient
+    private boolean cambioDeGitHub = false;
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -204,13 +229,43 @@ public class Tarea implements Serializable {
         if (creadaEn == null) {
             creadaEn = ahora;
         }
-        actualizadaEn = ahora;
+        if (!cambioDeGitHub || actualizadaEn == null) {
+            actualizadaEn = ahora;
+        }
     }
 
     @PreUpdate
     void alCambiar() {
-        actualizadaEn = LocalDateTime.now();
+        if (!cambioDeGitHub) {
+            actualizadaEn = LocalDateTime.now();
+        }
     }
+
+    // Cambio que viene de GitHub, hecho allí en esa fecha
+    public void cambioDeGitHub(LocalDateTime cuando) {
+        cambioDeGitHub = true;
+        actualizadaEn = cuando;
+    }
+
+    public Integer getGithubIssue() { return githubIssue; }
+
+    public void setGithubIssue(Integer githubIssue) { this.githubIssue = githubIssue; }
+
+    public LocalDateTime getGithubActualizadaEn() { return githubActualizadaEn; }
+
+    public void setGithubActualizadaEn(LocalDateTime githubActualizadaEn) { this.githubActualizadaEn = githubActualizadaEn; }
+
+    public String getGithubHuella() { return githubHuella; }
+
+    public void setGithubHuella(String githubHuella) { this.githubHuella = githubHuella; }
+
+    public boolean isGithubPendiente() { return githubPendiente; }
+
+    public void setGithubPendiente(boolean githubPendiente) { this.githubPendiente = githubPendiente; }
+
+    public Usuario getGithubPendienteUsuario() { return githubPendienteUsuario; }
+
+    public void setGithubPendienteUsuario(Usuario githubPendienteUsuario) { this.githubPendienteUsuario = githubPendienteUsuario; }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
 

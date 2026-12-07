@@ -32,6 +32,7 @@
 
     <th:block th:if="${esMiembro}">
         <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='miembros')"></nav>
+        <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
     </th:block>
 
     <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert" th:if="${!#strings.isEmpty(aviso)}">
@@ -139,6 +140,7 @@
                                     <span class="me-2" style="overflow-wrap: break-word;">
                                         <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
                                         <span th:text="${tarea.titulo}"></span>
+                                        <th:block th:replace="fragments :: githubTarea (tarea=${tarea}, equipo=${equipo})"></th:block>
                                         <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                                         <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
                                         <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
@@ -299,6 +301,7 @@
                             <span th:replace="fragments :: avatarSinAsignar (clases='avatar-pequeno')"></span>
                             <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
                             <span th:text="${tarea.titulo}"></span>
+                            <th:block th:replace="fragments :: githubTarea (tarea=${tarea}, equipo=${equipo})"></th:block>
                             <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                             <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
                             <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>

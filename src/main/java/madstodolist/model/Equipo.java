@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -24,6 +25,13 @@ public class Equipo  implements Serializable {
     @Column(name = "limite_en_progreso")
     private Integer limiteEnProgreso;
 
+    // Repositorio de GitHub con el que se sincronizan las tareas («dueño/nombre»; null: sin
+    // conectar) y cuándo se trajeron por última vez sus cambios. Cada repositorio, en un solo equipo.
+    @Column(name = "github_repo", length = 140, unique = true)
+    private String githubRepo;
+    @Column(name = "github_sincronizado_en")
+    private LocalDateTime githubSincronizadoEn;
+
     // Declaramos el tipo de recuperación como LAZY.
     // No haría falta porque es el tipo por defecto en una
     // relación a muchos.
@@ -39,6 +47,15 @@ public class Equipo  implements Serializable {
     Set<Usuario> usuarios = new HashSet<>();
 
     public Equipo() { }
+
+    public String getGithubRepo() { return githubRepo; }
+
+    public void setGithubRepo(String githubRepo) { this.githubRepo = githubRepo; }
+
+    public LocalDateTime getGithubSincronizadoEn() { return githubSincronizadoEn; }
+
+    public void setGithubSincronizadoEn(LocalDateTime githubSincronizadoEn) { this.githubSincronizadoEn = githubSincronizadoEn; }
+
 
     public Equipo(String nombre) {
         this.nombre = nombre;

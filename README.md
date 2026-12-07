@@ -29,6 +29,7 @@ Versión actual: **1.4.0-SNAPSHOT**
 - Tablero del equipo (como GitHub Projects): la pestaña *Tablero* (`/equipos/{id}/tablero`) es un kanban con una columna por estado (*Por hacer*, *En progreso* y *Hecha*; *Descartada* solo con la casilla *Mostrar descartadas*). Cada tarjeta muestra el título (que lleva a editar la tarea), la estrella si está destacada, la prioridad, las fechas, el hito, las categorías y las iniciales de todos sus responsables. Arrastrar una tarjeta a otra columna cambia su estado, igual que el menú *Mover a…* de la tarjeta (para el teclado y el móvil). Las tarjetas tienen un orden, el mismo en el tablero, el reparto y el detalle del equipo (salvo con *Más recientes*): una tarjeta se suelta en el sitio que marca una línea, de su columna o de otra, y el menú tiene *Subir* y *Bajar*; las tareas nuevas van al final. Después de cada cambio sale un aviso con *Deshacer*, que la vuelve a poner en su estado y en su sitio. Se puede filtrar por responsable, categoría, hito y destacadas, y los filtros se conservan al mover. Lo pueden usar todos los miembros. El líder puede poner al editar el equipo un límite de tareas en progreso (como el de una columna del tablero de GitHub): la columna *En progreso* muestra entonces «3 / 2» (todas las del equipo y el límite) y se marca si lo supera, y al pasar una tarea a *En progreso*, desde el tablero o desde el detalle del equipo, sale el aviso «El equipo ya tiene 3 tareas en progreso (límite 2)». No impide nada.
 - Cronograma del equipo (como la vista *Roadmap* de GitHub Projects): la pestaña *Cronograma* (`/equipos/{id}/cronograma`) muestra ocho semanas, un día por columna, con una barra por tarea desde su fecha de inicio hasta la de fin (con una sola fecha, ese día) y las iniciales de sus responsables. Una línea roja marca hoy y una discontinua la fecha límite de cada hito. Las tareas no hechas cuyo fin ya pasó salen en rojo, las hechas en gris, y las que no tienen fechas en una lista aparte, *Sin fechas*. Por defecto empieza el lunes de hace dos semanas; *‹ Anterior* y *Siguiente ›* se mueven cuatro semanas, y *Hoy* vuelve. Se puede agrupar por responsable (una tarea compartida sale con cada uno) o por hito, y tiene los mismos filtros que el tablero. Es solo para ver: las fechas se cambian en el formulario de la tarea.
 - Vincular GitHub para sincronizar: con la sincronización configurada (`APP_CLAVE_CIFRADO` y el login con GitHub), la página *Cuenta* tiene *Vincular GitHub*. Pide a GitHub, aparte del login, permiso para escribir en los repositorios públicos y en los tableros (`public_repo` y `project`), para que lo que cada uno cambie en un equipo conectado salga en GitHub a su nombre. Solo se acepta la cuenta de GitHub del usuario; si aún no tenía, se le une esa. El token se guarda cifrado con AES-GCM y se renueva solo cuando caduca; *Desvincular GitHub* lo borra.
+- Equipos conectados a GitHub: cualquier miembro con su GitHub vinculado puede conectar el equipo, desde su pestaña *GitHub*, a un repositorio público en el que tenga permiso de escritura (cada repositorio, en un solo equipo). Sus tareas se sincronizan con las issues en los dos sentidos; ver [Equipos conectados a GitHub](#equipos-conectados-a-github).
 - Hitos del equipo (como los *milestones* de GitHub): la pestaña *Hitos* (`/equipos/{id}/hitos`) lista los hitos del equipo, primero los abiertos y por fecha límite, cada uno con una barra de progreso («3 de 8 hechas»; las descartadas no cuentan), su fecha límite y, si está abierto con la fecha pasada y tareas sin hacer, la marca *Con retraso*. Cualquier miembro puede crear un hito (nombre, fecha límite y descripción en Markdown, opcionales), editarlo, cerrarlo o reabrirlo y borrarlo; al borrarlo sus tareas no se borran, se quedan sin hito. Cada tarea de equipo puede estar en un hito como máximo, que se elige en un desplegable de sus formularios (solo los abiertos, más el suyo si ya está cerrado). El detalle del equipo y el reparto muestran el hito de cada tarea con una banderita y tienen un desplegable *Todos los hitos* que filtra por él y se combina con los demás filtros; el nombre de cada hito en su pestaña lleva al detalle filtrado por él.
 - Categorías de las tareas: cada usuario crea sus propias categorías en *Mis categorías* (`/usuarios/{id}/categorias`), y cada equipo las suyas en `/equipos/{id}/categorias`, que puede gestionar cualquier miembro. Cada categoría tiene un color, que se elige al crearla en un desplegable que se abre hacia abajo con las muestras de una paleta predefinida, una debajo de otra (por defecto, gris); el botón del desplegable muestra el color elegido. Al crear o editar una tarea se le pueden asignar varias categorías de su propietario, con una casilla por categoría (como las labels de una issue de GitHub). El listado de tareas tiene una columna *Categoría*, que muestra todas sus categorías con su color, y un desplegable (*Todas las categorías* o una de ellas) que filtra en cuanto se elige y muestra el color de la categoría elegida; el desplegable encuentra una tarea por cualquiera de sus categorías. El detalle del equipo y el reparto muestran las categorías de cada tarea, y el detalle tiene el mismo desplegable. Al borrar una categoría sus tareas no se borran: solo se quedan sin ella.
 - Tareas destacadas: junto al título de cada tarea hay una estrella, como en Gmail, que al pulsarla marca la tarea como destacada (estrella amarilla y rellena) o le quita la marca. Está en el listado de tareas personales y en el detalle del equipo, tanto en las tareas de cada miembro como en las sin asignar. En las tareas de equipo la estrella es de la tarea, así que todos los miembros la ven igual. Los dos listados tienen un chip *Solo destacadas*, que se combina con el desplegable de categoría, y al pulsar una estrella se vuelve al listado con los mismos filtros.
@@ -386,7 +387,7 @@ Sin `.env.local`, la app arranca exactamente igual que antes y sin botones. Tamb
 
 ### Base de datos
 
-Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, el cambio de `tareas.comentario` a `tareas.descripcion` y las columnas de autoría (`creada_por_id`, `github_autor`, `creada_en` y `actualizada_en`) la tabla `tarea_categoria` (varias categorías por tarea, que sustituye a la columna `tareas.categoria_id`) la tabla `tarea_responsable` (varios responsables por tarea de equipo; `tareas.usuario_id` queda solo para las tareas personales) y los hitos (tabla `hitos` y columna `tareas.hito_id`) el orden del tablero (`tareas.posicion`) el límite de tareas en progreso (`equipos.limite_en_progreso`) y el token de GitHub de cada usuario (`usuarios.github_token`, `github_refresh_token`, `github_token_caduca` y `github_refresh_caduca`), son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
+Las columnas `usuarios.github_login`, `tareas.prioridad`, `tareas.fecha_inicio` y `tareas.fecha_fin`, el cambio de `tareas.comentario` a `tareas.descripcion` y las columnas de autoría (`creada_por_id`, `github_autor`, `creada_en` y `actualizada_en`) la tabla `tarea_categoria` (varias categorías por tarea, que sustituye a la columna `tareas.categoria_id`) la tabla `tarea_responsable` (varios responsables por tarea de equipo; `tareas.usuario_id` queda solo para las tareas personales) y los hitos (tabla `hitos` y columna `tareas.hito_id`) el orden del tablero (`tareas.posicion`) el límite de tareas en progreso (`equipos.limite_en_progreso`) el token de GitHub de cada usuario (`usuarios.github_token`, `github_refresh_token`, `github_token_caduca` y `github_refresh_caduca`) y la sincronización de equipos con GitHub (`equipos.github_repo` y `github_sincronizado_en`; `tareas.github_issue`, `github_actualizada_en`, `github_huella`, `github_pendiente` y `github_pendiente_usuario_id`), son los últimos cambios de `sql/schema-1.3.0-1.4.0.sql`. Una base de datos cargada **antes** de añadirlos no las tiene, y con `ddl-auto=validate` (perfil `postgres-prod`) la app no arranca: «Schema-validation: missing column [github_login] in table [usuarios]» o «missing column [prioridad] in table [tareas]» (o `fecha_inicio` o `descripcion`). Para añadir las que falten sin borrar datos (cada `echo` solo si falta esa columna):
 
 ```bash
 # Contenedores locales (o recargarlos con ./arrancar.sh prod --reset --datos)
@@ -443,6 +444,19 @@ echo "ALTER TABLE public.usuarios ADD COLUMN github_token text;
 ALTER TABLE public.usuarios ADD COLUMN github_refresh_token text;
 ALTER TABLE public.usuarios ADD COLUMN github_token_caduca timestamp without time zone;
 ALTER TABLE public.usuarios ADD COLUMN github_refresh_caduca timestamp without time zone;" \
+  | docker exec -i postgres-prod psql -U mads mads -1
+# Equipos conectados a GitHub y tareas sincronizadas con issues
+echo "ALTER TABLE public.equipos ADD COLUMN github_repo character varying(140);
+ALTER TABLE public.equipos ADD CONSTRAINT equipos_github_repo_unico UNIQUE (github_repo);
+ALTER TABLE public.equipos ADD COLUMN github_sincronizado_en timestamp without time zone;
+ALTER TABLE public.tareas ADD COLUMN github_issue integer;
+ALTER TABLE public.tareas ADD COLUMN github_actualizada_en timestamp without time zone;
+ALTER TABLE public.tareas ADD COLUMN github_huella character varying(64);
+ALTER TABLE public.tareas ADD COLUMN github_pendiente boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tareas ADD COLUMN github_pendiente_usuario_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT tareas_github_pendiente_usuario_fk
+    FOREIGN KEY (github_pendiente_usuario_id) REFERENCES public.usuarios(id);
+ALTER TABLE public.tareas ADD CONSTRAINT tareas_equipo_issue_unica UNIQUE (equipo_id, github_issue);" \
   | docker exec -i postgres-prod psql -U mads mads -1
 ```
 
@@ -552,6 +566,36 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 - `TareaData` lleva `@DateTimeFormat(iso = ISO.DATE)` en las dos fechas para recibir el valor de los `<input type="date">` (un campo vacío llega como `null`).
 - Los campos de los formularios son el fragmento `camposFechas` y la forma de mostrarlas en los listados, el fragmento `fechasTarea`, los dos en `fragments.html`.
 
+### Equipos conectados a GitHub
+
+Opcional, y solo con `APP_CLAVE_CIFRADO` y el login con GitHub configurados: sin ellos no aparece nada y los equipos funcionan igual que siempre.
+
+1. Cada miembro vincula su GitHub en *Cuenta → Vincular GitHub*.
+2. Alguien conecta el equipo en su pestaña *GitHub*: elige uno de sus repositorios públicos en los que puede escribir, o escribe `dueño/nombre`. Se importan las issues abiertas y las cerradas en los últimos 30 días (sin las pull requests). Las tareas que el equipo ya tenía se quedan solo en la app, con un botón *Subir a GitHub* en la ficha del equipo.
+3. Desde entonces:
+   - Cada cambio en una tarea sincronizada, y cada tarea nueva, se envía a GitHub con el token de quien lo hace: en GitHub sale a su nombre. Un miembro sin GitHub vinculado ve las tareas, pero no puede cambiar las sincronizadas ni crear tareas.
+   - Los cambios hechos en GitHub llegan al abrir cualquier página del equipo (si hace más de un minuto de la última vez), cada 5 minutos y con *Sincronizar ahora*.
+   - Si una tarea ha cambiado en los dos sitios, gana el cambio más reciente.
+   - Si GitHub no responde, el cambio queda pendiente y se reintenta en la siguiente sincronización, con el token de quien lo hizo.
+   - Borrar una tarea cierra su issue como *not planned*; *Deshacer* la reabre. Una issue cerrada como *not planned* en GitHub no borra la tarea: pasa a *Descartada*.
+4. *Desconectar* (con confirmación) borra del equipo las tareas que están en GitHub; en GitHub no se toca nada.
+
+| Tarea | Issue |
+|---|---|
+| Título y descripción | `title` y `body` (Markdown) |
+| Por hacer / En progreso | abierta / abierta con la label `en progreso` |
+| Hecha / Descartada | cerrada como *completed* / como *not planned* |
+| Responsables | *assignees*, por el usuario de GitHub de cada miembro. Los *assignees* que no son del equipo se conservan en GitHub; un responsable sin GitHub vinculado se queda solo en la app, con un aviso |
+| Categorías | labels con el mismo nombre (las labels nuevas crean una categoría del equipo) |
+| Destacada / prioridad | labels `destacada` y `prioridad: alta`, `media` o `baja` |
+| Creada por / creada en | autor y fecha de la issue (al importarla) |
+
+Por dentro (paquete `madstodolist.github`):
+- `GitHubApi` (`GitHubApiRest`): las llamadas a la API REST de GitHub, con el cliente HTTP del login (`restTemplateOAuth`, con tiempos límite).
+- `SincronizacionGitHub`: conectar, desconectar, enviar cambios, traer cambios (también `@Scheduled`, cada `app.github.sincronizar-cada`, por defecto `PT5M`) y subir tareas. Cada equipo se sincroniza de uno en uno (un candado por equipo). Cada tarea guarda el número de su issue, el `updated_at` de la issue la última vez que se vio, una huella (SHA-256) de sus campos tal como están en GitHub (si ya no coincide, tiene cambios sin enviar) y si tiene un envío pendiente.
+- `SincronizacionGitHubInterceptor`: lo engancha a las rutas `/equipos/{id}/…` sin tocar los controladores: antes de un cambio comprueba que el usuario puede hacerlo; después envía a GitHub lo que ha cambiado y deja los avisos en `avisoGitHub`.
+- `GitHubEquipoController`: la pestaña *GitHub* (`githubEquipo.html` y `desconectarGitHub.html`).
+
 ### Reparto de tareas del equipo
 
 `GET /equipos/{id}/reparto` (solo miembros: 401 si no lo es, 404 si el equipo no existe) monta las columnas del tablero con `ColumnaReparto`. `POST /equipos/{id}/tareas/{idTarea}/responsable` cambia el responsable de la columna `desde` por `usuarioId` con `TareaService.cambiaResponsable` (vacíos: *Sin asignar*) y vuelve al reparto con los mismos filtros. `.../responsables/anadir` y `.../responsables/quitar` añaden o quitan uno (`usuarioId`). Las tres dejan en el flash el mensaje, la tarea y sus responsables de antes (`deshacerResponsableIds`), que el botón *Deshacer* envía a `POST .../responsables` (`usuarioIds`) para ponerlos tal cual. El arrastre lo hace `static/js/reparto.js`, que envía un formulario normal; sin JavaScript sigue funcionando el menú *Mover a…*, que es un formulario por tarjeta.
@@ -611,6 +655,11 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 | `GET /equipos/{id}/cronograma` | Pestaña *Cronograma* del equipo: ocho semanas desde el lunes de `desde` (por defecto, de hace dos semanas), con `agrupar=responsable` o `agrupar=hito` y los mismos filtros que el tablero (solo miembros) |
 | `GET /cuenta/github/vincular` | Vincular GitHub para sincronizar: lleva a GitHub, que vuelve por `/login/github/callback` (404 sin `APP_CLAVE_CIFRADO`) |
 | `POST /cuenta/github/desvincular` | Borrar el token de GitHub del usuario logeado |
+| `GET /equipos/{id}/github` | Pestaña GitHub del equipo: conectar o, si ya lo está, su repositorio (solo miembros; 404 sin `APP_CLAVE_CIFRADO`) |
+| `POST /equipos/{id}/github/conectar` | Conectar el equipo a un repositorio (`repo`) e importar sus issues |
+| `POST /equipos/{id}/github/sincronizar` | Sincronizar ahora |
+| `GET/POST /equipos/{id}/github/desconectar` | Confirmar y desconectar (borra las tareas sincronizadas) |
+| `POST /equipos/{id}/github/subir/{idTarea}` | Crear la issue de una tarea que solo estaba en la app |
 | `GET /equipos/{id}/hitos` | Pestaña *Hitos* del equipo, con el progreso de cada uno (solo miembros) |
 | `POST /equipos/{id}/hitos/nuevo` | Crear un hito (`nombre`, y opcionales `fechaLimite` y `descripcion`) (solo miembros) |
 | `GET/POST /equipos/{id}/hitos/{idHito}/editar` | Editar un hito (solo miembros; 404 si el hito no es de ese equipo) |

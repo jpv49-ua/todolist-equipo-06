@@ -1,0 +1,175 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.controller.exception.EquipoNotFoundException;
+import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
+import madstodolist.dto.EquipoData;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.github.SincronizacionGitHub;
+import madstodolist.github.SincronizacionGitHubException;
+import madstodolist.github.TokensGitHub;
+import madstodolist.service.EquipoService;
+import madstodolist.service.EquipoServiceException;
+import madstodolist.service.TareaService;
+import madstodolist.service.UsuarioService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+
+// Pestaña GitHub del equipo: conectar el equipo a un repositorio, sincronizar ahora, desconectar
+// y subir a GitHub las tareas que solo están en la app. Cualquier miembro puede hacerlo (para
+// conectar, además, con su GitHub vinculado y permiso de escritura en el repositorio).
+// Sin la sincronización configurada (APP_CLAVE_CIFRADO), estas rutas dan 404.
+@Controller
+public class GitHubEquipoController {
+
+    @Autowired
+    ManagerUserSession managerUserSession;
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    @Autowired
+    EquipoService equipoService;
+
+    @Autowired
+    TareaService tareaService;
+
+    @Autowired
+    TokensGitHub tokensGitHub;
+
+    @Autowired
+    SincronizacionGitHub sincronizacion;
+
+    private UsuarioData comprobarMiembro(Long idEquipo, Model model) {
+        if (!sincronizacion.estaActivo()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La sincronización con GitHub no está configurada");
+        }
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        UsuarioData usuario = idUsuario == null ? null : usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        EquipoData equipo;
+        try {
+            equipo = equipoService.recuperarEquipo(idEquipo);
+        } catch (EquipoServiceException e) {
+            throw new EquipoNotFoundException();
+        }
+        if (equipo == null) {
+            throw new EquipoNotFoundException();
+        }
+        if (!equipoService.esMiembroDeEquipo(idEquipo, usuario.getId())) {
+            throw new UsuarioNoMiembroEquipoException();
+        }
+        if (model != null) {
+            model.addAttribute("usuario", usuario);
+            model.addAttribute("logeado", true);
+            model.addAttribute("equipo", equipo);
+        }
+        return usuario;
+    }
+
+    private static String volver(Long idEquipo) {
+        return "redirect:/equipos/" + idEquipo + "/github";
+    }
+
+    @GetMapping("/equipos/{id}/github")
+    public String github(@PathVariable("id") Long idEquipo, Model model) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, model);
+        EquipoData equipo = (EquipoData) model.getAttribute("equipo");
+        boolean vinculado = tokensGitHub.estaVinculado(usuario.getId());
+        model.addAttribute("vinculado", vinculado);
+        if (equipo.getGithubRepo() == null) {
+            if (vinculado) {
+                try {
+                    model.addAttribute("repos", sincronizacion.reposDelUsuario(usuario.getId()));
+                } catch (SincronizacionGitHubException e) {
+                    model.addAttribute("errorRepos", e.getMessage());
+                }
+            }
+        } else {
+            model.addAttribute("numSincronizadas", sincronizacion.tareasSincronizadas(idEquipo));
+        }
+        return "githubEquipo";
+    }
+
+    @PostMapping("/equipos/{id}/github/conectar")
+    public String conectar(@PathVariable("id") Long idEquipo, @RequestParam String repo, RedirectAttributes flash) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
+        try {
+            sincronizacion.conecta(idEquipo, repo, usuario.getId());
+            EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
+            flash.addFlashAttribute("mensaje", "Equipo conectado a " + equipo.getGithubRepo() + ": "
+                    + sincronizacion.tareasSincronizadas(idEquipo) + " tareas importadas de sus issues");
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return volver(idEquipo);
+    }
+
+    @PostMapping("/equipos/{id}/github/sincronizar")
+    public String sincronizar(@PathVariable("id") Long idEquipo, RedirectAttributes flash) {
+        comprobarMiembro(idEquipo, null);
+        try {
+            List<String> avisos = sincronizacion.sincronizaEquipo(idEquipo);
+            flash.addFlashAttribute("mensaje", "Sincronizado con GitHub");
+            if (!avisos.isEmpty()) {
+                flash.addFlashAttribute("avisoGitHub", String.join(". ", avisos));
+            }
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return volver(idEquipo);
+    }
+
+    // Confirmación: cuántas tareas se borrarán
+    @GetMapping("/equipos/{id}/github/desconectar")
+    public String confirmarDesconectar(@PathVariable("id") Long idEquipo, Model model) {
+        comprobarMiembro(idEquipo, model);
+        if (((EquipoData) model.getAttribute("equipo")).getGithubRepo() == null) {
+            return volver(idEquipo);
+        }
+        model.addAttribute("numSincronizadas", sincronizacion.tareasSincronizadas(idEquipo));
+        return "desconectarGitHub";
+    }
+
+    @PostMapping("/equipos/{id}/github/desconectar")
+    public String desconectar(@PathVariable("id") Long idEquipo, RedirectAttributes flash) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
+        try {
+            sincronizacion.desconecta(idEquipo, usuario.getId());
+            flash.addFlashAttribute("mensaje", "Equipo desconectado de GitHub");
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return volver(idEquipo);
+    }
+
+    // «Subir a GitHub» una tarea del equipo que solo está en la app
+    @PostMapping("/equipos/{id}/github/subir/{idTarea}")
+    public String subir(@PathVariable("id") Long idEquipo, @PathVariable("idTarea") Long idTarea,
+                        RedirectAttributes flash) {
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
+            throw new TareaNotFoundException();
+        }
+        try {
+            int numero = sincronizacion.subeTarea(idTarea, usuario.getId());
+            flash.addFlashAttribute("mensaje", "Tarea «" + tarea.getTitulo() + "» subida a GitHub como #" + numero);
+        } catch (SincronizacionGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+}

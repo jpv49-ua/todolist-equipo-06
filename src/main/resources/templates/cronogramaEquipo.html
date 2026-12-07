@@ -19,6 +19,7 @@
     </div>
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='cronograma')"></nav>
+    <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
 
     <!-- Filtros (los mismos que el tablero) y cómo se agrupan las tareas -->
     <form class="chips" method="get" aria-label="Filtrar el cronograma" th:action="@{/equipos/{id}/cronograma(id=${equipo.id})}">
