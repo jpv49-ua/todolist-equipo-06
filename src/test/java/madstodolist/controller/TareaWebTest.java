@@ -5,6 +5,7 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -1019,6 +1020,240 @@ public class TareaWebTest {
         this.mockMvc.perform(get("/tareas/" + tareaId))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("01/12/2026 → 15/12/2026")));
+    }
+
+    //
+    // Tareas recurrentes
+    //
+
+    @Test
+    public void getNuevaTareaMuestraElDesplegableDeRecurrencia() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el formulario de nueva tarea tiene un desplegable de recurrencia que por defecto no se repite
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("<label for=\"recurrencia\">Se repite:</label>");
+        assertThat(html).containsPattern("<select[^>]*name=\"recurrencia\"");
+        assertThat(html).containsPattern("<option value=\"\"[^>]*>No se repite</option>");
+        assertThat(html).containsPattern("<option value=\"DIARIA\"[^>]*>Diaria</option>");
+        assertThat(html).containsPattern("<option value=\"SEMANAL\"[^>]*>Semanal</option>");
+        assertThat(html).containsPattern("<option value=\"MENSUAL\"[^>]*>Mensual</option>");
+        assertThat(html).doesNotContainPattern("<option[^>]*selected=\"selected\"[^>]*>(Diaria|Semanal|Mensual)</option>");
+    }
+
+    @Test
+    public void nuevaTareaRecurrenteConFechaLaGuarda() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se crea una tarea semanal con fecha de fin
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("fechaFin", "2026-12-15")
+                        .param("recurrencia", "SEMANAL"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN la tarea queda guardada como semanal
+        TareaData nueva = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Sacar la basura"))
+                .findFirst().orElseThrow();
+        assertThat(nueva.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(nueva.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+    }
+
+    @Test
+    public void nuevaTareaRecurrenteSinFechasNoSeCreaYMuestraElError() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se intenta crear una tarea diaria sin fechas
+        // THEN se vuelve al formulario con el error, el título escrito y la recurrencia elegida
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("recurrencia", "DIARIA"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Una tarea recurrente necesita una fecha de inicio o de fin"),
+                        containsString("value=\"Sacar la basura\""),
+                        matchesPattern("(?s).*<option value=\"DIARIA\" selected=\"selected\">Diaria</option>.*"))));
+
+        // y la tarea no se ha creado
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo).doesNotContain("Sacar la basura");
+    }
+
+    @Test
+    public void getEditarTareaMuestraLaRecurrenciaActual() throws Exception {
+        // GIVEN una tarea mensual
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.MENSUAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // WHEN, THEN el formulario de edición tiene seleccionada la recurrencia mensual
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString("<option value=\"MENSUAL\" selected=\"selected\">Mensual</option>")));
+    }
+
+    @Test
+    public void editarTareaCambiaYQuitaLaRecurrencia() throws Exception {
+        // GIVEN una tarea con fecha de inicio
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se edita para que se repita cada día
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("fechaInicio", "2026-12-01")
+                        .param("recurrencia", "DIARIA"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"));
+
+        // THEN la tarea pasa a ser diaria
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.DIARIA);
+
+        // WHEN se edita eligiendo «No se repite» (valor vacío)
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("fechaInicio", "2026-12-01")
+                        .param("recurrencia", ""))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN deja de repetirse
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isNull();
+    }
+
+    @Test
+    public void editarTareaRecurrenteQuitandoLasFechasNoCambiaNadaYMuestraElError() throws Exception {
+        // GIVEN una tarea semanal con fecha de inicio
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // WHEN se edita con otro título, sin fechas y manteniendo la recurrencia
+        // THEN se vuelve al formulario con el error y lo que se había escrito
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar la moto")
+                        .param("fechaInicio", "")
+                        .param("recurrencia", "SEMANAL"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Una tarea recurrente necesita una fecha de inicio o de fin"),
+                        containsString("value=\"Lavar la moto\""))));
+
+        // y la tarea no ha cambiado: ni el título, ni la fecha, ni la recurrencia
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getTitulo()).isEqualTo("Lavar coche");
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(tarea.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+    }
+
+    @Test
+    public void listadoYDetalleMuestranElIndicadorDeRecurrencia() throws Exception {
+        // GIVEN una tarea semanal y otra que no se repite
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el listado muestra «↻ Semanal» con su explicación, una sola vez (la otra tarea no se repite)
+        String listado = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(listado).containsPattern("<span[^>]*title=\"Se repite cada semana\"[^>]*aria-label=\"Se repite cada semana\"[^>]*>↻ Semanal</span>");
+        assertThat(listado.split("↻ ", -1)).hasSize(2);
+
+        // y el detalle de la tarea también
+        this.mockMvc.perform(get("/tareas/" + tareaId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("↻ Semanal")));
+    }
+
+    @Test
+    public void indicadorDeRecurrenciaDiariaYMensual() throws Exception {
+        // GIVEN una tarea diaria y otra mensual
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long diariaId = ids.get("tareaId");
+        tareaService.asignaFechas(diariaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(diariaId, RecurrenciaTareaEnum.DIARIA);
+        Long mensualId = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el alquiler").getId();
+        tareaService.asignaFechas(mensualId, null, LocalDate.of(2026, 12, 5));
+        tareaService.asignaRecurrencia(mensualId, RecurrenciaTareaEnum.MENSUAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN cada indicador explica cada cuánto se repite
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("title=\"Se repite cada día\""),
+                        containsString("↻ Diaria"),
+                        containsString("title=\"Se repite cada mes\""),
+                        containsString("↻ Mensual"))));
+    }
+
+    @Test
+    public void completarDesdeElListadoUnaTareaRecurrenteCreaLaSiguienteYLoAvisa() throws Exception {
+        // GIVEN una tarea semanal con fecha de fin
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 12, 15));
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se marca como hecha desde el desplegable de estado
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(flash().attribute("mensaje", "Se ha creado la siguiente repetición de «Lavar coche»"));
+
+        // THEN la original queda hecha y sin recurrencia, y hay una nueva por hacer una semana después
+        TareaData original = tareaService.findById(tareaId);
+        assertThat(original.getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+        assertThat(original.getRecurrencia()).isNull();
+        TareaData siguiente = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Lavar coche") && !t.getId().equals(tareaId))
+                .findFirst().orElseThrow();
+        assertThat(siguiente.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(siguiente.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 22));
+        assertThat(siguiente.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+    }
+
+    @Test
+    public void completarDesdeElListadoUnaTareaNoRecurrenteMantieneElMensajeDeSiempre() throws Exception {
+        // GIVEN una tarea que no se repite
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN se marca como hecha
+        // THEN sale el mensaje de siempre y no se crea ninguna otra tarea
+        int antes = tareaService.allTareasUsuario(usuarioId).size();
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("mensaje", "Estado de la tarea modificado correctamente"));
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(antes);
     }
 
     //

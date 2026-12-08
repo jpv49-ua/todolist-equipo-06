@@ -478,8 +478,10 @@ public class EquipoController {
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
         try {
-            // Las fechas se comprueban antes de crear la tarea, para no crearla a medias
+            // Las fechas y la recurrencia se comprueban antes de crear la tarea, para no crearla a medias
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
+                    tareaData.getFechaInicio(), tareaData.getFechaFin());
             TareaData nueva = tareaService.nuevaTareaEquipo(idEquipo, tareaData.getResponsableIds(), tareaData.getTitulo(),
                     usuario.getId());
             tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
@@ -488,6 +490,7 @@ public class EquipoController {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
             tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.asignaRecurrencia(nueva.getId(), tareaData.getRecurrencia());
             tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -527,8 +530,10 @@ public class EquipoController {
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         try {
-            // Se comprueban las fechas antes de cambiar nada
+            // Se comprueban las fechas y la recurrencia antes de cambiar nada
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
+                    tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getResponsableIds());
             tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
             tareaService.asignaHito(idTarea, tareaData.getHitoId());
@@ -536,6 +541,7 @@ public class EquipoController {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }
             tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.asignaRecurrencia(idTarea, tareaData.getRecurrencia());
             tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -702,7 +708,11 @@ public class EquipoController {
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         TareaData antes = tareaService.findById(idTarea);
-        tareaService.cambiaEstadoTarea(idTarea, estado);
+        TareaData despues = tareaService.cambiaEstadoTarea(idTarea, estado, usuario.getId());
+        String repeticion = TareaController.mensajeSiguienteRepeticion(antes, despues);
+        if (repeticion != null) {
+            redirect.addFlashAttribute("mensaje", repeticion);
+        }
         if (estado == EstadoTareaEnum.IN_PROGRESS && antes.getEstado() != EstadoTareaEnum.IN_PROGRESS) {
             String aviso = equipoService.avisoLimiteEnProgreso(idEquipo);
             if (aviso != null) {

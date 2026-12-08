@@ -156,7 +156,7 @@ public class TableroController {
                              @RequestParam(defaultValue = "false") boolean ordenar,
                              @RequestParam(required = false) Long despuesDe,
                              @ModelAttribute FiltrosTablero filtros, RedirectAttributes redirect) {
-        comprobarMiembro(idEquipo, null);
+        UsuarioData usuario = comprobarMiembro(idEquipo, null);
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
             throw new TareaNotFoundException();
@@ -168,9 +168,9 @@ public class TableroController {
 
         try {
             if (ordenar && cambiaSitio) {
-                tareaService.mueveTarea(idTarea, destino, despuesDe);
+                tareaService.mueveTarea(idTarea, destino, despuesDe, usuario.getId());
             } else if (cambiaEstado) {
-                tareaService.cambiaEstadoTarea(idTarea, destino);
+                tareaService.cambiaEstadoTarea(idTarea, destino, usuario.getId());
             }
             if (cambiaEstado || cambiaSitio) {
                 redirect.addFlashAttribute("mensaje", cambiaEstado

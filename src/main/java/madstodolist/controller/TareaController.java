@@ -72,10 +72,12 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        // Las fechas se comprueban antes de crear la tarea, para no crearla a medias.
+        // Las fechas y la recurrencia se comprueban antes de crear la tarea, para no crearla a medias.
         // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
         try {
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
+                    tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             model.addAttribute("error", e.getMessage());
             return formNuevaTarea(idUsuario, tareaData, model, session);
@@ -87,6 +89,7 @@ public class TareaController {
             tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
         }
         tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
+        tareaService.asignaRecurrencia(nueva.getId(), tareaData.getRecurrencia());
         tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
@@ -151,6 +154,7 @@ public class TareaController {
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setFechaInicio(tarea.getFechaInicio());
         tareaData.setFechaFin(tarea.getFechaFin());
+        tareaData.setRecurrencia(tarea.getRecurrencia());
         tareaData.setDescripcion(tarea.getDescripcion());
         return "formEditarTarea";
     }
@@ -167,10 +171,12 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        // Las fechas se comprueban antes de tocar la tarea, para no dejarla a medias.
+        // Las fechas y la recurrencia se comprueban antes de tocar la tarea, para no dejarla a medias.
         // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
         try {
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
+                    tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             model.addAttribute("error", e.getMessage());
             preparaFormEditarTarea(tarea, model);
@@ -183,6 +189,7 @@ public class TareaController {
             tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
         }
         tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
+        tareaService.asignaRecurrencia(idTarea, tareaData.getRecurrencia());
         tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
@@ -321,10 +328,26 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        tareaService.cambiaEstadoTarea(idTarea, estado);
-        flash.addFlashAttribute("mensaje", "Estado de la tarea modificado correctamente");
+        TareaData despues = tareaService.cambiaEstadoTarea(idTarea, estado, managerUserSession.usuarioLogeado());
+        flash.addFlashAttribute("mensaje", mensajeCambioEstado(tarea, despues));
         añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    // Mensaje tras cambiar el estado: el aviso de la siguiente repetición si se ha creado, o el de siempre
+    private static String mensajeCambioEstado(TareaData antes, TareaData despues) {
+        String repeticion = mensajeSiguienteRepeticion(antes, despues);
+        return repeticion != null ? repeticion : "Estado de la tarea modificado correctamente";
+    }
+
+    // Aviso de que, al cambiar el estado, se ha creado la siguiente repetición de una tarea recurrente
+    // (null si no). La tarea original solo pierde la recurrencia cuando se crea esa repetición.
+    // Lo usan también las tareas de equipo.
+    static String mensajeSiguienteRepeticion(TareaData antes, TareaData despues) {
+        if (antes.getRecurrencia() != null && despues.getRecurrencia() == null) {
+            return "Se ha creado la siguiente repetición de «" + antes.getTitulo() + "»";
+        }
+        return null;
     }
 
     // Marca o desmarca la tarea como destacada (la estrella del listado). Vuelve al

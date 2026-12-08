@@ -4,6 +4,7 @@ import madstodolist.dto.CategoriaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -392,5 +393,156 @@ public class TareaEquipoServiceTest {
                 .extracting(TareaData::getTitulo).containsExactly("Sacar la basura");
         // y un texto vacío no filtra.
         assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, null, " ")).hasSize(3);
+    }
+
+    //
+    // Tareas recurrentes de equipo
+    //
+
+    @Autowired
+    HitoService hitoService;
+
+    // Las tareas del equipo con ese título que no son la indicada (la repetición creada al completarla)
+    private List<TareaData> otrasConTitulo(Long equipoId, String titulo, Long idOriginal) {
+        return tareaService.allTareasEquipo(equipoId).stream()
+                .filter(t -> t.getTitulo().equals(titulo) && !t.getId().equals(idOriginal))
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Test
+    public void completarUnaTareaRecurrenteDeEquipoCopiaResponsablesYCategoriasPeroNoElHito() {
+        // GIVEN
+        // En un equipo con Ana y Luis, "Sacar la basura", semanal desde el 1 de diciembre,
+        // de los dos, con la categoría Casa y en el hito "Diciembre",
+        Long anaId = addUsuarioBD("ana@ua");
+        Long luisId = addUsuarioBD("luis@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long casa = categoriaService.nuevaCategoriaEquipo(equipoId, "Casa").getId();
+        Long hito = hitoService.nuevoHito(equipoId, "Diciembre", null, null).getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, List.of(anaId, luisId), "Sacar la basura", anaId).getId();
+        Long otra = tareaService.nuevaTareaEquipo(equipoId, null, "Otra tarea").getId();
+        tareaService.asignaCategorias(tareaId, Set.of(casa));
+        tareaService.asignaHito(tareaId, hito);
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+
+        // WHEN
+        // Luis la completa,
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DONE, luisId);
+
+        // THEN
+        // el original deja de ser recurrente
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isNull();
+        // y hay una tarea nueva del equipo, por hacer, semanal, una semana después,
+        // de Ana y Luis, con la categoría Casa, sin hito, creada por Luis y al final del tablero.
+        List<TareaData> nuevas = otrasConTitulo(equipoId, "Sacar la basura", tareaId);
+        assertThat(nuevas).hasSize(1);
+        TareaData nueva = nuevas.get(0);
+        assertThat(nueva.getEquipoId()).isEqualTo(equipoId);
+        assertThat(nueva.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(nueva.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(nueva.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 8));
+        assertThat(nueva.getResponsableIds()).containsExactlyInAnyOrder(anaId, luisId);
+        assertThat(nueva.getCategoriaIds()).containsExactly(casa);
+        assertThat(nueva.getHitoId()).isNull();
+        assertThat(nueva.getCreadaPorId()).isEqualTo(luisId);
+        assertThat(nueva.getPosicion()).isGreaterThan(tareaService.findById(otra).getPosicion());
+    }
+
+    @Autowired
+    madstodolist.repository.EquipoRepository equipoRepository;
+
+    @Autowired
+    madstodolist.repository.TareaRepository tareaRepository;
+
+    @Test
+    public void enUnEquipoConectadoAGitHubLaSiguienteRepeticionQuedaPendienteDeCrearSuIssue() {
+        // GIVEN
+        // Un equipo conectado a un repositorio de GitHub (sin llamar a GitHub: solo se guarda el repo)
+        // con "Sacar la basura", diaria, que ya tiene su issue, su tarjeta y un assignee ajeno,
+        Long anaId = addUsuarioBD("ana@ua");
+        Long luisId = addUsuarioBD("luis@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Sacar la basura", anaId).getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.DIARIA);
+        madstodolist.model.Equipo equipo = equipoRepository.findById(equipoId).orElseThrow();
+        equipo.setGithubRepo("dueno/repo");
+        equipoRepository.save(equipo);
+        madstodolist.model.Tarea original = tareaRepository.findById(tareaId).orElseThrow();
+        original.setGithubIssue(7);
+        original.setGithubItemId("PVTI_1");
+        original.setGithubHuella("huella");
+        original.setGithubAjenos(List.of("ajeno"));
+        original.setGithubPendiente(false);
+        tareaRepository.save(original);
+
+        // WHEN
+        // Luis la completa,
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DONE, luisId);
+
+        // THEN
+        // la siguiente repetición no tiene nada de GitHub de la original y queda pendiente
+        // de crear su issue con el token de Luis, como cualquier tarea nueva.
+        Long idNueva = otrasConTitulo(equipoId, "Sacar la basura", tareaId).get(0).getId();
+        madstodolist.model.Tarea nueva = tareaRepository.findById(idNueva).orElseThrow();
+        assertThat(nueva.getGithubIssue()).isNull();
+        assertThat(nueva.getGithubItemId()).isNull();
+        assertThat(nueva.getGithubHuella()).isNull();
+        assertThat(nueva.getGithubAjenos()).isEmpty();
+        assertThat(nueva.isGithubPendiente()).isTrue();
+        assertThat(nueva.getGithubPendienteUsuario().getId()).isEqualTo(luisId);
+    }
+
+    @Test
+    public void moverAHechaEnElTableroUnaTareaRecurrenteCreaLaSiguiente() {
+        // GIVEN
+        // Un equipo con Ana y "Regar las plantas", diaria hasta el 1 de diciembre, en En progreso,
+        Long anaId = addUsuarioBD("ana@ua");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Regar las plantas").getId();
+        tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 12, 1));
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.DIARIA);
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN
+        // Ana la arrastra a la columna Hecha,
+        TareaData movida = tareaService.mueveTarea(tareaId, EstadoTareaEnum.DONE, null, anaId);
+
+        // THEN
+        // queda hecha y sin recurrencia, y hay una nueva por hacer, diaria y un día después,
+        // creada por Ana.
+        assertThat(movida.getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+        assertThat(movida.getRecurrencia()).isNull();
+        List<TareaData> nuevas = otrasConTitulo(equipoId, "Regar las plantas", tareaId);
+        assertThat(nuevas).hasSize(1);
+        assertThat(nuevas.get(0).getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(nuevas.get(0).getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.DIARIA);
+        assertThat(nuevas.get(0).getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 2));
+        assertThat(nuevas.get(0).getCreadaPorId()).isEqualTo(anaId);
+    }
+
+    @Test
+    public void moverDentroDeHechaUnaTareaRecurrenteYaHechaNoCreaOtra() {
+        // GIVEN
+        // Un equipo con "Regar las plantas", diaria, ya hecha (sin recurrencia aún al completarla),
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Regar las plantas").getId();
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DONE);
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.DIARIA);
+
+        // WHEN
+        // se mueve dentro de la columna Hecha,
+        tareaService.mueveTarea(tareaId, EstadoTareaEnum.DONE, null);
+
+        // THEN
+        // no se crea ninguna repetición.
+        assertThat(tareaService.allTareasEquipo(equipoId)).hasSize(1);
     }
 }

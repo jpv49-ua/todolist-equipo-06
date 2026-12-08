@@ -85,6 +85,11 @@ public class Tarea implements Serializable {
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
 
+    // Cada cuánto se repite la tarea, guardado como texto (null: no se repite). Al completarla,
+    // la recurrencia pasa a la siguiente repetición y esta deja de ser recurrente.
+    @Enumerated(EnumType.STRING)
+    private RecurrenciaTareaEnum recurrencia;
+
     // Quién creó la tarea (opcional: las tareas anteriores a la 1.4.0 no lo saben, y las que
     // vienen de una issue de GitHub cuyo autor no tiene cuenta en la app solo guardan su
     // usuario de GitHub en githubAutor)
@@ -236,6 +241,10 @@ public class Tarea implements Serializable {
     public PrioridadTareaEnum getPrioridad() { return prioridad; }
 
     public void setPrioridad(PrioridadTareaEnum prioridad) { this.prioridad = prioridad; }
+
+    public RecurrenciaTareaEnum getRecurrencia() { return recurrencia; }
+
+    public void setRecurrencia(RecurrenciaTareaEnum recurrencia) { this.recurrencia = recurrencia; }
 
     public LocalDate getFechaInicio() { return fechaInicio; }
 

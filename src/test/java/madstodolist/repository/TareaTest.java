@@ -3,6 +3,7 @@ package madstodolist.repository;
 
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Assertions;
@@ -413,5 +414,72 @@ public class TareaTest {
         Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
         assertThat(tareaBD.getFechaInicio()).isNull();
         assertThat(tareaBD.getFechaFin()).isNull();
+    }
+
+    //
+    // Tareas recurrentes
+    //
+
+    @Test
+    public void cadaRecurrenciaTieneSuDescripcion() {
+        assertThat(RecurrenciaTareaEnum.DIARIA.getDescripcion()).isEqualTo("Diaria");
+        assertThat(RecurrenciaTareaEnum.SEMANAL.getDescripcion()).isEqualTo("Semanal");
+        assertThat(RecurrenciaTareaEnum.MENSUAL.getDescripcion()).isEqualTo("Mensual");
+    }
+
+    @Test
+    public void siguienteAvanzaUnDiaUnaSemanaOUnMes() {
+        // GIVEN
+        // El 10 de marzo de 2026,
+        LocalDate fecha = LocalDate.of(2026, 3, 10);
+
+        // WHEN, THEN
+        // la siguiente fecha es la del día, la semana o el mes siguiente.
+        assertThat(RecurrenciaTareaEnum.DIARIA.siguiente(fecha)).isEqualTo(LocalDate.of(2026, 3, 11));
+        assertThat(RecurrenciaTareaEnum.SEMANAL.siguiente(fecha)).isEqualTo(LocalDate.of(2026, 3, 17));
+        assertThat(RecurrenciaTareaEnum.MENSUAL.siguiente(fecha)).isEqualTo(LocalDate.of(2026, 4, 10));
+    }
+
+    @Test
+    public void siguienteCambiaDeMesYDeAnyoYAjustaElFinDeMes() {
+        // GIVEN, WHEN, THEN
+        // el día y la semana siguientes pueden caer en otro mes o en otro año,
+        assertThat(RecurrenciaTareaEnum.DIARIA.siguiente(LocalDate.of(2026, 12, 31))).isEqualTo(LocalDate.of(2027, 1, 1));
+        assertThat(RecurrenciaTareaEnum.SEMANAL.siguiente(LocalDate.of(2026, 1, 28))).isEqualTo(LocalDate.of(2026, 2, 4));
+        // y el mes siguiente del 31 de enero es el último día de febrero (28, o 29 en un año bisiesto).
+        assertThat(RecurrenciaTareaEnum.MENSUAL.siguiente(LocalDate.of(2026, 1, 31))).isEqualTo(LocalDate.of(2026, 2, 28));
+        assertThat(RecurrenciaTareaEnum.MENSUAL.siguiente(LocalDate.of(2028, 1, 31))).isEqualTo(LocalDate.of(2028, 2, 29));
+    }
+
+    @Test
+    public void unaTareaNuevaNoEsRecurrente() {
+        // GIVEN, WHEN
+        // una tarea nueva creada en memoria,
+        Tarea tarea = new Tarea(new Usuario("user@ua"), "Regar las plantas");
+
+        // THEN
+        // no se repite.
+        assertThat(tarea.getRecurrencia()).isNull();
+    }
+
+    @Test
+    @Transactional
+    public void guardarRecurrenciaDeTareaEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la base de datos y una tarea semanal.
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Regar las plantas");
+        tarea.setRecurrencia(RecurrenciaTareaEnum.SEMANAL);
+
+        // WHEN
+        // guardamos la tarea en la BD,
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla sigue siendo semanal.
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
     }
 }

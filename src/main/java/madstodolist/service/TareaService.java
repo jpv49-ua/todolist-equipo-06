@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 import madstodolist.model.Tarea;
 import madstodolist.model.Hito;
 import madstodolist.repository.HitoRepository;
@@ -154,6 +155,13 @@ public class TareaService {
     // idAnterior es null. Renumera las posiciones del equipo; solo se guardan las que cambian.
     @Transactional
     public TareaData mueveTarea(Long idTarea, EstadoTareaEnum estado, Long idAnterior) {
+        return mueveTarea(idTarea, estado, idAnterior, null);
+    }
+
+    // Como la anterior, sabiendo quién mueve la tarjeta (idUsuario, opcional). Si así se completa
+    // una tarea recurrente, crea la siguiente repetición (al final del tablero), como cambiaEstadoTarea.
+    @Transactional
+    public TareaData mueveTarea(Long idTarea, EstadoTareaEnum estado, Long idAnterior, Long idUsuario) {
         Tarea tarea = tareaDeEquipo(idTarea);
         Tarea anterior = null;
         if (idAnterior != null) {
@@ -179,12 +187,14 @@ public class TareaService {
             }
         }
         tareas.add(sitio, tarea);
+        EstadoTareaEnum anteriorEstado = tarea.getEstado();
         tarea.setEstado(estado);
         for (int i = 0; i < tareas.size(); i++) {
             if (!Integer.valueOf(i + 1).equals(tareas.get(i).getPosicion())) {
                 tareas.get(i).setPosicion(i + 1);
             }
         }
+        creaSiguienteRepeticion(tarea, anteriorEstado, idUsuario);
         return modelMapper.map(tareaRepository.save(tarea), TareaData.class);
     }
 
@@ -370,7 +380,7 @@ public class TareaService {
     }
 
     // Vuelve a crear una tarea borrada a partir de la copia que devolvió borraTarea.
-    // La tarea recuperada tiene un id nuevo, y conserva título, descripción, estado, destacada, prioridad, fechas, creador y fecha de creación.
+    // La tarea recuperada tiene un id nuevo, y conserva título, descripción, estado, destacada, prioridad, fechas, recurrencia, creador y fecha de creación.
     // Si alguna de sus categorías ya no existe, vuelve sin ella; si era de un equipo, vuelve con los responsables
     // que siguen siendo miembros. Si su usuario o su equipo ya no existen, no se puede recuperar.
     @Transactional
@@ -418,6 +428,7 @@ public class TareaService {
         }
         tarea.setFechaInicio(copia.getFechaInicio());
         tarea.setFechaFin(copia.getFechaFin());
+        tarea.setRecurrencia(copia.getRecurrencia());
         tarea.setCreadaEn(copia.getCreadaEn());
         tarea.setGithubAutor(copia.getGithubAutor());
         if (copia.getCreadaPorId() != null) {
@@ -466,6 +477,13 @@ public class TareaService {
 
     @Transactional
     public TareaData cambiaEstadoTarea(Long idTarea, EstadoTareaEnum nuevoEstado) {
+        return cambiaEstadoTarea(idTarea, nuevoEstado, null);
+    }
+
+    // Como la anterior, sabiendo quién hace el cambio (idUsuario, opcional). Si así se completa
+    // una tarea recurrente, crea la siguiente repetición, y quien la completa es quien la crea.
+    @Transactional
+    public TareaData cambiaEstadoTarea(Long idTarea, EstadoTareaEnum nuevoEstado, Long idUsuario) {
         logger.debug("Cambiando el estado de la tarea " + idTarea + " a " + nuevoEstado);
 
         if (nuevoEstado == null) {
@@ -476,9 +494,53 @@ public class TareaService {
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
+        EstadoTareaEnum anterior = tarea.getEstado();
         tarea.setEstado(nuevoEstado);
+        creaSiguienteRepeticion(tarea, anterior, idUsuario);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Si la tarea es recurrente y acaba de pasar a Hecha desde un estado abierto, crea su siguiente
+    // repetición y la tarea deja de ser recurrente (así, completarla otra vez no crea otra).
+    // La nueva se crea como cualquier tarea nueva (posición en el tablero, creadaPor y, en un equipo
+    // conectado a GitHub, githubPendiente para que cree su issue), por hacer, con sus fechas un periodo
+    // después y copiando título, descripción, prioridad, destacada, categorías y los responsables que
+    // siguen en el equipo. No copia el hito, el estado ni nada de GitHub. La crea idUsuario (quien la
+    // completa) o, si no se sabe, quien creó la original.
+    private void creaSiguienteRepeticion(Tarea tarea, EstadoTareaEnum anterior, Long idUsuario) {
+        RecurrenciaTareaEnum recurrencia = tarea.getRecurrencia();
+        if (recurrencia == null || tarea.getEstado() != EstadoTareaEnum.DONE
+                || (anterior != null && anterior.isCerrada())) {
+            return;
+        }
+        TareaData creada;
+        if (tarea.getEquipo() == null) {
+            creada = nuevaTareaUsuario(tarea.getUsuario().getId(), tarea.getTitulo());
+        } else {
+            Equipo equipo = tarea.getEquipo();
+            Long idCreador = idUsuario != null ? idUsuario
+                    : tarea.getCreadaPor() == null ? null : tarea.getCreadaPor().getId();
+            List<Long> responsables = tarea.getResponsables().stream()
+                    .filter(equipo.getUsuarios()::contains)
+                    .map(Usuario::getId)
+                    .collect(Collectors.toList());
+            creada = nuevaTareaEquipo(equipo.getId(), responsables, tarea.getTitulo(), idCreador);
+        }
+        Tarea nueva = tareaRepository.findById(creada.getId()).orElseThrow();
+        nueva.setDescripcion(tarea.getDescripcion());
+        nueva.setPrioridad(tarea.getPrioridad());
+        nueva.setDestacada(tarea.isDestacada());
+        nueva.getCategorias().addAll(tarea.getCategorias());
+        if (tarea.getFechaInicio() != null) {
+            nueva.setFechaInicio(recurrencia.siguiente(tarea.getFechaInicio()));
+        }
+        if (tarea.getFechaFin() != null) {
+            nueva.setFechaFin(recurrencia.siguiente(tarea.getFechaFin()));
+        }
+        nueva.setRecurrencia(recurrencia);
+        tareaRepository.save(nueva);
+        tarea.setRecurrencia(null);
     }
 
     // Tareas del equipo de una categoría. Si idCategoria es null, todas.
@@ -672,6 +734,30 @@ public class TareaService {
         }
         tarea.setFechaInicio(fechaInicio);
         tarea.setFechaFin(fechaFin);
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Comprueba que una tarea con esa recurrencia y esas fechas es válida: si se repite, necesita
+    // al menos una fecha, que es la que avanza en cada repetición. Los controladores la usan
+    // antes de crear o modificar una tarea, igual que compruebaFechas.
+    public void compruebaRecurrencia(RecurrenciaTareaEnum recurrencia, LocalDate fechaInicio, LocalDate fechaFin) {
+        if (recurrencia != null && fechaInicio == null && fechaFin == null) {
+            throw new TareaServiceException("Una tarea recurrente necesita una fecha de inicio o de fin");
+        }
+    }
+
+    // Hace que la tarea se repita con esa recurrencia (null: deja de repetirse). Usa las fechas
+    // que ya tiene la tarea, así que hay que asignarle antes las fechas (asignaFechas).
+    @Transactional
+    public TareaData asignaRecurrencia(Long idTarea, RecurrenciaTareaEnum recurrencia) {
+        logger.debug("Asignando la recurrencia " + recurrencia + " a la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        compruebaRecurrencia(recurrencia, tarea.getFechaInicio(), tarea.getFechaFin());
+        tarea.setRecurrencia(recurrencia);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
     }

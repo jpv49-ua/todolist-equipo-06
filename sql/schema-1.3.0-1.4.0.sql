@@ -41,6 +41,8 @@
 --  21. Labels de GitHub de las categorías y sincronización de los hitos con los milestones
 --  22. Pull request que cerró la issue de cada tarea
 --  23. Assignees de la issue de cada tarea que no son miembros del equipo
+--  24. Recurrencia (opcional) de cada tarea: DIARIA, SEMANAL o MENSUAL, guardada como texto.
+--      Las tareas existentes quedan sin repetirse
 --
 
 -- 1. Categorías de tareas
@@ -233,3 +235,7 @@ ALTER TABLE public.tareas ADD COLUMN github_cerrada_por_pr integer;
 -- 23. Assignees de la issue de la tarea que no son miembros del equipo (sus usuarios de GitHub,
 -- separados por comas): en la app salen como @usuario
 ALTER TABLE public.tareas ADD COLUMN github_ajenos character varying(500);
+
+-- 24. Cada cuánto se repite la tarea (DIARIA, SEMANAL o MENSUAL; null: no se repite).
+-- Al completarla se crea la siguiente repetición
+ALTER TABLE public.tareas ADD COLUMN recurrencia character varying(255);
