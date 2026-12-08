@@ -46,6 +46,7 @@
             </select>
         </div>
         <th:block th:replace="fragments :: desplegableEstado"></th:block>
+        <th:block th:replace="fragments :: desplegableOrden"></th:block>
         <!-- Casillas con forma de chip: al marcarlas o desmarcarlas se envía el formulario -->
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
@@ -53,7 +54,7 @@
         <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
         <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
                onchange="this.form.submit()" th:checked="${verCompletadas}"/>
-        <label class="chip" for="filtroCompletadas">Mostrar completadas</label>
+        <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
         <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
         <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
     </form>
@@ -77,22 +78,21 @@
             <th>Categoría</th>
             <th>Prioridad</th>
             <th>Fechas</th>
-            <th>Comentario</th>
+            <th>Descripción</th>
             <th>Estado</th>
             <th><span class="visually-hidden">Acciones</span></th>
         </tr>
         </thead>
         <tbody>
-        <tr th:each="tarea: ${tareas}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha'">
+        <tr th:each="tarea: ${tareas}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha' : (${tarea.estado?.name() == 'DESCARTADA'} ? 'tarea-descartada')">
             <td class="celda-titulo">
                 <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/tareas/{id}/destacada(id=${tarea.id})})"></form>
                 <span class="tarea-titulo" th:text="${tarea.titulo}"></span>
             </td>
             <td class="celda-categoria">
-                <span class="d-inline-flex align-items-center gap-2 small" th:if="${tarea.categoriaNombre != null}"><span
-                        class="punto-color" th:style="'background-color: ' + ${tarea.categoriaColor.hex}"></span><span
-                        th:text="${tarea.categoriaNombre}"></span></span>
-                <span class="text-body-secondary small" th:unless="${tarea.categoriaNombre != null}">Sin categoría</span>
+                <span class="d-inline-flex flex-wrap column-gap-2 small"><th:block
+                        th:replace="fragments :: etiquetasCategorias (tarea=${tarea})"></th:block></span>
+                <span class="text-body-secondary small" th:if="${#lists.isEmpty(tarea.categorias)}">Sin categoría</span>
             </td>
             <td class="celda-prioridad">
                 <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
@@ -100,18 +100,18 @@
             <td class="celda-fechas">
                 <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
             </td>
-            <td class="celda-comentario small">
-                <!-- Sin comentario: solo se puede añadir -->
-                <a th:if="${#strings.isEmpty(tarea.comentario)}" class="text-decoration-none"
-                   th:href="@{/tareas/{id}(id=${tarea.id})}">+ añadir comentario</a>
-                <!-- Con comentario: se muestra y se puede editar o borrar -->
-                <th:block th:unless="${#strings.isEmpty(tarea.comentario)}">
-                    <span class="text-body-secondary" th:text="${tarea.comentario}"></span>
+            <td class="celda-descripcion small">
+                <!-- Sin descripción: solo se puede añadir -->
+                <a th:if="${#strings.isEmpty(tarea.descripcion)}" class="text-decoration-none"
+                   th:href="@{/tareas/{id}(id=${tarea.id})}">+ añadir descripción</a>
+                <!-- Con descripción: se muestra su primera línea (la completa, en el detalle) y se puede editar o borrar -->
+                <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
+                    <span class="text-body-secondary" th:text="${@markdown.primeraLinea(tarea.descripcion)}"></span>
                     <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id})}"
-                       title="Editar comentario" aria-label="Editar comentario"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                       title="Ver o editar la descripción" aria-label="Ver o editar la descripción"><svg th:replace="fragments :: iconoEditar"></svg></a>
                     <button class="boton-icono peligro" type="button"
-                            title="Borrar comentario" aria-label="Borrar comentario"
-                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '/comentario\', \'el comentario\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                            title="Borrar descripción" aria-label="Borrar descripción"
+                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', \'la descripción\')'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                 </th:block>
             </td>
             <td class="celda-estado">
@@ -149,7 +149,7 @@
 
 <th:block th:replace="fragments :: deshacerBorrado (url=@{/usuarios/{id}/tareas/deshacer-borrado(id=${usuario.id})})"></th:block>
 
-<!-- Lanzamos una petición DELETE por JavaScript para borrar el comentario de una tarea -->
+<!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción de una tarea -->
 <script type="text/javascript">
     function del(urlBorrar, elemento) {
         if (confirm('¿Estás seguro/a de que quieres borrar ' + elemento + '?')) {

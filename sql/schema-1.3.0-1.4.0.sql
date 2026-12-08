@@ -18,6 +18,31 @@
 --      Es obligatoria: las tareas existentes quedan con MEDIA
 --  10. Fechas (opcionales) de inicio y de fin de cada tarea, solo el día.
 --      Las tareas existentes quedan sin fechas
+--  11. El comentario de la tarea pasa a ser su descripción, en Markdown y sin límite
+--      de longitud (como el cuerpo de una issue de GitHub). Se renombra la columna,
+--      así que las tareas conservan el texto que tenían
+--  12. Quién creó cada tarea (opcional), su usuario de GitHub si viene de una issue cuyo
+--      autor no tiene cuenta en la app, y cuándo se creó y se cambió por última vez.
+--      Las tareas existentes quedan sin creador y con la fecha de la migración
+--  13. Una tarea puede tener varias categorías (como una issue de GitHub, varias labels):
+--      la categoría de cada tarea (cambio 2) pasa a la tabla tarea_categoria y se quita
+--      la columna tareas.categoria_id
+--  14. Una tarea de equipo puede tener varios responsables (como una issue de GitHub, varios
+--      assignees): el responsable de cada tarea de equipo pasa a la tabla tarea_responsable,
+--      y tareas.usuario_id queda solo para el dueño de las tareas personales
+--  15. Hitos del equipo (como los milestones de GitHub), con fecha límite opcional, y el
+--      hito de cada tarea de equipo (como máximo uno)
+--  16. Orden de las tareas de equipo en el tablero (posicion); las que ya había se numeran
+--      por id dentro de su equipo
+--  17. Límite opcional de tareas en progreso de cada equipo (solo avisa al superarlo)
+--  18. Token de GitHub de cada usuario para sincronizar (cifrado) y cuándo caduca
+--  19. Equipos conectados a un repositorio de GitHub y tareas sincronizadas con sus issues
+--  20. Tablero de GitHub Projects de cada equipo conectado y tarjeta de cada tarea
+--  21. Labels de GitHub de las categorías y sincronización de los hitos con los milestones
+--  22. Pull request que cerró la issue de cada tarea
+--  23. Assignees de la issue de cada tarea que no son miembros del equipo
+--  24. Recurrencia (opcional) de cada tarea: DIARIA, SEMANAL o MENSUAL, guardada como texto.
+--      Las tareas existentes quedan sin repetirse
 --
 
 -- 1. Categorías de tareas
@@ -92,3 +117,125 @@ ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255) NOT NULL D
 -- 10. Fechas de inicio y de fin de la tarea (opcionales)
 ALTER TABLE public.tareas ADD COLUMN fecha_inicio date;
 ALTER TABLE public.tareas ADD COLUMN fecha_fin date;
+
+-- 11. Descripción de la tarea: es el antiguo comentario, renombrado y sin límite de longitud
+ALTER TABLE public.tareas RENAME COLUMN comentario TO descripcion;
+ALTER TABLE public.tareas ALTER COLUMN descripcion TYPE text;
+
+-- 12. Autoría y fechas de creación y de última modificación de la tarea
+ALTER TABLE public.tareas ADD COLUMN creada_por_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_creada_por FOREIGN KEY (creada_por_id) REFERENCES public.usuarios(id);
+ALTER TABLE public.tareas ADD COLUMN github_autor character varying(39);
+ALTER TABLE public.tareas ADD COLUMN creada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;
+ALTER TABLE public.tareas ADD COLUMN actualizada_en timestamp without time zone NOT NULL DEFAULT current_timestamp;
+
+-- 13. Varias categorías por tarea. Se copia la categoría que ya tenía cada tarea.
+CREATE TABLE public.tarea_categoria (
+    fk_tarea bigint NOT NULL,
+    fk_categoria bigint NOT NULL,
+    CONSTRAINT tarea_categoria_pkey PRIMARY KEY (fk_tarea, fk_categoria),
+    CONSTRAINT fk_tarea_categoria_tarea FOREIGN KEY (fk_tarea) REFERENCES public.tareas(id),
+    CONSTRAINT fk_tarea_categoria_categoria FOREIGN KEY (fk_categoria) REFERENCES public.categorias(id)
+);
+INSERT INTO public.tarea_categoria (fk_tarea, fk_categoria)
+    SELECT id, categoria_id FROM public.tareas WHERE categoria_id IS NOT NULL;
+ALTER TABLE public.tareas DROP COLUMN categoria_id;
+
+-- 14. Varios responsables por tarea de equipo. Se copia el que ya tenía cada una, y
+-- usuario_id se queda solo en las tareas personales.
+CREATE TABLE public.tarea_responsable (
+    fk_tarea bigint NOT NULL,
+    fk_usuario bigint NOT NULL,
+    CONSTRAINT tarea_responsable_pkey PRIMARY KEY (fk_tarea, fk_usuario),
+    CONSTRAINT fk_tarea_responsable_tarea FOREIGN KEY (fk_tarea) REFERENCES public.tareas(id),
+    CONSTRAINT fk_tarea_responsable_usuario FOREIGN KEY (fk_usuario) REFERENCES public.usuarios(id)
+);
+INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario)
+    SELECT id, usuario_id FROM public.tareas WHERE equipo_id IS NOT NULL AND usuario_id IS NOT NULL;
+UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;
+
+-- 15. Hitos del equipo y el hito de cada tarea. Las tareas existentes quedan sin hito.
+CREATE TABLE public.hitos (
+    id bigserial NOT NULL,
+    nombre character varying(255) NOT NULL,
+    descripcion text,
+    fecha_limite date,
+    cerrado boolean NOT NULL DEFAULT false,
+    equipo_id bigint NOT NULL,
+    github_milestone integer,
+    CONSTRAINT hitos_pkey PRIMARY KEY (id),
+    CONSTRAINT fk_hitos_equipo FOREIGN KEY (equipo_id) REFERENCES public.equipos(id),
+    CONSTRAINT hitos_equipo_github_milestone_key UNIQUE (equipo_id, github_milestone)
+);
+ALTER TABLE public.tareas ADD COLUMN hito_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT fk_tareas_hito FOREIGN KEY (hito_id) REFERENCES public.hitos(id);
+
+-- 16. Orden de las tareas de equipo en el tablero. Las que ya había, por id dentro de su equipo.
+ALTER TABLE public.tareas ADD COLUMN posicion integer;
+UPDATE public.tareas t SET posicion = n.fila
+    FROM (SELECT id, row_number() OVER (PARTITION BY equipo_id ORDER BY id) AS fila
+          FROM public.tareas WHERE equipo_id IS NOT NULL) n
+    WHERE t.id = n.id;
+
+-- 17. Límite de tareas en progreso del equipo (opcional; los equipos que ya había, sin límite)
+ALTER TABLE public.equipos ADD COLUMN limite_en_progreso integer;
+
+-- 18. Token de GitHub para sincronizar, cifrado con APP_CLAVE_CIFRADO, su refresh token y
+-- cuándo caducan. Los usuarios que ya había quedan sin vincular.
+ALTER TABLE public.usuarios ADD COLUMN github_token text;
+ALTER TABLE public.usuarios ADD COLUMN github_refresh_token text;
+ALTER TABLE public.usuarios ADD COLUMN github_token_caduca timestamp without time zone;
+ALTER TABLE public.usuarios ADD COLUMN github_refresh_caduca timestamp without time zone;
+
+-- 19. Repositorio de GitHub de cada equipo (opcional; cada repositorio, en un solo equipo) y,
+-- en cada tarea, su issue y el estado de la sincronización. Ningún equipo queda conectado.
+ALTER TABLE public.equipos ADD COLUMN github_repo character varying(140);
+ALTER TABLE public.equipos ADD CONSTRAINT equipos_github_repo_unico UNIQUE (github_repo);
+ALTER TABLE public.equipos ADD COLUMN github_sincronizado_en timestamp without time zone;
+ALTER TABLE public.tareas ADD COLUMN github_issue integer;
+ALTER TABLE public.tareas ADD COLUMN github_actualizada_en timestamp without time zone;
+ALTER TABLE public.tareas ADD COLUMN github_huella character varying(64);
+ALTER TABLE public.tareas ADD COLUMN github_pendiente boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tareas ADD COLUMN github_pendiente_usuario_id bigint;
+ALTER TABLE public.tareas ADD CONSTRAINT tareas_github_pendiente_usuario_fk
+    FOREIGN KEY (github_pendiente_usuario_id) REFERENCES public.usuarios(id);
+ALTER TABLE public.tareas ADD CONSTRAINT tareas_equipo_issue_unica UNIQUE (equipo_id, github_issue);
+
+-- 20. Tablero de GitHub Projects (opcional) de cada equipo conectado: su dirección, su id y qué
+-- campo y qué opción corresponden al estado, las fechas y la prioridad; y la tarjeta de cada tarea.
+ALTER TABLE public.equipos ADD COLUMN github_proyecto character varying(255);
+ALTER TABLE public.equipos ADD COLUMN github_proyecto_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_estado_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_todo character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_progreso character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_columna_hecha character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_inicio_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_fin_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_campo_prioridad_id character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_alta character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_media character varying(100);
+ALTER TABLE public.equipos ADD COLUMN github_prioridad_baja character varying(100);
+ALTER TABLE public.tareas ADD COLUMN github_item_id character varying(100);
+ALTER TABLE public.tareas ADD COLUMN github_tablero_actualizada_en timestamp without time zone;
+
+-- 21. Label de GitHub de cada categoría de un equipo conectado (su id, y su nombre y su color la
+-- última vez que se vio) y, en los hitos, la sincronización con su milestone y su último cambio.
+ALTER TABLE public.categorias ADD COLUMN github_label_id character varying(100);
+ALTER TABLE public.categorias ADD COLUMN github_label_nombre character varying(255);
+ALTER TABLE public.categorias ADD COLUMN github_label_color character varying(20);
+ALTER TABLE public.hitos ADD COLUMN github_actualizado_en timestamp without time zone;
+ALTER TABLE public.hitos ADD COLUMN github_huella character varying(64);
+ALTER TABLE public.hitos ADD COLUMN github_pendiente boolean NOT NULL DEFAULT false;
+ALTER TABLE public.hitos ADD COLUMN actualizado_en timestamp without time zone NOT NULL DEFAULT now();
+ALTER TABLE public.hitos ADD CONSTRAINT hitos_equipo_milestone_unico UNIQUE (equipo_id, github_milestone);
+
+-- 22. Número de la pull request mergeada que cerró la issue de la tarea (null: no la cerró una PR)
+ALTER TABLE public.tareas ADD COLUMN github_cerrada_por_pr integer;
+
+-- 23. Assignees de la issue de la tarea que no son miembros del equipo (sus usuarios de GitHub,
+-- separados por comas): en la app salen como @usuario
+ALTER TABLE public.tareas ADD COLUMN github_ajenos character varying(500);
+
+-- 24. Cada cuánto se repite la tarea (DIARIA, SEMANAL o MENSUAL; null: no se repite).
+-- Al completarla se crea la siguiente repetición
+ALTER TABLE public.tareas ADD COLUMN recurrencia character varying(255);

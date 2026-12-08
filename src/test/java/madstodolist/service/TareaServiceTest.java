@@ -1,15 +1,18 @@
 package madstodolist.service;
 
+import madstodolist.dto.CategoriaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDate;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -155,52 +158,52 @@ public class TareaServiceTest {
     }
 
     @Test
-    public void guardaComentarioAñadeYSustituyeElComentario() {
+    public void guardaDescripcionAñadeYSustituyeLaDescripcion() {
         // GIVEN
-        // Una tarea sin comentario en la BD,
+        // Una tarea sin descripción en la BD,
 
         Long tareaId = addUsuarioTareasBD().get("tareaId");
-        assertThat(tareaService.findById(tareaId).getComentario()).isNull();
+        assertThat(tareaService.findById(tareaId).getDescripcion()).isNull();
 
         // WHEN
-        // se guarda un comentario y después otro,
+        // se guarda una descripción y después otra,
 
-        tareaService.guardaComentario(tareaId, "Comprar jabón");
-        tareaService.guardaComentario(tareaId, "Ir al túnel de lavado");
+        tareaService.guardaDescripcion(tareaId, "Comprar jabón");
+        tareaService.guardaDescripcion(tareaId, "Ir al túnel de lavado");
 
         // THEN
-        // la tarea solo tiene el último comentario.
+        // la tarea solo tiene la última descripción.
 
-        assertThat(tareaService.findById(tareaId).getComentario()).isEqualTo("Ir al túnel de lavado");
+        assertThat(tareaService.findById(tareaId).getDescripcion()).isEqualTo("Ir al túnel de lavado");
     }
 
     @Test
-    public void guardaComentarioVacioLanzaExcepcion() {
+    public void guardaDescripcionVaciaLanzaExcepcion() {
         Long tareaId = addUsuarioTareasBD().get("tareaId");
 
-        assertThatThrownBy(() -> tareaService.guardaComentario(tareaId, "   "))
+        assertThatThrownBy(() -> tareaService.guardaDescripcion(tareaId, "   "))
                 .isInstanceOf(TareaServiceException.class);
     }
 
     @Test
-    public void borraComentarioDejaLaTareaSinComentario() {
+    public void borraDescripcionDejaLaTareaSinDescripcion() {
         // GIVEN
-        // Una tarea con comentario en la BD,
+        // Una tarea con descripción en la BD,
 
         Long tareaId = addUsuarioTareasBD().get("tareaId");
-        tareaService.guardaComentario(tareaId, "Comprar jabón");
+        tareaService.guardaDescripcion(tareaId, "Comprar jabón");
 
         // WHEN
-        // se borra el comentario,
+        // se borra la descripción,
 
-        tareaService.borraComentario(tareaId);
+        tareaService.borraDescripcion(tareaId);
 
         // THEN
-        // la tarea sigue existiendo pero ya no tiene comentario.
+        // la tarea sigue existiendo pero ya no tiene descripción.
 
         TareaData tarea = tareaService.findById(tareaId);
         assertThat(tarea).isNotNull();
-        assertThat(tarea.getComentario()).isNull();
+        assertThat(tarea.getDescripcion()).isNull();
     }
 
     @Test
@@ -262,24 +265,24 @@ public class TareaServiceTest {
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(ids.get("usuarioId"), "Casa").getId();
 
         // WHEN se asigna la categoría a la tarea
-        TareaData tarea = tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+        TareaData tarea = tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaId));
 
         // THEN la tarea tiene la categoría, con su nombre
-        assertThat(tarea.getCategoriaId()).isEqualTo(categoriaId);
+        assertThat(tarea.getCategoriaIds()).containsExactly(categoriaId);
         TareaData tareaBD = tareaService.findById(ids.get("tareaId"));
-        assertThat(tareaBD.getCategoriaId()).isEqualTo(categoriaId);
-        assertThat(tareaBD.getCategoriaNombre()).isEqualTo("Casa");
+        assertThat(tareaBD.getCategoriaIds()).containsExactly(categoriaId);
+        assertThat(tareaBD.getCategorias()).extracting(CategoriaData::getNombre).containsExactly("Casa");
     }
 
     @Test
     public void asignaCategoriaNullQuitaLaCategoria() {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(ids.get("usuarioId"), "Casa").getId();
-        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+        tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaId));
 
-        tareaService.asignaCategoria(ids.get("tareaId"), null);
+        tareaService.asignaCategorias(ids.get("tareaId"), Set.of());
 
-        assertThat(tareaService.findById(ids.get("tareaId")).getCategoriaId()).isNull();
+        assertThat(tareaService.findById(ids.get("tareaId")).getCategoriaIds()).isEmpty();
     }
 
     @Test
@@ -293,11 +296,11 @@ public class TareaServiceTest {
         Long categoriaAjena = categoriaService.nuevaCategoriaUsuario(otroId, "Casa").getId();
 
         // WHEN, THEN no se puede asignar
-        assertThatThrownBy(() -> tareaService.asignaCategoria(ids.get("tareaId"), categoriaAjena))
+        assertThatThrownBy(() -> tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaAjena)))
                 .isInstanceOf(TareaServiceException.class);
-        assertThatThrownBy(() -> tareaService.asignaCategoria(ids.get("tareaId"), 999999L))
+        assertThatThrownBy(() -> tareaService.asignaCategorias(ids.get("tareaId"), Set.of(999999L)))
                 .isInstanceOf(TareaServiceException.class);
-        assertThatThrownBy(() -> tareaService.asignaCategoria(999999L, null))
+        assertThatThrownBy(() -> tareaService.asignaCategorias(999999L, Set.of()))
                 .isInstanceOf(TareaServiceException.class);
     }
 
@@ -307,7 +310,7 @@ public class TareaServiceTest {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
-        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+        tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaId));
 
         // WHEN se listan sus tareas filtrando por la categoría, o sin filtro
         List<TareaData> filtradas = tareaService.allTareasUsuario(usuarioId, categoriaId);
@@ -359,7 +362,7 @@ public class TareaServiceTest {
         Long usuarioId = ids.get("usuarioId");
         tareaService.cambiaDestacada(ids.get("tareaId"), true);
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
-        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+        tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaId));
         Long otraCategoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Trabajo").getId();
 
         // WHEN, THEN
@@ -404,6 +407,36 @@ public class TareaServiceTest {
                 .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
     }
 
+    // «Descartada» es una tarea que no se va a hacer (en GitHub, una issue cerrada como
+    // «not planned»): no se borra, pero se oculta como las hechas
+    @Test
+    public void lasTareasDescartadasSeOcultanComoLasCompletadas() {
+        // GIVEN un usuario con una tarea descartada y otra por hacer,
+        // y un equipo con una tarea descartada y otra en progreso
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DESCARTADA);
+
+        Long equipoId = equipoService.crearEquipo("MADS").getId();
+        Long descartada = tareaService.nuevaTareaEquipo(equipoId, null, "Descartada").getId();
+        Long enProgreso = tareaService.nuevaTareaEquipo(equipoId, null, "En progreso").getId();
+        tareaService.cambiaEstadoTarea(descartada, EstadoTareaEnum.DESCARTADA);
+        tareaService.cambiaEstadoTarea(enProgreso, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN, THEN por defecto no salen
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI");
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, false))
+                .extracting(TareaData::getTitulo).containsExactly("En progreso");
+        // salen al pedir ver las completadas y descartadas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, true)).hasSize(2);
+        assertThat(tareaService.allTareasEquipo(equipoId, null, false, true)).hasSize(2);
+        // y filtrando por ese estado, aunque no se pida verlas
+        assertThat(tareaService.allTareasUsuario(usuarioId, null, false, false, EstadoTareaEnum.DESCARTADA))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+        assertThat(tareaService.findById(ids.get("tareaId")).getEstado().getDescripcion()).isEqualTo("Descartada");
+    }
+
     @Test
     public void allTareasUsuarioFiltraPorEstado() {
         // GIVEN un usuario con tres tareas: por hacer, en progreso y hecha
@@ -441,13 +474,13 @@ public class TareaServiceTest {
         Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
 
         Long lavar = ids.get("tareaId");
-        tareaService.asignaCategoria(lavar, casa);
+        tareaService.asignaCategorias(lavar, Set.of(casa));
         tareaService.cambiaDestacada(lavar, true);
         tareaService.cambiaEstadoTarea(lavar, EstadoTareaEnum.IN_PROGRESS);
 
         Long dni = tareaService.allTareasUsuario(usuarioId).stream()
                 .filter(t -> t.getTitulo().equals("Renovar DNI")).findFirst().get().getId();
-        tareaService.asignaCategoria(dni, casa);
+        tareaService.asignaCategorias(dni, Set.of(casa));
         tareaService.cambiaEstadoTarea(dni, EstadoTareaEnum.IN_PROGRESS);
 
         Long luz = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
@@ -469,15 +502,15 @@ public class TareaServiceTest {
 
     @Test
     public void restauraTareaRecuperaUnaTareaPersonalBorradaConTodosSusDatos() {
-        // GIVEN una tarea personal con comentario, en progreso, destacada y con categoría
+        // GIVEN una tarea personal con descripción, en progreso, destacada y con categoría
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         Long tareaId = ids.get("tareaId");
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
-        tareaService.guardaComentario(tareaId, "Con agua caliente");
+        tareaService.guardaDescripcion(tareaId, "Con agua caliente");
         tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
         tareaService.cambiaDestacada(tareaId, true);
-        tareaService.asignaCategoria(tareaId, categoriaId);
+        tareaService.asignaCategorias(tareaId, Set.of(categoriaId));
 
         // WHEN se borra y se restaura la copia
         TareaData copia = tareaService.borraTarea(tareaId);
@@ -489,10 +522,10 @@ public class TareaServiceTest {
         assertThat(recuperada.getTitulo()).isEqualTo("Lavar coche");
         assertThat(recuperada.getUsuarioId()).isEqualTo(usuarioId);
         assertThat(recuperada.getEquipoId()).isNull();
-        assertThat(recuperada.getComentario()).isEqualTo("Con agua caliente");
+        assertThat(recuperada.getDescripcion()).isEqualTo("Con agua caliente");
         assertThat(recuperada.getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
         assertThat(recuperada.isDestacada()).isTrue();
-        assertThat(recuperada.getCategoriaId()).isEqualTo(categoriaId);
+        assertThat(recuperada.getCategoriaIds()).containsExactly(categoriaId);
         assertThat(tareaService.allTareasUsuario(usuarioId)).extracting(TareaData::getTitulo)
                 .containsExactlyInAnyOrder("Lavar coche", "Renovar DNI");
     }
@@ -502,12 +535,12 @@ public class TareaServiceTest {
         // GIVEN una tarea borrada cuya categoría se ha borrado después
         Map<String, Long> ids = addUsuarioTareasBD();
         Long categoriaId = categoriaService.nuevaCategoriaUsuario(ids.get("usuarioId"), "Casa").getId();
-        tareaService.asignaCategoria(ids.get("tareaId"), categoriaId);
+        tareaService.asignaCategorias(ids.get("tareaId"), Set.of(categoriaId));
         TareaData copia = tareaService.borraTarea(ids.get("tareaId"));
         categoriaService.borraCategoria(categoriaId);
 
         // WHEN, THEN se recupera sin categoría
-        assertThat(tareaService.restauraTarea(copia).getCategoriaId()).isNull();
+        assertThat(tareaService.restauraTarea(copia).getCategoriaIds()).isEmpty();
     }
 
     //
@@ -692,7 +725,7 @@ public class TareaServiceTest {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         Long dni = tareaService.allTareasUsuario(usuarioId).stream()
                 .filter(t -> t.getTitulo().equals("Renovar DNI")).findFirst().get().getId();
-        tareaService.guardaComentario(dni, "Llevar la foto");
+        tareaService.guardaDescripcion(dni, "Llevar la foto");
 
         // WHEN
         // se buscan las tareas con el texto "foto",
@@ -711,7 +744,7 @@ public class TareaServiceTest {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         tareaService.nuevaTareaUsuario(usuarioId, "Revisar el Camión");
-        tareaService.guardaComentario(ids.get("tareaId"), "Con agua y JABÓN");
+        tareaService.guardaDescripcion(ids.get("tareaId"), "Con agua y JABÓN");
 
         // WHEN, THEN
         // el texto se encuentra aunque cambien las mayúsculas o las tildes,
@@ -765,10 +798,10 @@ public class TareaServiceTest {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
         Long luz = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
-        tareaService.asignaCategoria(luz, casa);
+        tareaService.asignaCategorias(luz, List.of(casa));
         tareaService.cambiaEstadoTarea(luz, EstadoTareaEnum.IN_PROGRESS);
         Long agua = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el agua").getId();
-        tareaService.asignaCategoria(agua, casa);
+        tareaService.asignaCategorias(agua, List.of(casa));
         Long gimnasio = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el gimnasio").getId();
         tareaService.cambiaEstadoTarea(gimnasio, EstadoTareaEnum.IN_PROGRESS);
 
@@ -833,5 +866,241 @@ public class TareaServiceTest {
 
         // THEN salen las dos
         assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche", "Pagar el seguro");
+    }
+
+    //
+    // Tareas recurrentes
+    //
+
+    @Test
+    public void asignaRecurrenciaGuardaLaRecurrenciaYConNullLaQuita() {
+        // GIVEN
+        // Una tarea con fecha de fin,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 12, 15));
+
+        // WHEN
+        // se hace semanal,
+        TareaData semanal = tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+
+        // THEN
+        // el DTO devuelto y la tarea guardada son semanales,
+        assertThat(semanal.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+
+        // WHEN
+        // y con null deja de repetirse.
+        tareaService.asignaRecurrencia(tareaId, null);
+
+        // THEN
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isNull();
+    }
+
+    @Test
+    public void asignaRecurrenciaSinFechasLanzaExcepcionYNoLaGuarda() {
+        // GIVEN
+        // Una tarea sin fechas,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+
+        // WHEN, THEN
+        // hacerla recurrente lanza una excepción con el motivo,
+        assertThatThrownBy(() -> tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.DIARIA))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Una tarea recurrente necesita una fecha de inicio o de fin");
+        // y la tarea sigue sin repetirse.
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isNull();
+    }
+
+    @Test
+    public void asignaRecurrenciaATareaInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaService.asignaRecurrencia(999999L, null))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void compruebaRecurrenciaExigeUnaFechaSoloSiLaTareaSeRepite() {
+        // GIVEN, WHEN, THEN
+        // sin recurrencia no hace falta ninguna fecha,
+        tareaService.compruebaRecurrencia(null, null, null);
+        // con recurrencia basta una de las dos,
+        tareaService.compruebaRecurrencia(RecurrenciaTareaEnum.MENSUAL, LocalDate.of(2026, 12, 1), null);
+        tareaService.compruebaRecurrencia(RecurrenciaTareaEnum.MENSUAL, null, LocalDate.of(2026, 12, 1));
+        // y sin ninguna lanza la excepción.
+        assertThatThrownBy(() -> tareaService.compruebaRecurrencia(RecurrenciaTareaEnum.MENSUAL, null, null))
+                .isInstanceOf(TareaServiceException.class)
+                .hasMessage("Una tarea recurrente necesita una fecha de inicio o de fin");
+    }
+
+    // Las tareas del usuario con ese título que no son la indicada (la repetición creada al completarla)
+    private List<TareaData> otrasConTitulo(Long usuarioId, String titulo, Long idOriginal) {
+        return tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals(titulo) && !t.getId().equals(idOriginal))
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Test
+    public void completarUnaTareaRecurrenteCreaLaSiguienteConLasFechasAvanzadas() {
+        // GIVEN
+        // "Lavar coche", semanal, del 1 al 3 de diciembre, con descripción, prioridad alta,
+        // destacada y la categoría Casa,
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        tareaService.guardaDescripcion(tareaId, "Con agua caliente");
+        tareaService.asignaPrioridad(tareaId, PrioridadTareaEnum.ALTA);
+        tareaService.cambiaDestacada(tareaId, true);
+        tareaService.asignaCategorias(tareaId, Set.of(casa));
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 3));
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+
+        // WHEN
+        // se completa,
+        TareaData hecha = tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DONE);
+
+        // THEN
+        // se queda hecha y deja de ser recurrente,
+        assertThat(hecha.getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+        assertThat(hecha.getRecurrencia()).isNull();
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isNull();
+        // y hay una tarea nueva por hacer, semanal, una semana después y con los mismos datos.
+        List<TareaData> nuevas = otrasConTitulo(usuarioId, "Lavar coche", tareaId);
+        assertThat(nuevas).hasSize(1);
+        TareaData nueva = nuevas.get(0);
+        assertThat(nueva.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(nueva.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(nueva.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 8));
+        assertThat(nueva.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 10));
+        assertThat(nueva.getDescripcion()).isEqualTo("Con agua caliente");
+        assertThat(nueva.getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+        assertThat(nueva.isDestacada()).isTrue();
+        assertThat(nueva.getCategoriaIds()).containsExactly(casa);
+        assertThat(nueva.getUsuarioId()).isEqualTo(usuarioId);
+        assertThat(nueva.getCreadaPorId()).isEqualTo(usuarioId);
+    }
+
+    @Test
+    public void laSiguienteRepeticionSoloTieneLasFechasQueTeniaLaOriginal() {
+        // GIVEN
+        // "Lavar coche", mensual, solo con fecha de fin el 31 de enero,
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 1, 31));
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.MENSUAL);
+
+        // WHEN
+        // se completa,
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DONE);
+
+        // THEN
+        // la siguiente tampoco tiene fecha de inicio, y su fecha de fin es el último día de febrero.
+        TareaData nueva = otrasConTitulo(usuarioId, "Lavar coche", tareaId).get(0);
+        assertThat(nueva.getFechaInicio()).isNull();
+        assertThat(nueva.getFechaFin()).isEqualTo(LocalDate.of(2026, 2, 28));
+    }
+
+    // Pone en "Lavar coche" (del usuario de addUsuarioTareasBD) una fecha y la recurrencia diaria
+    private void haceDiaria(Long tareaId) {
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.DIARIA);
+    }
+
+    @Test
+    public void completarUnaTareaNoRecurrenteNoCreaOtra() {
+        // GIVEN
+        // "Lavar coche", con fecha pero sin recurrencia,
+        Map<String, Long> ids = addUsuarioTareasBD();
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 1), null);
+
+        // WHEN
+        // se completa,
+        tareaService.cambiaEstadoTarea(ids.get("tareaId"), EstadoTareaEnum.DONE);
+
+        // THEN
+        // el usuario sigue teniendo solo sus dos tareas.
+        assertThat(tareaService.allTareasUsuario(ids.get("usuarioId"))).hasSize(2);
+    }
+
+    @Test
+    public void pasarUnaTareaRecurrenteAOtroEstadoQueNoEsHechaNoCreaOtra() {
+        // GIVEN
+        // "Lavar coche", diaria,
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long tareaId = ids.get("tareaId");
+        haceDiaria(tareaId);
+
+        // WHEN
+        // pasa a En progreso, a Descartada y otra vez a Por hacer,
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.IN_PROGRESS);
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DESCARTADA);
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.TODO);
+
+        // THEN
+        // no se crea ninguna repetición y sigue siendo diaria.
+        assertThat(tareaService.allTareasUsuario(ids.get("usuarioId"))).hasSize(2);
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.DIARIA);
+    }
+
+    @Test
+    public void completarUnaTareaRecurrenteQueYaEstabaCerradaNoCreaOtra() {
+        // GIVEN
+        // "Lavar coche" ya hecha y "Renovar DNI" descartada, las dos diarias,
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long lavar = ids.get("tareaId");
+        Long dni = otrasConTitulo(usuarioId, "Renovar DNI", null).get(0).getId();
+        tareaService.cambiaEstadoTarea(lavar, EstadoTareaEnum.DONE);
+        haceDiaria(lavar);
+        tareaService.cambiaEstadoTarea(dni, EstadoTareaEnum.DESCARTADA);
+        tareaService.asignaFechas(dni, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(dni, RecurrenciaTareaEnum.DIARIA);
+
+        // WHEN
+        // se pasan a Hecha,
+        tareaService.cambiaEstadoTarea(lavar, EstadoTareaEnum.DONE);
+        tareaService.cambiaEstadoTarea(dni, EstadoTareaEnum.DONE);
+
+        // THEN
+        // no se crea ninguna repetición, porque ya estaban cerradas.
+        assertThat(tareaService.allTareasUsuario(usuarioId)).hasSize(2);
+    }
+
+    @Test
+    public void restauraTareaConservaLaRecurrencia() {
+        // GIVEN
+        // "Lavar coche", diaria, que se ha borrado,
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        haceDiaria(tareaId);
+        TareaData copia = tareaService.borraTarea(tareaId);
+
+        // WHEN
+        // se restaura la copia (deshacer el borrado),
+        TareaData recuperada = tareaService.restauraTarea(copia);
+
+        // THEN
+        // la tarea recuperada sigue siendo diaria.
+        assertThat(tareaService.findById(recuperada.getId()).getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.DIARIA);
+    }
+
+    @Test
+    public void completarOtraVezElOriginalTrasDeshacerNoCreaOtraRepeticion() {
+        // GIVEN
+        // "Lavar coche", diaria, que se ha completado (y ha creado su siguiente repetición)
+        // y se ha vuelto a dejar por hacer, como al deshacer el cambio de estado,
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        haceDiaria(tareaId);
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DONE);
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.TODO);
+
+        // WHEN
+        // se completa otra vez,
+        tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DONE);
+
+        // THEN
+        // la repetición que ya se creó se queda y no se crea otra.
+        assertThat(otrasConTitulo(usuarioId, "Lavar coche", tareaId)).hasSize(1);
     }
 }

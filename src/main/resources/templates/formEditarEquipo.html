@@ -45,6 +45,14 @@
                 <div class="form-text">Déjala en blanco para mantener la contraseña actual.</div>
             </div>
 
+            <div class="mb-3">
+                <label for="limiteEnProgreso">Límite de tareas en progreso:</label>
+                <input class="form-control w-auto" id="limiteEnProgreso" name="limiteEnProgreso" type="number" min="1"
+                       th:value="${equipoData.limiteEnProgreso}"/>
+                <div class="form-text">Si el equipo tiene más tareas en progreso, el tablero lo marca y avisa al pasar otra a
+                    <em>En progreso</em> (no lo impide). Déjalo en blanco para no tener límite.</div>
+            </div>
+
             <button class="btn btn-outline-primary" type="submit">Guardar cambios</button>
             <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
         </div>

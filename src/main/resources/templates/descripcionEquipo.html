@@ -37,8 +37,13 @@
 
     <th:block th:if="${esMiembro}">
         <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='miembros')"></nav>
+        <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
     </th:block>
 
+    <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert" th:if="${!#strings.isEmpty(aviso)}">
+        <span th:text="${aviso}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+    </div>
     <div class="row mt-3" th:if="${!#strings.isEmpty(mensaje) or !#strings.isEmpty(error)}">
         <div class="col">
             <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
@@ -82,13 +87,15 @@
                     </select>
                 </div>
                 <th:block th:replace="fragments :: desplegableEstado"></th:block>
+                <th:block th:replace="fragments :: desplegableHito"></th:block>
+                <th:block th:replace="fragments :: desplegableOrden"></th:block>
                 <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                        onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
                 <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
                 <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
                 <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
                        onchange="this.form.submit()" th:checked="${verCompletadas}"/>
-                <label class="chip" for="filtroCompletadas">Mostrar completadas</label>
+                <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
                 <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
                 <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id})}">Categorías del equipo</a>
             </form>
@@ -138,33 +145,8 @@
                         <td th:if="${esMiembro}">
                             <span class="text-muted"
                                   th:unless="${tareasPorMiembro.containsKey(miembro.id)}">Sin tareas</span>
-                            <ul class="list-unstyled mb-0" th:if="${tareasPorMiembro.containsKey(miembro.id)}">
-                                <li class="d-flex align-items-start justify-content-between py-1 border-bottom"
-                                    th:each="tarea, iter: ${tareasPorMiembro.get(miembro.id)}"
-                                    th:classappend="${iter.last} ? 'border-bottom-0'">
-                                    <span class="me-2" style="overflow-wrap: break-word;">
-                                        <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
-                                        <span th:text="${tarea.titulo}"></span>
-                                        <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
-                                        <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
-                                        <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
-                                      th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
-                                              th:text="${tarea.categoriaNombre}"></span>
-                                    </span>
-                                    <span class="flex-shrink-0 text-nowrap">
-                                    <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
-                                    <a class="boton-icono"
-                                       th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
-                                       title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
-                                        <form class="d-inline" method="post"
-                                              th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
-                                            <th:block th:replace="fragments :: filtrosListado"></th:block>
-                                            <button class="boton-icono peligro" type="submit"
-                                                    title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
-                                        </form>
-                                    </span>
-                                </li>
-                            </ul>
+                            <ul th:if="${tareasPorMiembro.containsKey(miembro.id)}"
+                                th:replace="fragments :: tareasDeFila (tareasFila=${tareasPorMiembro.get(miembro.id)}, conQuien=${'' + miembro.id})"></ul>
                         </td>
                         <td th:if="${esLider}" class="text-nowrap">
                         <span th:unless="${miembro.id.equals(equipo.administradorId)}">
@@ -175,12 +157,31 @@
                             </form>
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/miembros/{idU}/expulsar(id=${equipo.id},idU=${miembro.id})}"
-                                  onsubmit="return confirm('¿Expulsar a esta persona del equipo? Sus tareas quedarán sin asignar.');">
+                                  onsubmit="return confirm('¿Expulsar a esta persona del equipo? Dejará de ser responsable de sus tareas.');">
                                 <button class="btn btn-outline-danger btn-sm" type="submit">Expulsar</button>
                             </form>
                         </span>
                             <span class="text-muted" th:if="${miembro.id.equals(equipo.administradorId)}">—</span>
                         </td>
+                    </tr>
+                    <!-- Assignees de GitHub que no son del equipo: sus tareas, como @usuario -->
+                    <tr th:if="${esMiembro}" th:each="ajeno : ${tareasPorAjeno}">
+                        <td>
+                        <span class="d-inline-flex align-items-center gap-2">
+                            <span class="avatar avatar-github" aria-hidden="true"
+                                  th:text="${#strings.toUpperCase(#strings.substring(ajeno.key, 0, 1))}"></span>
+                            <span>
+                                <a th:href="|https://github.com/${ajeno.key}|" th:text="|@${ajeno.key}|" target="_blank" rel="noopener"></a>
+                                <span class="badge text-bg-secondary ms-1" th:text="${#lists.size(ajeno.value)}"></span>
+                                <span class="d-block small text-body-secondary">No está en el equipo: asignada en GitHub</span>
+                            </span>
+                        </span>
+                        </td>
+                        <td class="text-muted">—</td>
+                        <td>
+                            <ul th:replace="fragments :: tareasDeFila (tareasFila=${ajeno.value}, conQuien=${'@' + ajeno.key})"></ul>
+                        </td>
+                        <td th:if="${esLider}" class="text-muted">—</td>
                     </tr>
                     </tbody>
                 </table>
@@ -300,11 +301,13 @@
                             <span th:replace="fragments :: avatarSinAsignar (clases='avatar-pequeno')"></span>
                             <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
                             <span th:text="${tarea.titulo}"></span>
+                            <th:block th:replace="fragments :: githubTarea (tarea=${tarea}, equipo=${equipo})"></th:block>
                             <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                             <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
-                            <span class="badge rounded-pill text-white ms-1" th:if="${tarea.categoriaNombre != null}"
-                                  th:style="'background-color: ' + ${tarea.categoriaColor.hex}"
-                                  th:text="${tarea.categoriaNombre}"></span>
+                            <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
+                            <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
+                                  th:style="'background-color: ' + ${categoria.color.hex}"
+                                  th:text="${categoria.nombre}"></span>
                         </span>
                         <span class="flex-shrink-0 text-nowrap">
                             <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>

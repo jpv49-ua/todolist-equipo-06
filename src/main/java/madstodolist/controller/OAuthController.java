@@ -1,5 +1,11 @@
 package madstodolist.controller;
 
+import org.springframework.web.bind.annotation.PostMapping;
+import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.oauth.GitHubOAuth;
+import madstodolist.github.TokensGitHubException;
+import madstodolist.github.TokensGitHub;
+import madstodolist.github.TokenGitHub;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
 import madstodolist.oauth.CuentaExterna;
@@ -46,17 +52,91 @@ public class OAuthController {
     @Autowired
     ManagerUserSession managerUserSession;
 
+    @Autowired
+    GitHubOAuth gitHubOAuth;
+
+    @Autowired
+    TokensGitHub tokensGitHub;
+
+    // La vinculación con GitHub para sincronizar vuelve por el mismo callback que el login;
+    // se distingue porque su state empieza por este prefijo
+    static final String PREFIJO_VINCULAR = "v.";
+    static final String ATRIBUTO_STATE_VINCULAR = ATRIBUTO_STATE + "github-vincular";
+
     // URL pública de la app, para la dirección de vuelta que se registra en GitHub y Google
     @Value("${app.url-base:http://localhost:8080}")
     String urlBase;
+
+    private static String stateAleatorio() {
+        byte[] bytes = new byte[32];
+        ALEATORIO.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static boolean iguales(String esperado, String recibido) {
+        return esperado != null && recibido != null && MessageDigest.isEqual(
+                esperado.getBytes(StandardCharsets.UTF_8), recibido.getBytes(StandardCharsets.UTF_8));
+    }
+
+    // Vincular GitHub desde la cuenta (para sincronizar): pide a GitHub permiso de escritura
+    // en los repositorios públicos y en los tableros. Sin APP_CLAVE_CIFRADO, 404.
+    @GetMapping("/cuenta/github/vincular")
+    public String vincularGitHub(HttpSession session) {
+        if (managerUserSession.usuarioLogeado() == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        if (!tokensGitHub.estaActivo()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La sincronización con GitHub no está configurada");
+        }
+        String state = PREFIJO_VINCULAR + stateAleatorio();
+        session.setAttribute(ATRIBUTO_STATE_VINCULAR, state);
+        return "redirect:" + gitHubOAuth.urlVinculacion(redirectUri("github"), state);
+    }
+
+    @PostMapping("/cuenta/github/desvincular")
+    public String desvincularGitHub(RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        tokensGitHub.borra(idUsuario);
+        flash.addFlashAttribute("mensaje", "GitHub desvinculado: ya no se sincronizará nada a tu nombre");
+        return "redirect:/cuenta";
+    }
+
+    // Vuelta de GitHub tras vincular: guarda el token del usuario logeado
+    private String terminarVinculacion(String code, String state, String error, HttpSession session,
+                                       RedirectAttributes flash) {
+        String stateEsperado = (String) session.getAttribute(ATRIBUTO_STATE_VINCULAR);
+        session.removeAttribute(ATRIBUTO_STATE_VINCULAR);
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null) {
+            return volverAlLogin(flash, "Inicia sesión para vincular GitHub");
+        }
+        if (error != null || code == null) {
+            flash.addFlashAttribute("error", "No se ha vinculado GitHub");
+            return "redirect:/cuenta";
+        }
+        if (!iguales(stateEsperado, state)) {
+            flash.addFlashAttribute("error", "La vinculación con GitHub ha caducado o no es válida. Inténtalo de nuevo");
+            return "redirect:/cuenta";
+        }
+        try {
+            TokenGitHub token = gitHubOAuth.obtenTokenVinculacion(code, redirectUri("github"));
+            tokensGitHub.guarda(idUsuario, token);
+            flash.addFlashAttribute("mensaje", "GitHub vinculado: lo que cambies en los equipos sincronizados "
+                    + "saldrá en GitHub a nombre de @" + token.getLogin());
+        } catch (OAuthException | TokensGitHubException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/cuenta";
+    }
 
     @GetMapping("/login/{id}")
     public String iniciar(@PathVariable String id, HttpSession session) {
         ProveedorOAuth proveedor = proveedor(id);
 
-        byte[] bytes = new byte[32];
-        ALEATORIO.nextBytes(bytes);
-        String state = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String state = stateAleatorio();
         session.setAttribute(ATRIBUTO_STATE + id, state);
 
         return "redirect:" + proveedor.urlAutorizacion(redirectUri(id), state);
@@ -72,6 +152,9 @@ public class OAuthController {
 
         // El state solo vale una vez
         HttpSession session = request.getSession();
+        if ("github".equals(id) && state != null && state.startsWith(PREFIJO_VINCULAR)) {
+            return terminarVinculacion(code, state, error, session, flash);
+        }
         String stateEsperado = (String) session.getAttribute(ATRIBUTO_STATE + id);
         session.removeAttribute(ATRIBUTO_STATE + id);
 
@@ -79,8 +162,7 @@ public class OAuthController {
             // p.ej. access_denied si el usuario pulsa «Cancelar» en GitHub o Google
             return volverAlLogin(flash, "No se ha iniciado sesión con " + proveedor.getNombre());
         }
-        if (stateEsperado == null || state == null || !MessageDigest.isEqual(
-                stateEsperado.getBytes(StandardCharsets.UTF_8), state.getBytes(StandardCharsets.UTF_8))) {
+        if (!iguales(stateEsperado, state)) {
             return volverAlLogin(flash, "El inicio de sesión con " + proveedor.getNombre()
                     + " ha caducado o no es válido. Inténtalo de nuevo");
         }

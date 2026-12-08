@@ -181,11 +181,13 @@ case "$COMANDO" in
         puerto_libre "$PUERTO_APP"
         paso "Arrancando la app (contenedor $CONTENEDOR_APP) con el perfil postgres-prod"
         # El contenedor no hereda las variables: se le pasan las del login con GitHub y Google
+        # y la clave con la que se cifran los tokens de la sincronización con GitHub
         variables_oauth=()
         for variable in GITHUB_CLIENT_ID GITHUB_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; do
             [[ -n "${!variable:-}" ]] && variables_oauth+=(-e "$variable")
         done
         [[ ${#variables_oauth[@]} -gt 0 ]] && variables_oauth+=(-e APP_URL)
+        [[ -n "${APP_CLAVE_CIFRADO:-}" ]] && variables_oauth+=(-e APP_CLAVE_CIFRADO)
         docker run -d --name "$CONTENEDOR_APP" --network "$RED" -p "$PUERTO_APP:8080" \
             ${variables_oauth[@]+"${variables_oauth[@]}"} "$IMAGEN" \
             --spring.profiles.active=postgres-prod --POSTGRES_HOST="$CONTENEDOR_PROD" > /dev/null

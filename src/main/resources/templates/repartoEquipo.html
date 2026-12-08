@@ -20,6 +20,7 @@
     </div>
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='reparto')"></nav>
+    <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
 
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <span th:text="${error}"></span>
@@ -39,6 +40,7 @@
                         th:selected="${categoria.id == categoriaSeleccionada}"></option>
             </select>
         </div>
+        <th:block th:replace="fragments :: desplegableHito"></th:block>
         <!-- Casilla con forma de chip: al marcarla o desmarcarla se envía el formulario -->
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
@@ -71,47 +73,107 @@
 
     <div class="tablero-contenedor">
         <div class="tablero-reparto" id="tableroReparto">
+            <!-- Las columnas de los @usuario de GitHub que no son del equipo (columna-ajena) no reciben tareas -->
             <section class="columna-reparto" data-usuario-id="" th:attrappend="data-usuario-id=${c.usuarioId}" th:each="c : ${columnas}"
-                     th:classappend="${c.sinAsignar} ? 'columna-sin-asignar'" th:aria-label="${c.resumen}">
+                     th:attr="data-github-login=${c.githubLogin}"
+                     th:classappend="${c.sinAsignar} ? 'columna-sin-asignar' : (${c.deGitHub} ? 'columna-ajena' : '')" th:aria-label="${c.resumen}">
                 <h2 class="columna-reparto-cabecera">
                     <span class="avatar" th:classappend="${c.claseColor}" th:text="${c.iniciales}" aria-hidden="true"></span>
-                    <span class="columna-reparto-nombre" th:text="${c.etiqueta}"></span>
+                    <span class="columna-reparto-nombre" th:unless="${c.deGitHub}" th:text="${c.etiqueta}"></span>
+                    <a class="columna-reparto-nombre" th:if="${c.deGitHub}" th:href="|https://github.com/${c.githubLogin}|"
+                       th:text="${c.etiqueta}" target="_blank" rel="noopener"></a>
                     <span class="columna-reparto-contador" th:text="${#lists.size(c.tareas)}"></span>
+                    <span class="nota-ajeno w-100" th:if="${c.deGitHub}">No está en el equipo: asignada en GitHub</span>
                 </h2>
 
                 <article class="tarjeta-reparto" draggable="true" th:each="tarea : ${c.tareas}"
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
                         <span class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"></span>
+                        <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
                         <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
                     </div>
                     <div class="tarjeta-reparto-pie">
-                        <span class="tarjeta-reparto-categoria" th:if="${tarea.categoriaNombre != null}">
-                            <span class="punto-color" th:style="'background-color: ' + ${tarea.categoriaColor.hex}" aria-hidden="true"></span>
-                            <span th:text="${tarea.categoriaNombre}"></span>
+                        <span class="tarjeta-reparto-categoria" th:each="categoria : ${tarea.categorias}">
+                            <span class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
+                            <span th:text="${categoria.nombre}"></span>
+                        </span>
+                        <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
+                        <!-- Iniciales de todos sus responsables: una tarea compartida sale en la columna de cada uno -->
+                        <span class="tarjeta-reparto-responsables"
+                              th:if="${#lists.size(tarea.responsables) + #lists.size(tarea.githubAjenos) > 1}">
+                            <span class="avatar avatar-pequeno" th:each="r : ${tarea.responsables}" th:classappend="${r.claseColor}"
+                                  th:text="${r.iniciales}" th:title="${r.nombre}" role="img" th:aria-label="${r.nombre}"></span>
+                            <span class="avatar avatar-pequeno avatar-github" th:each="l : ${tarea.githubAjenos}"
+                                  th:text="${#strings.toUpperCase(#strings.substring(l, 0, 1))}"
+                                  th:title="|@${l} (no está en el equipo)|" role="img" th:aria-label="|@${l}|"></span>
                         </span>
                         <!-- Menú «Mover a…»: la forma de reasignar con teclado, con lector de pantalla y en el móvil -->
                         <div class="dropdown ms-auto">
                             <button class="boton-icono" type="button" data-bs-toggle="dropdown" aria-expanded="false"
                                     data-bs-popper-config='{"strategy":"fixed"}' title="Mover a…"
-                                    th:aria-label="'Mover «' + ${tarea.titulo} + '» a otro miembro'">
+                                    th:aria-label="'Cambiar los responsables de «' + ${tarea.titulo} + '»'">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
                                 </svg>
                             </button>
-                            <form class="dropdown-menu dropdown-menu-end menu-mover" method="post"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
-                                <h6 class="dropdown-header">Mover a…</h6>
-                                <th:block th:replace="fragments :: filtrosReparto"></th:block>
-                                <th:block th:each="d : ${destinos}">
-                                    <button class="dropdown-item" type="submit" name="usuarioId" th:value="${d.usuarioId} ?: ''"
-                                            th:unless="${d.usuarioId == tarea.usuarioId}">
-                                        <span class="avatar avatar-pequeno" th:classappend="${d.claseColor}" th:text="${d.iniciales}" aria-hidden="true"></span>
-                                        <span class="menu-mover-nombre" th:text="${d.etiqueta}"></span>
-                                        <span class="menu-mover-contador" th:unless="${d.sinAsignar}" th:text="${#lists.size(d.tareas)}"></span>
+                            <div class="dropdown-menu dropdown-menu-end menu-mover">
+                                <!-- Mover a…: lo mismo que arrastrar desde esta columna -->
+                                <form method="post"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <h6 class="dropdown-header">Mover a…</h6>
+                                    <input type="hidden" name="desde" th:value="${c.usuarioId}"/>
+                                    <input type="hidden" name="desdeGitHub" th:value="${c.githubLogin}"/>
+                                    <th:block th:replace="fragments :: filtrosReparto"></th:block>
+                                    <th:block th:each="d : ${destinos}">
+                                        <button class="dropdown-item" type="submit" name="usuarioId" th:value="${d.usuarioId} ?: ''"
+                                                th:unless="${d.sinAsignar ? c.sinAsignar : #lists.contains(tarea.responsableIds, d.usuarioId)}">
+                                            <span class="avatar avatar-pequeno" th:classappend="${d.claseColor}" th:text="${d.iniciales}" aria-hidden="true"></span>
+                                            <span class="menu-mover-nombre" th:text="${d.etiqueta}"></span>
+                                            <span class="menu-mover-contador" th:unless="${d.sinAsignar}" th:text="${#lists.size(d.tareas)}"></span>
+                                        </button>
+                                    </th:block>
+                                </form>
+                                <!-- Añadir a…: otro responsable más, sin quitar a nadie -->
+                                <form method="post" th:if="${#lists.size(tarea.responsableIds) < #lists.size(miembrosReparto)}"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/responsables/anadir(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <div class="dropdown-divider"></div>
+                                    <h6 class="dropdown-header">Añadir a…</h6>
+                                    <th:block th:replace="fragments :: filtrosReparto"></th:block>
+                                    <th:block th:each="m : ${miembrosReparto}">
+                                        <button class="dropdown-item" type="submit" name="usuarioId" th:value="${m.usuarioId}"
+                                                th:unless="${#lists.contains(tarea.responsableIds, m.usuarioId)}">
+                                            <span class="avatar avatar-pequeno" th:classappend="${m.claseColor}" th:text="${m.iniciales}" aria-hidden="true"></span>
+                                            <span class="menu-mover-nombre" th:text="${m.etiqueta}"></span>
+                                        </button>
+                                    </th:block>
+                                </form>
+                                <!-- Quitar a…: uno de sus responsables -->
+                                <form method="post" th:unless="${#lists.isEmpty(tarea.responsables)}"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/responsables/quitar(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <div class="dropdown-divider"></div>
+                                    <h6 class="dropdown-header">Quitar a…</h6>
+                                    <th:block th:replace="fragments :: filtrosReparto"></th:block>
+                                    <button class="dropdown-item" type="submit" name="usuarioId" th:value="${r.id}"
+                                            th:each="r : ${tarea.responsables}">
+                                        <span class="avatar avatar-pequeno" th:classappend="${r.claseColor}" th:text="${r.iniciales}" aria-hidden="true"></span>
+                                        <span class="menu-mover-nombre" th:text="${r.nombre}"></span>
                                     </button>
-                                </th:block>
-                            </form>
+                                </form>
+                                <!-- Quitar a un @usuario de GitHub que no es del equipo (también se le quita en GitHub) -->
+                                <form method="post" th:unless="${#lists.isEmpty(tarea.githubAjenos)}"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/responsables/quitar-github(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <div class="dropdown-divider" th:if="${#lists.isEmpty(tarea.responsables)}"></div>
+                                    <h6 class="dropdown-header" th:if="${#lists.isEmpty(tarea.responsables)}">Quitar a…</h6>
+                                    <th:block th:replace="fragments :: filtrosReparto"></th:block>
+                                    <button class="dropdown-item" type="submit" name="githubLogin" th:value="${l}"
+                                            th:each="l : ${tarea.githubAjenos}">
+                                        <span class="avatar avatar-pequeno avatar-github" aria-hidden="true"
+                                              th:text="${#strings.toUpperCase(#strings.substring(l, 0, 1))}"></span>
+                                        <span class="menu-mover-nombre" th:text="|@${l}|"></span>
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </article>
@@ -127,16 +189,20 @@
     <!-- Formulario que envía reparto.js al soltar una tarea en una columna o en un avatar -->
     <form id="formReasignar" method="post" hidden>
         <input type="hidden" name="usuarioId" value=""/>
+        <input type="hidden" name="desde" value=""/>
+        <input type="hidden" name="desdeGitHub" value=""/>
         <th:block th:replace="fragments :: filtrosReparto"></th:block>
     </form>
 
-    <!-- Aviso tras reasignar, con Deshacer: vuelve a poner al responsable anterior -->
+    <!-- Aviso tras reasignar, con Deshacer: vuelve a poner los responsables de antes -->
     <div class="aviso-reparto" role="status" th:if="${!#strings.isEmpty(mensaje)}">
         <span th:text="${mensaje}"></span>
         <form method="post" th:if="${deshacerTareaId != null}"
-              th:action="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${deshacerTareaId})}">
+              th:action="@{/equipos/{id}/tareas/{idTarea}/responsables(id=${equipo.id},idTarea=${deshacerTareaId})}">
             <th:block th:replace="fragments :: filtrosReparto"></th:block>
-            <button class="aviso-reparto-deshacer" type="submit" name="usuarioId" th:value="${deshacerUsuarioId} ?: ''">Deshacer</button>
+            <input type="hidden" name="usuarioIds" th:each="idAnterior : ${deshacerResponsableIds}" th:value="${idAnterior}"/>
+            <input type="hidden" name="githubLogins" th:each="loginAnterior : ${deshacerGithubLogins}" th:value="${loginAnterior}"/>
+            <button class="aviso-reparto-deshacer" type="submit">Deshacer</button>
         </form>
         <button type="button" class="btn-close btn-close-white" aria-label="Cerrar el aviso"></button>
     </div>

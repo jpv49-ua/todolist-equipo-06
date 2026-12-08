@@ -5,10 +5,13 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
+import madstodolist.model.RecurrenciaTareaEnum;
 import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -158,13 +161,13 @@ public class TareaEquipoWebTest {
         //Ana crea una tarea y se la asigna a Pedro
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Limpiar los platos")
-                        .param("usuarioId", pedroId.toString()))
+                        .param("responsableIds", pedroId.toString()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/equipos/" + equipoId));
 
         //La tarea existe en el equipo con Pedro como responsable
         assertThat(tareaService.allTareasEquipo(equipoId)).hasSize(1);
-        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getUsuarioId()).isEqualTo(pedroId);
+        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getResponsableIds()).containsExactly(pedroId);
     }
 
     @Test
@@ -177,10 +180,10 @@ public class TareaEquipoWebTest {
 
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Sacar la basura")
-                        .param("usuarioId", ""))
+                        .param("responsableIds", ""))
                 .andExpect(status().is3xxRedirection());
 
-        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getUsuarioId()).isNull();
+        assertThat(tareaService.allTareasEquipo(equipoId).get(0).getResponsableIds()).isEmpty();
     }
 
     @Test
@@ -197,7 +200,7 @@ public class TareaEquipoWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipoId));
 
 
-        assertThat(tareaService.findById(tareaId).getUsuarioId()).isEqualTo(anaId);
+        assertThat(tareaService.findById(tareaId).getResponsableIds()).containsExactly(anaId);
     }
 
     @Test
@@ -405,7 +408,7 @@ public class TareaEquipoWebTest {
                 .andExpect(redirectedUrl("/equipos/" + equipo1))
                 .andExpect(flash().attribute("mensaje", "Tarea «Cortar la cebolla» recuperada"));
         assertThat(tareaService.allTareasEquipo(equipo1)).singleElement()
-                .extracting(TareaData::getUsuarioId).isEqualTo(anaId);
+                .extracting(TareaData::getResponsableIds).isEqualTo(List.of(anaId));
     }
 
     @Test
@@ -790,7 +793,7 @@ public class TareaEquipoWebTest {
         // se edita la tarea eligiendo la prioridad ALTA,
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
                         .param("titulo", "Cortar la cebolla")
-                        .param("usuarioId", anaId.toString())
+                        .param("responsableIds", anaId.toString())
                         .param("prioridad", "ALTA"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/equipos/" + equipoId));
@@ -919,7 +922,7 @@ public class TareaEquipoWebTest {
         // WHEN se edita cambiando la fecha de inicio y dejando vacía la de fin
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
                         .param("titulo", "Cortar la cebolla")
-                        .param("usuarioId", anaId.toString())
+                        .param("responsableIds", anaId.toString())
                         .param("fechaInicio", "2026-12-05")
                         .param("fechaFin", ""))
                 .andExpect(status().is3xxRedirection())
@@ -944,7 +947,7 @@ public class TareaEquipoWebTest {
         // WHEN se edita con un título nuevo y una fecha de fin anterior a la de inicio
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
                         .param("titulo", "Pelar patatas")
-                        .param("usuarioId", anaId.toString())
+                        .param("responsableIds", anaId.toString())
                         .param("fechaInicio", "2026-12-10")
                         .param("fechaFin", "2026-12-05"))
                 .andExpect(status().is3xxRedirection())
@@ -976,6 +979,220 @@ public class TareaEquipoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("01/12/2026 → 15/12/2026"),
                         containsString("Hasta 20/12/2026"))));
+    }
+
+    //
+    // Tareas recurrentes del equipo
+    //
+
+    @Test
+    public void formulariosDeTareaEquipoMuestranElDesplegableDeRecurrenciaConLaActual() throws Exception {
+        // GIVEN una tarea del equipo que se repite cada mes
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Pagar el alquiler").getId();
+        tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 12, 5));
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.MENSUAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN el formulario de nueva tarea tiene el desplegable, sin ninguna recurrencia elegida
+        String nueva = this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(nueva).containsPattern("<select[^>]*name=\"recurrencia\"");
+        assertThat(nueva).containsPattern("<option value=\"\"[^>]*>No se repite</option>");
+        assertThat(nueva).doesNotContainPattern("<option[^>]*selected=\"selected\"[^>]*>(Diaria|Semanal|Mensual)</option>");
+
+        // y el de edición tiene elegida la recurrencia de la tarea
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(
+                        containsString("<option value=\"MENSUAL\" selected=\"selected\">Mensual</option>")));
+    }
+
+    @Test
+    public void nuevaTareaEquipoRecurrenteConFechaLaGuarda() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN crea una tarea del equipo que se repite cada semana, con fecha de inicio
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("fechaInicio", "2026-12-01")
+                        .param("recurrencia", "SEMANAL"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+
+        // THEN la tarea queda guardada como semanal
+        TareaData tarea = tareaService.allTareasEquipo(equipoId).get(0);
+        assertThat(tarea.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
+    }
+
+    @Test
+    public void nuevaTareaEquipoRecurrenteSinFechasNoSeCreaYAvisaDelError() throws Exception {
+        // GIVEN un miembro del equipo logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN intenta crear una tarea diaria sin fechas
+        // THEN vuelve al formulario con el error, como el resto de errores de las tareas de equipo
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Sacar la basura")
+                        .param("recurrencia", "DIARIA"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/nueva"))
+                .andExpect(flash().attribute("error", "Una tarea recurrente necesita una fecha de inicio o de fin"));
+
+        // y la tarea no se ha creado
+        assertThat(tareaService.allTareasEquipo(equipoId)).isEmpty();
+    }
+
+    @Test
+    public void editarTareaEquipoCambiaYQuitaLaRecurrencia() throws Exception {
+        // GIVEN una tarea del equipo con fecha de fin
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 12, 15));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se edita para que se repita cada mes
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Cortar la cebolla")
+                        .param("responsableIds", anaId.toString())
+                        .param("fechaFin", "2026-12-15")
+                        .param("recurrencia", "MENSUAL"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId));
+
+        // THEN la tarea pasa a ser mensual
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.MENSUAL);
+
+        // WHEN se edita eligiendo «No se repite» (valor vacío)
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Cortar la cebolla")
+                        .param("responsableIds", anaId.toString())
+                        .param("fechaFin", "2026-12-15")
+                        .param("recurrencia", ""))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN deja de repetirse
+        assertThat(tareaService.findById(tareaId).getRecurrencia()).isNull();
+    }
+
+    @Test
+    public void editarTareaEquipoRecurrenteQuitandoLasFechasNoCambiaNadaYAvisaDelError() throws Exception {
+        // GIVEN una tarea del equipo semanal con fecha de fin
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, null, LocalDate.of(2026, 12, 15));
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se edita con otro título, sin fechas y manteniendo la recurrencia
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Pelar patatas")
+                        .param("responsableIds", anaId.toString())
+                        .param("fechaFin", "")
+                        .param("recurrencia", "SEMANAL"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(flash().attribute("error", "Una tarea recurrente necesita una fecha de inicio o de fin"));
+
+        // THEN la tarea no ha cambiado: ni el título, ni la fecha, ni la recurrencia
+        TareaData tarea = tareaService.findById(tareaId);
+        assertThat(tarea.getTitulo()).isEqualTo("Cortar la cebolla");
+        assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 15));
+        assertThat(tarea.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+    }
+
+    @Test
+    public void paginaDelEquipoMuestraElIndicadorDeRecurrencia() throws Exception {
+        // GIVEN una tarea asignada diaria y otra sin asignar semanal
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long asignadaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Fregar los platos").getId();
+        tareaService.asignaFechas(asignadaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(asignadaId, RecurrenciaTareaEnum.DIARIA);
+        Long sinAsignarId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.asignaFechas(sinAsignarId, null, LocalDate.of(2026, 12, 20));
+        tareaService.asignaRecurrencia(sinAsignarId, RecurrenciaTareaEnum.SEMANAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN la página del equipo muestra cada cuánto se repite cada una
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("title=\"Se repite cada día\""),
+                        containsString("↻ Diaria"),
+                        containsString("title=\"Se repite cada semana\""),
+                        containsString("↻ Semanal"))));
+    }
+
+    @Test
+    public void completarDesdeElEquipoUnaTareaRecurrenteCreaLaSiguienteYLoAvisa() throws Exception {
+        // GIVEN una tarea semanal del equipo creada por Ana y asignada a los dos, y Luis logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long luisId = addUsuarioBD("luis@gmail.com", "Luis Pérez");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, List.of(anaId, luisId), "Sacar la basura", anaId).getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        tareaService.asignaRecurrencia(tareaId, RecurrenciaTareaEnum.SEMANAL);
+        when(managerUserSession.usuarioLogeado()).thenReturn(luisId);
+
+        // WHEN Luis la marca como hecha desde el desplegable de estado
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId))
+                .andExpect(flash().attribute("mensaje", "Se ha creado la siguiente repetición de «Sacar la basura»"));
+
+        // THEN la original queda hecha y sin recurrencia
+        TareaData original = tareaService.findById(tareaId);
+        assertThat(original.getEstado()).isEqualTo(EstadoTareaEnum.DONE);
+        assertThat(original.getRecurrencia()).isNull();
+
+        // y hay una nueva por hacer una semana después, de los dos, semanal y creada por quien la completó
+        TareaData siguiente = tareaService.allTareasEquipo(equipoId).stream()
+                .filter(t -> !t.getId().equals(tareaId))
+                .findFirst().orElseThrow();
+        assertThat(siguiente.getTitulo()).isEqualTo("Sacar la basura");
+        assertThat(siguiente.getEstado()).isEqualTo(EstadoTareaEnum.TODO);
+        assertThat(siguiente.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 8));
+        assertThat(siguiente.getRecurrencia()).isEqualTo(RecurrenciaTareaEnum.SEMANAL);
+        assertThat(siguiente.getResponsableIds()).containsExactlyInAnyOrder(anaId, luisId);
+        assertThat(siguiente.getCreadaPorId()).isEqualTo(luisId);
+    }
+
+    @Test
+    public void cambiarEstadoDeUnaTareaEquipoNoRecurrenteNoDejaMensajeNiCreaOtra() throws Exception {
+        // GIVEN una tarea del equipo que no se repite
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN se marca como hecha
+        // THEN no hay mensaje (como hasta ahora) y no se crea otra tarea
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado")
+                        .param("estado", "DONE"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeCount(0));
+        assertThat(tareaService.allTareasEquipo(equipoId)).hasSize(1);
     }
 
     //

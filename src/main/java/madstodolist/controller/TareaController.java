@@ -75,23 +75,25 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        // Las fechas se comprueban antes de crear la tarea, para no crearla a medias.
+        // Las fechas y la recurrencia se comprueban antes de crear la tarea, para no crearla a medias.
         // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
         try {
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
+                    tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             model.addAttribute("error", e.getMessage());
             return formNuevaTarea(idUsuario, tareaData, model, session);
         }
 
         TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
-        if (tareaData.getCategoriaId() != null) {
-            tareaService.asignaCategoria(nueva.getId(), tareaData.getCategoriaId());
-        }
+        tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
         if (tareaData.getPrioridad() != null) {
             tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
         }
         tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
+        tareaService.asignaRecurrencia(nueva.getId(), tareaData.getRecurrencia());
+        tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
@@ -102,14 +104,18 @@ public class TareaController {
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
+                                @RequestParam(value="orden", required=false) String orden,
                                 @RequestParam(value="buscar", required=false) String buscar,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas,
-                estado, buscar);
+        String ordenSeleccionado = OrdenTareas.elige(orden, session);
+        List<TareaData> tareas = OrdenTareas.aplica(
+                tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado, buscar),
+                ordenSeleccionado);
+        model.addAttribute("ordenSeleccionado", ordenSeleccionado);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
@@ -170,10 +176,12 @@ public class TareaController {
 
         preparaFormEditarTarea(tarea, model);
         tareaData.setTitulo(tarea.getTitulo());
-        tareaData.setCategoriaId(tarea.getCategoriaId());
+        tareaData.setCategoriaIds(tarea.getCategoriaIds());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setFechaInicio(tarea.getFechaInicio());
         tareaData.setFechaFin(tarea.getFechaFin());
+        tareaData.setRecurrencia(tarea.getRecurrencia());
+        tareaData.setDescripcion(tarea.getDescripcion());
         return "formEditarTarea";
     }
 
@@ -189,10 +197,12 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        // Las fechas se comprueban antes de tocar la tarea, para no dejarla a medias.
+        // Las fechas y la recurrencia se comprueban antes de tocar la tarea, para no dejarla a medias.
         // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
         try {
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
+            tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
+                    tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             model.addAttribute("error", e.getMessage());
             preparaFormEditarTarea(tarea, model);
@@ -200,11 +210,13 @@ public class TareaController {
         }
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo());
-        tareaService.asignaCategoria(idTarea, tareaData.getCategoriaId());
+        tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
         if (tareaData.getPrioridad() != null) {
             tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
         }
         tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
+        tareaService.asignaRecurrencia(idTarea, tareaData.getRecurrencia());
+        tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
@@ -222,12 +234,12 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
-        tareaData.setComentario(tarea.getComentario());
+        tareaData.setDescripcion(tarea.getDescripcion());
         return "detalleTarea";
     }
 
-    @PostMapping("/tareas/{id}/comentario")
-    public String guardaComentario(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+    @PostMapping("/tareas/{id}/descripcion")
+    public String guardaDescripcion(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                    RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -237,19 +249,19 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         try {
-            tareaService.guardaComentario(idTarea, tareaData.getComentario());
+            tareaService.guardaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
-            // Si el comentario no es válido, volvemos al formulario mostrando el error
+            // Si la descripción no es válida, volvemos al formulario mostrando el error
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/tareas/" + idTarea;
         }
-        flash.addFlashAttribute("mensaje", "Comentario guardado correctamente");
+        flash.addFlashAttribute("mensaje", "Descripción guardada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
-    @DeleteMapping("/tareas/{id}/comentario")
+    @DeleteMapping("/tareas/{id}/descripcion")
     @ResponseBody
-    public String borrarComentario(@PathVariable(value="id") Long idTarea, HttpSession session) {
+    public String borrarDescripcion(@PathVariable(value="id") Long idTarea, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -257,7 +269,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        tareaService.borraComentario(idTarea);
+        tareaService.borraDescripcion(idTarea);
         return "";
     }
 
@@ -342,10 +354,26 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        tareaService.cambiaEstadoTarea(idTarea, estado);
-        flash.addFlashAttribute("mensaje", "Estado de la tarea modificado correctamente");
+        TareaData despues = tareaService.cambiaEstadoTarea(idTarea, estado, managerUserSession.usuarioLogeado());
+        flash.addFlashAttribute("mensaje", mensajeCambioEstado(tarea, despues));
         añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    // Mensaje tras cambiar el estado: el aviso de la siguiente repetición si se ha creado, o el de siempre
+    private static String mensajeCambioEstado(TareaData antes, TareaData despues) {
+        String repeticion = mensajeSiguienteRepeticion(antes, despues);
+        return repeticion != null ? repeticion : "Estado de la tarea modificado correctamente";
+    }
+
+    // Aviso de que, al cambiar el estado, se ha creado la siguiente repetición de una tarea recurrente
+    // (null si no). La tarea original solo pierde la recurrencia cuando se crea esa repetición.
+    // Lo usan también las tareas de equipo.
+    static String mensajeSiguienteRepeticion(TareaData antes, TareaData despues) {
+        if (antes.getRecurrencia() != null && despues.getRecurrencia() == null) {
+            return "Se ha creado la siguiente repetición de «" + antes.getTitulo() + "»";
+        }
+        return null;
     }
 
     // Marca o desmarca la tarea como destacada (la estrella del listado). Vuelve al

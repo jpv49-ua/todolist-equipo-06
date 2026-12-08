@@ -41,7 +41,7 @@ public class PaginasErrorTest {
         // THEN
         // se devuelve 401 con una página que explica el problema sin mostrar el código
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        assertThat(respuesta.getBody())
+        assertThat(textoVisible(respuesta.getBody()))
                 .contains("No tienes permiso para ver esta página")
                 .contains("Iniciar sesión")
                 .doesNotContain("401");
@@ -56,7 +56,7 @@ public class PaginasErrorTest {
         // THEN
         // se devuelve 404 con una página que explica el problema sin mostrar el código
         assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(respuesta.getBody())
+        assertThat(textoVisible(respuesta.getBody()))
                 .contains("No hemos encontrado lo que buscas")
                 .doesNotContain("404");
     }
@@ -74,10 +74,16 @@ public class PaginasErrorTest {
         assertThat(metodoNoPermitido.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
         assertThat(peticionIncorrecta.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         for (ResponseEntity<String> respuesta : new ResponseEntity[]{metodoNoPermitido, peticionIncorrecta}) {
-            assertThat(respuesta.getBody())
+            assertThat(textoVisible(respuesta.getBody()))
                     .contains("No hemos podido procesar tu petición")
                     .doesNotContain("405")
                     .doesNotContain("400");
         }
+    }
+
+    // El texto de la página sin las etiquetas: los códigos no pueden salir en lo que se lee, pero sí
+    // pueden aparecer por casualidad en atributos (el hash de un CSS o el jsessionid de un enlace)
+    private static String textoVisible(String html) {
+        return html == null ? "" : html.replaceAll("(?s)<[^>]*>", " ");
     }
 }

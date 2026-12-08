@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Desconectar de GitHub')"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
+
+<div class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-7">
+            <h2>Desconectar de GitHub</h2>
+            <p th:text="'El equipo ' + ${equipo.nombre} + ' dejará de sincronizarse con ' + ${equipo.githubRepo} + '.'"></p>
+            <div class="alert alert-warning">
+                <strong th:text="${numSincronizadas == 1} ? 'Se borrará 1 tarea del equipo' : ('Se borrarán ' + ${numSincronizadas} + ' tareas del equipo')"></strong>:
+                las que vienen de issues o se subieron a GitHub. En GitHub no se toca nada, y si volvéis a conectar se
+                importarán de nuevo. Las tareas que solo están en la app y las categorías se quedan.
+            </div>
+            <form method="post" th:action="@{/equipos/{id}/github/desconectar(id=${equipo.id})}" class="d-flex gap-2">
+                <button class="btn btn-danger" type="submit">Desconectar</button>
+                <a class="btn btn-link" th:href="@{/equipos/{id}/github(id=${equipo.id})}">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

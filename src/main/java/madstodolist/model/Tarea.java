@@ -4,10 +4,15 @@ import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
-@Table(name = "tareas")
+// Una issue de GitHub, como mucho en una tarea de cada equipo
+@Table(name = "tareas", uniqueConstraints = @UniqueConstraint(name = "tareas_equipo_issue_unica",
+        columnNames = {"equipo_id", "github_issue"}))
 public class Tarea implements Serializable {
 
     private static final long serialVersionUID = 1L;
@@ -30,17 +35,40 @@ public class Tarea implements Serializable {
     @JoinColumn(name = "equipo_id")
     private Equipo equipo;
 
-    // Comentario opcional de la tarea (como máximo uno por tarea)
-    private String comentario;
+    // Descripción opcional de la tarea, en Markdown y sin límite de longitud, como el
+    // cuerpo de una issue de GitHub. Hasta la 1.3.0 era el «comentario» de la tarea.
+    @Column(columnDefinition = "text")
+    private String descripcion;
 
     // Estado de la tarea, guardado como texto en la BD
     @Enumerated(EnumType.STRING)
     private EstadoTareaEnum estado = EstadoTareaEnum.TODO;
 
-    // Categoría opcional de la tarea (del mismo usuario o equipo que la tarea)
+    // Responsables de una tarea de equipo (pueden ser varios, como los assignees de una issue
+    // de GitHub; sin ninguno, la tarea está sin asignar). Las tareas personales no tienen:
+    // son de su usuario.
+    @ManyToMany
+    @JoinTable(name = "tarea_responsable",
+            joinColumns = @JoinColumn(name = "fk_tarea"),
+            inverseJoinColumns = @JoinColumn(name = "fk_usuario"))
+    private Set<Usuario> responsables = new HashSet<>();
+
+    // Orden de la tarea de equipo en el tablero, el reparto y el detalle del equipo (las de
+    // menor posición, primero). Las tareas personales no tienen.
+    private Integer posicion;
+
+    // Hito del equipo en el que está la tarea (solo tareas de equipo; como máximo uno)
     @ManyToOne
-    @JoinColumn(name = "categoria_id")
-    private Categoria categoria;
+    @JoinColumn(name = "hito_id")
+    private Hito hito;
+
+    // Categorías de la tarea (del mismo usuario o equipo que la tarea). Puede tener varias,
+    // como una issue de GitHub tiene varias labels.
+    @ManyToMany
+    @JoinTable(name = "tarea_categoria",
+            joinColumns = @JoinColumn(name = "fk_tarea"),
+            inverseJoinColumns = @JoinColumn(name = "fk_categoria"))
+    private Set<Categoria> categorias = new HashSet<>();
 
     // Tarea destacada con una estrella (tipo Gmail). El default de la columna permite
     // añadirla a una tabla con filas; en un equipo la ven igual todos los miembros.
@@ -56,6 +84,89 @@ public class Tarea implements Serializable {
     // Fechas opcionales de inicio y de fin de la tarea (solo el día, sin hora)
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
+
+    // Cada cuánto se repite la tarea, guardado como texto (null: no se repite). Al completarla,
+    // la recurrencia pasa a la siguiente repetición y esta deja de ser recurrente.
+    @Enumerated(EnumType.STRING)
+    private RecurrenciaTareaEnum recurrencia;
+
+    // Quién creó la tarea (opcional: las tareas anteriores a la 1.4.0 no lo saben, y las que
+    // vienen de una issue de GitHub cuyo autor no tiene cuenta en la app solo guardan su
+    // usuario de GitHub en githubAutor)
+    @ManyToOne
+    @JoinColumn(name = "creada_por_id")
+    private Usuario creadaPor;
+
+    @Column(name = "github_autor", length = 39)
+    private String githubAutor;
+
+    // Cuándo se creó y cuándo se cambió por última vez. Se rellenan solas al guardar
+    // (alCrear y alCambiar). El default de las columnas permite añadirlas a una tabla con filas.
+    @Column(name = "creada_en", nullable = false, columnDefinition = "timestamp not null default current_timestamp")
+    private LocalDateTime creadaEn;
+
+    @Column(name = "actualizada_en", nullable = false, columnDefinition = "timestamp not null default current_timestamp")
+    private LocalDateTime actualizadaEn;
+
+    // Sincronización con GitHub (solo tareas de un equipo conectado a un repositorio):
+    // - githubIssue: número de su issue (null: solo está en la app).
+    // - githubActualizadaEn: el updated_at de la issue la última vez que se leyó o se cambió.
+    // - githubHuella: resumen de los campos que se sincronizan tal como están en GitHub; si
+    //   la tarea ya no coincide, tiene cambios sin enviar.
+    // - githubPendiente: hay que crear su issue o no se pudo enviar el último cambio; se
+    //   reintenta con el token de githubPendienteUsuario (quien la cambió).
+    @Column(name = "github_issue")
+    private Integer githubIssue;
+    @Column(name = "github_actualizada_en")
+    private LocalDateTime githubActualizadaEn;
+    @Column(name = "github_huella", length = 64)
+    private String githubHuella;
+    @Column(name = "github_pendiente", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean githubPendiente = false;
+    @ManyToOne
+    @JoinColumn(name = "github_pendiente_usuario_id")
+    private Usuario githubPendienteUsuario;
+    // Su tarjeta en el tablero de GitHub Projects del equipo y su updatedAt la última vez que se vio
+    @Column(name = "github_item_id", length = 100)
+    private String githubItemId;
+    @Column(name = "github_tablero_actualizada_en")
+    private LocalDateTime githubTableroActualizadaEn;
+    // Assignees de su issue que no son miembros del equipo (sus usuarios de GitHub, separados por
+    // comas): son responsables de la tarea, pero solo en GitHub
+    @Column(name = "github_ajenos", length = 500)
+    private String githubAjenos;
+
+    public java.util.List<String> getGithubAjenos() {
+        if (githubAjenos == null || githubAjenos.isBlank()) {
+            return new java.util.ArrayList<>();
+        }
+        return new java.util.ArrayList<>(java.util.Arrays.asList(githubAjenos.split(",")));
+    }
+
+    public void setGithubAjenos(java.util.Collection<String> logins) {
+        java.util.List<String> limpios = new java.util.ArrayList<>();
+        if (logins != null) {
+            for (String login : logins) {
+                if (login != null && !login.isBlank() && limpios.stream().noneMatch(l -> l.equalsIgnoreCase(login.trim()))) {
+                    limpios.add(login.trim());
+                }
+            }
+        }
+        limpios.sort(String.CASE_INSENSITIVE_ORDER);
+        this.githubAjenos = limpios.isEmpty() ? null : String.join(",", limpios);
+    }
+
+    // Pull request mergeada que cerró su issue (y la dejó hecha)
+    @Column(name = "github_cerrada_por_pr")
+    private Integer githubCerradaPorPr;
+
+    public Integer getGithubCerradaPorPr() { return githubCerradaPorPr; }
+
+    public void setGithubCerradaPorPr(Integer githubCerradaPorPr) { this.githubCerradaPorPr = githubCerradaPorPr; }
+
+    // Al aplicar un cambio de GitHub se guarda su fecha en actualizadaEn, en lugar de la de ahora
+    @Transient
+    private boolean cambioDeGitHub = false;
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -91,12 +202,12 @@ public class Tarea implements Serializable {
         this.titulo = titulo;
     }
 
-    public String getComentario() {
-        return comentario;
+    public String getDescripcion() {
+        return descripcion;
     }
 
-    public void setComentario(String comentario) {
-        this.comentario = comentario;
+    public void setDescripcion(String descripcion) {
+        this.descripcion = descripcion;
     }
 
     public Equipo getEquipo() {
@@ -111,9 +222,17 @@ public class Tarea implements Serializable {
 
     public void setEstado(EstadoTareaEnum estado) { this.estado = estado; }
 
-    public Categoria getCategoria() { return categoria; }
+    public Set<Categoria> getCategorias() { return categorias; }
 
-    public void setCategoria(Categoria categoria) { this.categoria = categoria; }
+    public Set<Usuario> getResponsables() { return responsables; }
+
+    public Integer getPosicion() { return posicion; }
+
+    public void setPosicion(Integer posicion) { this.posicion = posicion; }
+
+    public Hito getHito() { return hito; }
+
+    public void setHito(Hito hito) { this.hito = hito; }
 
     public boolean isDestacada() { return destacada; }
 
@@ -123,6 +242,10 @@ public class Tarea implements Serializable {
 
     public void setPrioridad(PrioridadTareaEnum prioridad) { this.prioridad = prioridad; }
 
+    public RecurrenciaTareaEnum getRecurrencia() { return recurrencia; }
+
+    public void setRecurrencia(RecurrenciaTareaEnum recurrencia) { this.recurrencia = recurrencia; }
+
     public LocalDate getFechaInicio() { return fechaInicio; }
 
     public void setFechaInicio(LocalDate fechaInicio) { this.fechaInicio = fechaInicio; }
@@ -130,6 +253,73 @@ public class Tarea implements Serializable {
     public LocalDate getFechaFin() { return fechaFin; }
 
     public void setFechaFin(LocalDate fechaFin) { this.fechaFin = fechaFin; }
+
+    public Usuario getCreadaPor() { return creadaPor; }
+
+    public void setCreadaPor(Usuario creadaPor) { this.creadaPor = creadaPor; }
+
+    public String getGithubAutor() { return githubAutor; }
+
+    public void setGithubAutor(String githubAutor) { this.githubAutor = githubAutor; }
+
+    public LocalDateTime getCreadaEn() { return creadaEn; }
+
+    // Solo para conservar la fecha de una tarea recuperada o de una issue importada
+    public void setCreadaEn(LocalDateTime creadaEn) { this.creadaEn = creadaEn; }
+
+    public LocalDateTime getActualizadaEn() { return actualizadaEn; }
+
+    @PrePersist
+    void alCrear() {
+        LocalDateTime ahora = LocalDateTime.now();
+        if (creadaEn == null) {
+            creadaEn = ahora;
+        }
+        if (!cambioDeGitHub || actualizadaEn == null) {
+            actualizadaEn = ahora;
+        }
+    }
+
+    @PreUpdate
+    void alCambiar() {
+        if (!cambioDeGitHub) {
+            actualizadaEn = LocalDateTime.now();
+        }
+    }
+
+    // Cambio que viene de GitHub, hecho allí en esa fecha
+    public void cambioDeGitHub(LocalDateTime cuando) {
+        cambioDeGitHub = true;
+        actualizadaEn = cuando;
+    }
+
+    public String getGithubItemId() { return githubItemId; }
+
+    public void setGithubItemId(String githubItemId) { this.githubItemId = githubItemId; }
+
+    public LocalDateTime getGithubTableroActualizadaEn() { return githubTableroActualizadaEn; }
+
+    public void setGithubTableroActualizadaEn(LocalDateTime githubTableroActualizadaEn) { this.githubTableroActualizadaEn = githubTableroActualizadaEn; }
+
+    public Integer getGithubIssue() { return githubIssue; }
+
+    public void setGithubIssue(Integer githubIssue) { this.githubIssue = githubIssue; }
+
+    public LocalDateTime getGithubActualizadaEn() { return githubActualizadaEn; }
+
+    public void setGithubActualizadaEn(LocalDateTime githubActualizadaEn) { this.githubActualizadaEn = githubActualizadaEn; }
+
+    public String getGithubHuella() { return githubHuella; }
+
+    public void setGithubHuella(String githubHuella) { this.githubHuella = githubHuella; }
+
+    public boolean isGithubPendiente() { return githubPendiente; }
+
+    public void setGithubPendiente(boolean githubPendiente) { this.githubPendiente = githubPendiente; }
+
+    public Usuario getGithubPendienteUsuario() { return githubPendienteUsuario; }
+
+    public void setGithubPendienteUsuario(Usuario githubPendienteUsuario) { this.githubPendienteUsuario = githubPendienteUsuario; }
 
     // Getters y setters de la relación muchos-a-uno con Usuario
 

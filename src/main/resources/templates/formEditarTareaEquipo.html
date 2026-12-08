@@ -36,14 +36,7 @@
                                    th:field="*{titulo}" type="text"/>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="categoriaId">Categoría</label>
-                            <select class="form-select" id="categoriaId" th:field="*{categoriaId}">
-                                <option value="">— Sin categoría —</option>
-                                <option th:each="categoria : ${categorias}" th:value="${categoria.id}"
-                                        th:text="${categoria.nombre}"></option>
-                            </select>
-                        </div>
+                        <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
 
                         <div class="mb-3">
                             <label for="prioridad">Prioridad</label>
@@ -53,18 +46,11 @@
                             </select>
                         </div>
 
+                        <div th:replace="fragments :: selectorHito"></div>
                         <div th:replace="fragments :: camposFechas"></div>
+                        <div th:replace="fragments :: campoDescripcion"></div>
 
-                        <div class="mb-0">
-                            <label for="usuarioId">¿Quién se encarga?</label>
-                            <select class="form-select" id="usuarioId" name="usuarioId"
-                                    th:field="*{usuarioId}">
-                                <option value="">— Sin asignar —</option>
-                                <option th:each="miembro : ${miembros}" th:value="${miembro.id}"
-                                        th:text="${miembro.nombre} ?: ${miembro.email}"></option>
-                            </select>
-                            <small class="form-text text-muted">Solo puedes asignarla a miembros del equipo.</small>
-                        </div>
+                        <div th:replace="fragments :: casillasResponsables"></div>
                     </form>
                 </div>
                 <div class="card-footer bg-body">
