@@ -13,7 +13,12 @@
         <div class="col">
             <div class="d-flex justify-content-between align-items-start">
                 <h2 class="mb-0" th:text="'Equipo ' + ${equipo.nombre}"></h2>
-                <div class="text-nowrap">
+                <div class="cabecera-acciones">
+                    <!-- th:replace se aplica antes que th:if, por eso la condición va en un th:block -->
+                    <th:block th:if="${esMiembro}">
+                        <nav th:replace="fragments :: selectorVista (urlLista=${'/equipos/' + equipo.id},
+                             urlCalendario=${'/equipos/' + equipo.id + '/calendario'}, activa='lista')"></nav>
+                    </th:block>
                     <form class="d-inline" method="post"
                           th:unless="${esMiembro or solicitudPendiente or (equipo.privado and !usuario.admin)}"
                           th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">

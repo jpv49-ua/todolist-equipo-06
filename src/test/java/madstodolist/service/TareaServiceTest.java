@@ -819,6 +819,55 @@ public class TareaServiceTest {
                 .extracting(TareaData::getTitulo).containsExactly("Pagar la luz");
     }
 
+    @Test
+    public void tareasUsuarioEnPeriodoDevuelveLasTareasConFechasDentroDelPeriodo() {
+        // GIVEN un usuario con una tarea con fechas dentro de diciembre y otra sin fechas
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 5));
+
+        // WHEN se piden sus tareas de diciembre
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(usuarioId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN solo sale la que tiene fechas
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
+
+    @Test
+    public void tareasUsuarioEnPeriodoNoDevuelveLasTareasConFechasFueraDelPeriodo() {
+        // GIVEN una tarea de noviembre y otra de enero
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 11, 10), LocalDate.of(2026, 11, 20));
+        Long eneroId = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el seguro").getId();
+        tareaService.asignaFechas(eneroId, LocalDate.of(2027, 1, 2), LocalDate.of(2027, 1, 3));
+
+        // WHEN se piden sus tareas de diciembre
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(usuarioId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN no sale ninguna
+        assertThat(tareas).isEmpty();
+    }
+
+    @Test
+    public void tareasUsuarioEnPeriodoIncluyeLasQueCruzanElPeriodoYLasDeUnaSolaFecha() {
+        // GIVEN una tarea de noviembre a enero y otra con solo fecha de fin el 31 de diciembre
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 11, 20), LocalDate.of(2027, 1, 10));
+        Long soloFinId = tareaService.nuevaTareaUsuario(usuarioId, "Pagar el seguro").getId();
+        tareaService.asignaFechas(soloFinId, null, LocalDate.of(2026, 12, 31));
+
+        // WHEN se piden sus tareas de diciembre
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(usuarioId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN salen las dos
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche", "Pagar el seguro");
+    }
+
     //
     // Tareas recurrentes
     //
@@ -1053,5 +1102,24 @@ public class TareaServiceTest {
         // THEN
         // la repetición que ya se creó se queda y no se crea otra.
         assertThat(otrasConTitulo(usuarioId, "Lavar coche", tareaId)).hasSize(1);
+    }
+
+    @Test
+    public void tareasUsuarioEnPeriodoNoDevuelveLasTareasDescartadas() {
+        // GIVEN dos tareas de diciembre, una de ellas descartada
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long lavarId = ids.get("tareaId");
+        Long dniId = otrasConTitulo(usuarioId, "Renovar DNI", null).get(0).getId();
+        tareaService.asignaFechas(lavarId, LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 5));
+        tareaService.asignaFechas(dniId, LocalDate.of(2026, 12, 10), null);
+        tareaService.cambiaEstadoTarea(dniId, EstadoTareaEnum.DESCARTADA);
+
+        // WHEN se piden sus tareas de diciembre
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(usuarioId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN la descartada no sale: no es trabajo de nadie
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
     }
 }

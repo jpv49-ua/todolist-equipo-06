@@ -395,6 +395,24 @@ public class TareaEquipoServiceTest {
         assertThat(tareaService.allTareasEquipo(equipoId, null, false, false, null, " ")).hasSize(3);
     }
 
+    @Test
+    public void tareasEquipoEnPeriodoDevuelveLasTareasDelEquipoQueSeSolapanConElPeriodo() {
+        // GIVEN un equipo con una tarea de diciembre, otra de enero y otra sin fechas
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long diciembreId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        tareaService.asignaFechas(diciembreId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        Long eneroId = tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz").getId();
+        tareaService.asignaFechas(eneroId, LocalDate.of(2027, 1, 5), null);
+        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
+
+        // WHEN se piden las tareas del equipo de diciembre
+        List<TareaData> tareas = tareaService.tareasEquipoEnPeriodo(equipoId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN solo sale la de diciembre
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");
+    }
+
     //
     // Tareas recurrentes de equipo
     //
@@ -544,5 +562,23 @@ public class TareaEquipoServiceTest {
         // THEN
         // no se crea ninguna repetición.
         assertThat(tareaService.allTareasEquipo(equipoId)).hasSize(1);
+    }
+
+    @Test
+    public void tareasEquipoEnPeriodoNoDevuelveLasTareasDescartadas() {
+        // GIVEN un equipo con dos tareas de diciembre, una de ellas descartada
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        Long platosId = tareaService.nuevaTareaEquipo(equipoId, null, "Limpiar los platos").getId();
+        tareaService.asignaFechas(platosId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 15));
+        Long basuraId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.asignaFechas(basuraId, null, LocalDate.of(2026, 12, 20));
+        tareaService.cambiaEstadoTarea(basuraId, EstadoTareaEnum.DESCARTADA);
+
+        // WHEN se piden las tareas del equipo de diciembre
+        List<TareaData> tareas = tareaService.tareasEquipoEnPeriodo(equipoId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN la descartada no sale
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Limpiar los platos");
     }
 }

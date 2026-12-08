@@ -14,7 +14,11 @@
             <h1>Mis tareas</h1>
             <p th:text="'Listado de tareas de ' + (${usuario.nombre} ?: ${usuario.email})"></p>
         </div>
-        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+        <div class="cabecera-acciones">
+            <nav th:replace="fragments :: selectorVista (urlLista=${'/usuarios/' + usuario.id + '/tareas'},
+                 urlCalendario=${'/usuarios/' + usuario.id + '/calendario'}, activa='lista')"></nav>
+            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+        </div>
     </div>
 
     <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">

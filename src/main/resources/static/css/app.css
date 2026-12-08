@@ -432,6 +432,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .icono-tareas::before,
 .icono-estrella::before,
+.icono-calendario::before,
 .icono-equipos::before,
 .icono-categorias::before,
 .icono-usuarios::before,
@@ -451,6 +452,10 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .icono-estrella {
     --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E");
+}
+
+.icono-calendario {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
 }
 
 .icono-equipos {
@@ -519,6 +524,48 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .cabecera-pagina p {
     margin: .25rem 0 0;
     color: var(--bs-secondary-color);
+}
+
+/* Botones de la derecha de la cabecera: selector de vista y botón principal */
+.cabecera-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+
+/* Selector de vista Lista | Calendario: dos botones unidos, el activo relleno */
+.selector-vista {
+    display: inline-flex;
+    padding: .1875rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 999px;
+}
+
+.selector-vista-opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .3125rem .875rem;
+    border-radius: 999px;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+.selector-vista-opcion::before {
+    width: 16px;
+    height: 16px;
+}
+
+.selector-vista-opcion:hover {
+    color: var(--bs-body-color);
+}
+
+.selector-vista-opcion[aria-current="page"] {
+    background-color: var(--acento-suave);
+    color: var(--acento);
 }
 
 .chips {
@@ -788,6 +835,114 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     .tabla-tareas .celda-fechas { order: 2; }
     .tabla-tareas .celda-estado { order: 3; }
     .tabla-tareas .tarea-acciones { order: 4; margin-left: auto; }
+}
+
+/* ---------- Calendario mensual de tareas (personal y de equipo) ---------- */
+
+.calendario-navegacion {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.calendario-navegacion .boton-icono {
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.calendario-titulo {
+    margin: 0 0 0 .5rem;
+    font-size: 1.375rem;
+}
+
+.calendario-contenedor {
+    overflow-x: auto;
+}
+
+.calendario {
+    width: 100%;
+    min-width: 42rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.calendario th {
+    padding: .375rem;
+    font-size: .75rem;
+    font-weight: 600;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.calendario abbr {
+    text-decoration: none;
+    cursor: default;
+}
+
+.calendario td {
+    height: 7rem;
+    padding: .25rem;
+    vertical-align: top;
+    border: 1px solid var(--bs-border-color);
+}
+
+.calendario td.fuera-del-mes {
+    background-color: rgba(var(--bs-body-color-rgb), .03);
+}
+
+.calendario td.fuera-del-mes .calendario-numero {
+    color: var(--bs-secondary-color);
+}
+
+.calendario-numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-bottom: .125rem;
+    border-radius: 50%;
+    font-size: .8125rem;
+    font-weight: 500;
+}
+
+.calendario td.hoy .calendario-numero {
+    background-color: var(--acento);
+    color: var(--acento-contraste);
+}
+
+/* Cada tarea es una etiqueta de una línea; el título completo sale al pasar el ratón */
+.calendario-tarea {
+    display: block;
+    margin-bottom: .125rem;
+    padding: .0625rem .375rem;
+    border-radius: .375rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: .75rem;
+    text-decoration: none;
+    background-color: rgba(var(--acento-rgb), .15);
+    color: var(--bs-body-color);
+}
+
+.calendario-tarea:hover {
+    background-color: rgba(var(--acento-rgb), .3);
+    color: var(--bs-body-color);
+}
+
+.calendario-tarea.estado-IN_PROGRESS {
+    background-color: rgba(37, 99, 235, .15);
+}
+
+.calendario-tarea.estado-DONE {
+    background-color: rgba(var(--bs-body-color-rgb), .06);
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
 }
 
 /* ---------- Login y registro (sin menú): formulario centrado en una tarjeta ---------- */

@@ -1403,4 +1403,67 @@ public class TareaEquipoWebTest {
                         containsString("Cortar la cebolla"),
                         not(containsString("No hay tareas que coincidan")))));
     }
+
+    @Test
+    public void calendarioDelEquipoMuestraElMesYSusTareasConFechas() throws Exception {
+        // GIVEN un equipo con una tarea asignada y otra sin asignar en diciembre
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long asignadaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(asignadaId, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 2));
+        Long sinAsignarId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.asignaFechas(sinAsignarId, null, LocalDate.of(2026, 12, 20));
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN el calendario del equipo de diciembre muestra el mes y las dos tareas
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Diciembre de 2026"),
+                        containsString("Cortar la cebolla"),
+                        containsString("Sacar la basura"),
+                        containsString("/equipos/" + equipoId + "/tareas/" + asignadaId + "/editar"))));
+    }
+
+    @Test
+    public void calendarioDelEquipoDeUnNoMiembroDevuelveUnauthorized() throws Exception {
+        // GIVEN un equipo del que el usuario logeado no es miembro
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN no puede ver su calendario
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void laPaginaDelEquipoTieneElBotonParaCambiarAlCalendario() throws Exception {
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // El selector de vista marca «Lista» y enlaza con el calendario del equipo
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Lista</a>");
+        assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/equipos/"
+                + equipoId + "/calendario\"[^>]*>Calendario</a>");
+    }
+
+    @Test
+    public void quienNoEsMiembroNoVeElBotonDelCalendarioDelEquipo() throws Exception {
+        // GIVEN un equipo público del que el usuario logeado no es miembro
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN, THEN ve el equipo pero no el enlace a su calendario
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("/equipos/" + equipoId + "/calendario"))));
+    }
 }

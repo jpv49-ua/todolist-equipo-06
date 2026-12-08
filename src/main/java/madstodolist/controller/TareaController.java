@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.dto.CalendarioMes;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
@@ -20,6 +21,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import javax.servlet.http.HttpSession;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Optional;
 
@@ -127,6 +130,29 @@ public class TareaController {
         model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
         return "listaTareas";
+    }
+
+    // Calendario mensual de las tareas personales con fechas. Sin mes, el mes actual.
+    @GetMapping("/usuarios/{id}/calendario")
+    public String calendarioTareas(@PathVariable(value="id") Long idUsuario,
+                                   @RequestParam(value="mes", required=false) YearMonth mes,
+                                   Model model) {
+        comprobarUsuarioLogeado(idUsuario);
+
+        LocalDate hoy = LocalDate.now();
+        YearMonth mesMostrado = mes != null ? mes : YearMonth.from(hoy);
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(idUsuario,
+                CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas));
+        model.addAttribute("titulo", "Mi calendario");
+        model.addAttribute("subtitulo", "Tareas de " + (usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail()));
+        model.addAttribute("urlCalendario", "/usuarios/" + idUsuario + "/calendario");
+        model.addAttribute("urlLista", "/usuarios/" + idUsuario + "/tareas");
+        // Al pulsar una tarea se abre su formulario de edición: /tareas/{id}/editar
+        model.addAttribute("urlTareas", "/tareas/");
+        return "calendario";
     }
 
     // Datos que necesita el formulario de edición de una tarea personal, además de tareaData

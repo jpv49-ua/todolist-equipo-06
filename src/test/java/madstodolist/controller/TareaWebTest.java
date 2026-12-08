@@ -1453,4 +1453,88 @@ public class TareaWebTest {
                         containsString("href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true&amp;estado=TODO\""),
                         containsString(">Quitar búsqueda</a>"))));
     }
+
+    @Test
+    public void calendarioDelUsuarioMuestraElMesYSusTareasConFechas() throws Exception {
+        // GIVEN una tarea del 3 al 5 de diciembre
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 5));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN el calendario de diciembre muestra el mes y la tarea
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Diciembre de 2026"),
+                        containsString("Lavar coche"))));
+    }
+
+    @Test
+    public void calendarioDeOtroUsuarioDevuelveUnauthorized() throws Exception {
+        // GIVEN un usuario con tareas y otro usuario logeado
+        Map<String, Long> ids = addUsuarioTareasBD();
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(otroId);
+
+        // WHEN, THEN no puede ver su calendario
+        this.mockMvc.perform(get("/usuarios/" + ids.get("usuarioId") + "/calendario"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void calendarioSinMesMuestraElMesActual() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El título lleva el año actual y el día de hoy está marcado
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString(" de " + LocalDate.now().getYear()),
+                        containsString("aria-current=\"date\""))));
+    }
+
+    @Test
+    public void elMenuTieneUnEnlaceAlCalendario() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El menú lateral enlaza con el calendario del usuario
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<a[^>]*href=\"/usuarios/" + usuarioId + "/calendario\"[^>]*>Calendario</a>");
+    }
+
+    @Test
+    public void elListadoDeTareasTieneElBotonParaCambiarAlCalendario() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El selector de vista marca «Lista» y enlaza con el calendario
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Lista</a>");
+        assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/usuarios/"
+                + usuarioId + "/calendario\"[^>]*>Calendario</a>");
+    }
+
+    @Test
+    public void elCalendarioTieneElBotonParaVolverALaLista() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // El selector de vista marca «Calendario» y enlaza con la lista
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Calendario</a>\\s*</nav>");
+        assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/usuarios/"
+                + usuarioId + "/tareas\"[^>]*>Lista</a>");
+    }
 }
