@@ -738,20 +738,21 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
-    // Tareas personales del usuario que se ven en el calendario entre desde y hasta.
-    // Las descartadas no salen: no son trabajo de nadie.
+    // Tareas personales del usuario que se ven en el calendario entre desde y hasta
     @Transactional(readOnly = true)
     public List<TareaData> tareasUsuarioEnPeriodo(Long idUsuario, LocalDate desde, LocalDate hasta) {
-        return allTareasUsuario(idUsuario).stream()
-                .filter(tarea -> tarea.getEstado() != EstadoTareaEnum.DESCARTADA)
-                .filter(tarea -> tarea.seSolapaCon(desde, hasta))
-                .collect(Collectors.toList());
+        return enCalendario(allTareasUsuario(idUsuario), desde, hasta);
     }
 
     // Tareas del equipo (asignadas o no) que se ven en el calendario entre desde y hasta
     @Transactional(readOnly = true)
     public List<TareaData> tareasEquipoEnPeriodo(Long idEquipo, LocalDate desde, LocalDate hasta) {
-        return allTareasEquipo(idEquipo).stream()
+        return enCalendario(allTareasEquipo(idEquipo), desde, hasta);
+    }
+
+    // Las tareas que ocupan algún día entre desde y hasta, sin las descartadas: no son trabajo de nadie
+    private List<TareaData> enCalendario(List<TareaData> tareas, LocalDate desde, LocalDate hasta) {
+        return tareas.stream()
                 .filter(tarea -> tarea.getEstado() != EstadoTareaEnum.DESCARTADA)
                 .filter(tarea -> tarea.seSolapaCon(desde, hasta))
                 .collect(Collectors.toList());
