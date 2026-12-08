@@ -752,6 +752,7 @@ public class TareaService {
     @Transactional(readOnly = true)
     public List<TareaData> tareasEquipoEnPeriodo(Long idEquipo, LocalDate desde, LocalDate hasta) {
         return allTareasEquipo(idEquipo).stream()
+                .filter(tarea -> tarea.getEstado() != EstadoTareaEnum.DESCARTADA)
                 .filter(tarea -> tarea.seSolapaCon(desde, hasta))
                 .collect(Collectors.toList());
     }
