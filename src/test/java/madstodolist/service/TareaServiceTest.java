@@ -1103,4 +1103,23 @@ public class TareaServiceTest {
         // la repetición que ya se creó se queda y no se crea otra.
         assertThat(otrasConTitulo(usuarioId, "Lavar coche", tareaId)).hasSize(1);
     }
+
+    @Test
+    public void tareasUsuarioEnPeriodoNoDevuelveLasTareasDescartadas() {
+        // GIVEN dos tareas de diciembre, una de ellas descartada
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long lavarId = ids.get("tareaId");
+        Long dniId = otrasConTitulo(usuarioId, "Renovar DNI", null).get(0).getId();
+        tareaService.asignaFechas(lavarId, LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 5));
+        tareaService.asignaFechas(dniId, LocalDate.of(2026, 12, 10), null);
+        tareaService.cambiaEstadoTarea(dniId, EstadoTareaEnum.DESCARTADA);
+
+        // WHEN se piden sus tareas de diciembre
+        List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(usuarioId,
+                LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31));
+
+        // THEN la descartada no sale: no es trabajo de nadie
+        assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+    }
 }
