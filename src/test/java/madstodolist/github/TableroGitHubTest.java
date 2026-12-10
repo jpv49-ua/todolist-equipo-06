@@ -214,12 +214,12 @@ public class TableroGitHubTest {
     public void quitarLaPrioridadDeLaTarjetaDejaLaTareaSinPrioridad() {
         Long idTarea = conectaConTablero(issue(1));
         when(api.tarjetas(anyString(), eq("P1"))).thenReturn(List.of(
-                tarjeta(1, LocalDateTime.now().minusMinutes(1)).opcion("PRIORIDAD", "o-p2")));
+                tarjeta(1, LocalDateTime.now()).opcion("PRIORIDAD", "o-p2")));
         sincronizacion.sincronizaEquipo(equipo);
         assertThat(tareaService.findById(idTarea).getPrioridad()).isEqualTo(PrioridadTareaEnum.BAJA);
 
-        // En GitHub se le quita la prioridad a la tarjeta
-        when(api.tarjetas(anyString(), eq("P1"))).thenReturn(List.of(tarjeta(1, LocalDateTime.now())));
+        // Después, en GitHub se le quita la prioridad a la tarjeta
+        when(api.tarjetas(anyString(), eq("P1"))).thenReturn(List.of(tarjeta(1, LocalDateTime.now().plusMinutes(1))));
         sincronizacion.sincronizaEquipo(equipo);
 
         assertThat(tareaService.findById(idTarea).getPrioridad()).isNull();
