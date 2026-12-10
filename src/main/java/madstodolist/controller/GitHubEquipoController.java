@@ -8,6 +8,7 @@ import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.github.CampoGitHub;
 import madstodolist.github.ProyectoGitHub;
 import madstodolist.github.SincronizacionGitHub;
 import madstodolist.github.TableroGitHub;
@@ -28,7 +29,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 // Pestaña GitHub del equipo: conectar el equipo a un repositorio, sincronizar ahora, desconectar
 // y subir a GitHub las tareas que solo están en la app. Cualquier miembro puede hacerlo (para
@@ -116,7 +119,15 @@ public class GitHubEquipoController {
                     ProyectoGitHub proyecto = sincronizacion.proyectoDelEquipo(idEquipo, usuario.getId());
                     model.addAttribute("proyecto", proyecto);
                     model.addAttribute("campoEstado", proyecto.campo(String.valueOf(tablero.getCampoEstado())));
-                    model.addAttribute("campoPrioridad", proyecto.campo(String.valueOf(tablero.getCampoPrioridad())));
+                    CampoGitHub campoPrioridad = proyecto.campo(String.valueOf(tablero.getCampoPrioridad()));
+                    model.addAttribute("campoPrioridad", campoPrioridad);
+                    if (campoPrioridad != null) {
+                        // Las opciones se muestran diciendo a qué prioridad corresponden («Alta (P0)»)
+                        Map<String, String> nombresPrioridad = new LinkedHashMap<>();
+                        campoPrioridad.getOpciones().keySet().forEach(nombre ->
+                                nombresPrioridad.put(nombre, SincronizacionGitHub.nombreOpcionPrioridad(nombre)));
+                        model.addAttribute("nombresPrioridad", nombresPrioridad);
+                    }
                 } catch (SincronizacionGitHubException e) {
                     model.addAttribute("errorProyecto", e.getMessage());
                 }

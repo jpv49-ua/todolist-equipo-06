@@ -163,7 +163,7 @@
                                         th:with="elegida=${col[0] == 'prioridadAlta'} ? ${tablero.prioridadAlta} : (${col[0] == 'prioridadMedia'} ? ${tablero.prioridadMedia} : ${tablero.prioridadBaja})">
                                     <option value="">—</option>
                                     <option th:each="opcion : ${campoPrioridad.opciones}" th:value="${opcion.value}"
-                                            th:text="${opcion.key}" th:selected="${opcion.value == elegida}"></option>
+                                            th:text="${nombresPrioridad[opcion.key]}" th:selected="${opcion.value == elegida}"></option>
                                 </select>
                             </div>
                         </div>

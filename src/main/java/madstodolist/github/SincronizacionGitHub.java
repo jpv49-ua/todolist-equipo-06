@@ -1154,8 +1154,21 @@ public class SincronizacionGitHub {
     // Nombre con el que se muestra una opción del campo de la prioridad: dice a qué prioridad
     // corresponde («P0» → «Alta (P0)»)
     public static String nombreOpcionPrioridad(String nombre) {
-        throw new UnsupportedOperationException("Sin implementar");
+        String limpio = nombre.replaceAll("^[^\\p{L}\\p{N}]+", "").trim();
+        for (PrioridadTareaEnum prioridad : PrioridadTareaEnum.values()) {
+            if (NOMBRES_PRIORIDAD.get(prioridad).stream().anyMatch(limpio::equalsIgnoreCase)) {
+                return limpio.equalsIgnoreCase(prioridad.getDescripcion())
+                        ? nombre : prioridad.getDescripcion() + " (" + nombre + ")";
+            }
+        }
+        return nombre;
     }
+
+    // Nombres de las opciones del campo de la prioridad que corresponden a cada prioridad
+    private static final Map<PrioridadTareaEnum, List<String>> NOMBRES_PRIORIDAD = Map.of(
+            PrioridadTareaEnum.ALTA, List.of("high", "alta", "p0"),
+            PrioridadTareaEnum.MEDIA, List.of("medium", "media", "p1"),
+            PrioridadTareaEnum.BAJA, List.of("low", "baja", "p2"));
 
     // Id de la opción con alguno de esos nombres (sin mayúsculas ni emojis delante)
     private static String opcion(CampoGitHub campo, String... nombres) {
