@@ -116,6 +116,21 @@ public class TableroGitHubWebTest {
     }
 
     @Test
+    public void lasOpcionesDePrioridadDicenQuePrioridadSon() throws Exception {
+        // Tablero hecho con la plantilla de GitHub: su campo Priority tiene las opciones P0, P1 y P2
+        when(api.proyecto(anyString(), eq(URL))).thenReturn(new ProyectoGitHub("P1", "Tablero del equipo", URL, List.of(
+                CampoGitHub.seleccion("PRIORIDAD", "Priority", Map.of("P0", "o-p0", "P1", "o-p1", "P2", "o-p2")))));
+        String url = "/equipos/" + equipo + "/github";
+        this.mockMvc.perform(post(url + "/tablero").param("url", URL)).andExpect(redirectedUrl(url));
+
+        this.mockMvc.perform(get(url))
+                .andExpect(content().string(allOf(
+                        matchesPattern("(?s).*value=\"o-p0\"[^>]*>Alta \\(P0\\)<.*"),
+                        matchesPattern("(?s).*value=\"o-p1\"[^>]*>Media \\(P1\\)<.*"),
+                        matchesPattern("(?s).*value=\"o-p2\"[^>]*>Baja \\(P2\\)<.*"))));
+    }
+
+    @Test
     public void unaUrlQueNoEsUnTableroDaError() throws Exception {
         this.mockMvc.perform(post("/equipos/" + equipo + "/github/tablero").param("url", "https://github.com/dueno/repo"))
                 .andExpect(flash().attribute("error", containsString("projects")));
