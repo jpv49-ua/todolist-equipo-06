@@ -139,6 +139,18 @@ public class TableroGitHubTest {
     }
 
     @Test
+    public void elNombreDeUnaOpcionDePrioridadDiceQuePrioridadEs() {
+        assertThat(SincronizacionGitHub.nombreOpcionPrioridad("P0")).isEqualTo("Alta (P0)");
+        assertThat(SincronizacionGitHub.nombreOpcionPrioridad("P1")).isEqualTo("Media (P1)");
+        assertThat(SincronizacionGitHub.nombreOpcionPrioridad("p2")).isEqualTo("Baja (p2)");
+        assertThat(SincronizacionGitHub.nombreOpcionPrioridad("🔥 P0")).isEqualTo("Alta (🔥 P0)");
+        assertThat(SincronizacionGitHub.nombreOpcionPrioridad("High")).isEqualTo("Alta (High)");
+        // Si ya lo dice, o no es una prioridad conocida, se queda como está
+        assertThat(SincronizacionGitHub.nombreOpcionPrioridad("Media")).isEqualTo("Media");
+        assertThat(SincronizacionGitHub.nombreOpcionPrioridad("Urgente")).isEqualTo("Urgente");
+    }
+
+    @Test
     public void elTableroTieneQueSerUnaUrlDeGitHubProjectsYElEquipoEstarConectado() {
         assertThatThrownBy(() -> sincronizacion.ponTablero(equipo, URL, ana))
                 .isInstanceOf(SincronizacionGitHubException.class).hasMessageContaining("repositorio");

@@ -1151,6 +1151,12 @@ public class SincronizacionGitHub {
         return null;
     }
 
+    // Nombre con el que se muestra una opción del campo de la prioridad: dice a qué prioridad
+    // corresponde («P0» → «Alta (P0)»)
+    public static String nombreOpcionPrioridad(String nombre) {
+        throw new UnsupportedOperationException("Sin implementar");
+    }
+
     // Id de la opción con alguno de esos nombres (sin mayúsculas ni emojis delante)
     private static String opcion(CampoGitHub campo, String... nombres) {
         for (String nombre : nombres) {
