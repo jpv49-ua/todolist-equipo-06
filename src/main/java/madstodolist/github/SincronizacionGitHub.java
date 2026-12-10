@@ -1133,9 +1133,9 @@ public class SincronizacionGitHub {
         CampoGitHub prioridad = porNombre(proyecto.getCamposSeleccion(), "priority", "prioridad");
         if (prioridad != null) {
             tablero.setCampoPrioridad(prioridad.getId());
-            tablero.setPrioridadAlta(opcion(prioridad, "high", "alta", "p0"));
-            tablero.setPrioridadMedia(opcion(prioridad, "medium", "media", "p1"));
-            tablero.setPrioridadBaja(opcion(prioridad, "low", "baja", "p2"));
+            tablero.setPrioridadAlta(opcion(prioridad, NOMBRES_PRIORIDAD.get(PrioridadTareaEnum.ALTA)));
+            tablero.setPrioridadMedia(opcion(prioridad, NOMBRES_PRIORIDAD.get(PrioridadTareaEnum.MEDIA)));
+            tablero.setPrioridadBaja(opcion(prioridad, NOMBRES_PRIORIDAD.get(PrioridadTareaEnum.BAJA)));
         }
         return tablero;
     }
@@ -1154,7 +1154,7 @@ public class SincronizacionGitHub {
     // Nombre con el que se muestra una opción del campo de la prioridad: dice a qué prioridad
     // corresponde («P0» → «Alta (P0)»)
     public static String nombreOpcionPrioridad(String nombre) {
-        String limpio = nombre.replaceAll("^[^\\p{L}\\p{N}]+", "").trim();
+        String limpio = limpia(nombre);
         for (PrioridadTareaEnum prioridad : PrioridadTareaEnum.values()) {
             if (NOMBRES_PRIORIDAD.get(prioridad).stream().anyMatch(limpio::equalsIgnoreCase)) {
                 return limpio.equalsIgnoreCase(prioridad.getDescripcion())
@@ -1172,15 +1172,23 @@ public class SincronizacionGitHub {
 
     // Id de la opción con alguno de esos nombres (sin mayúsculas ni emojis delante)
     private static String opcion(CampoGitHub campo, String... nombres) {
+        return opcion(campo, List.of(nombres));
+    }
+
+    private static String opcion(CampoGitHub campo, List<String> nombres) {
         for (String nombre : nombres) {
             for (Map.Entry<String, String> opcion : campo.getOpciones().entrySet()) {
-                String limpio = opcion.getKey().replaceAll("^[^\\p{L}\\p{N}]+", "").trim();
-                if (limpio.equalsIgnoreCase(nombre)) {
+                if (limpia(opcion.getKey()).equalsIgnoreCase(nombre)) {
                     return opcion.getValue();
                 }
             }
         }
         return null;
+    }
+
+    // Nombre de una opción sin los emojis o símbolos que lleve delante («🔥 P0» → «P0»)
+    private static String limpia(String nombre) {
+        return nombre.replaceAll("^[^\\p{L}\\p{N}]+", "").trim();
     }
 
     // Lleva al tablero la columna, las fechas y la prioridad de la tarea (añadiéndola si no
