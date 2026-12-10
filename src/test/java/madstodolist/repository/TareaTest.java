@@ -374,6 +374,26 @@ public class TareaTest {
     }
 
     @Test
+    public void guardarTareaSinPrioridadEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la base de datos y una tarea sin prioridad.
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 1 de MADS");
+        tarea.setPrioridad(null);
+
+        // WHEN
+        // guardamos la tarea en la BD,
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperarla sigue sin prioridad.
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getPrioridad()).isNull();
+    }
+
+    @Test
     @Transactional
     public void guardarFechasDeInicioYFinDeTareaEnBaseDatos() {
         // GIVEN
