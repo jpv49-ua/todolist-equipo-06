@@ -23,8 +23,9 @@
         <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
         <div class="mb-3">
             <label for="prioridad">Prioridad:</label>
-            <select class="form-select" id="prioridad" th:field="*{prioridad}">
-                <option th:each="prioridad : ${prioridades}" th:value="${prioridad}"
+            <select class="form-select" id="prioridad" name="prioridad">
+                <option value="" th:selected="${tareaData.prioridad == null}">Sin prioridad</option>
+                <option th:each="prioridad : ${prioridades}" th:value="${prioridad}" th:selected="${prioridad == tareaData.prioridad}"
                         th:text="${prioridad.descripcion}"></option>
             </select>
         </div>

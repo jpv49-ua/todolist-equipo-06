@@ -476,7 +476,9 @@ public class EquipoController {
 
     @PostMapping("/equipos/{id}/tareas/nueva")
     public String nuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
-                                   @ModelAttribute TareaData tareaData, RedirectAttributes flash) {
+                                   @ModelAttribute TareaData tareaData,
+                                   @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
@@ -489,7 +491,8 @@ public class EquipoController {
                     usuario.getId());
             tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
             tareaService.asignaHito(nueva.getId(), tareaData.getHitoId());
-            if (tareaData.getPrioridad() != null) {
+            // Vacía (elegida «Sin prioridad») deja la tarea sin prioridad; si no se envía, se queda la de por defecto
+            if (prioridadEnviada != null) {
                 tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
             }
             tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
@@ -527,7 +530,9 @@ public class EquipoController {
     @PostMapping("/equipos/{id}/tareas/{idTarea}/editar")
     public String editarTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                     @PathVariable(value="idTarea") Long idTarea,
-                                    @ModelAttribute TareaData tareaData, RedirectAttributes flash) {
+                                    @ModelAttribute TareaData tareaData,
+                                    @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
+                                    RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
@@ -540,7 +545,8 @@ public class EquipoController {
             tareaService.modificaTareaEquipo(idTarea, tareaData.getTitulo(), tareaData.getResponsableIds());
             tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
             tareaService.asignaHito(idTarea, tareaData.getHitoId());
-            if (tareaData.getPrioridad() != null) {
+            // Vacía (elegida «Sin prioridad») la quita; si no se envía, no se toca
+            if (prioridadEnviada != null) {
                 tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
             }
             tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());

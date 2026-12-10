@@ -843,6 +843,77 @@ public class TareaWebTest {
         assertThat(tareaService.findById(tareaId).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
     }
 
+    @Test
+    public void losFormulariosDeTareaOfrecenSinPrioridad() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaPrioridad(tareaId, null);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // Al crear, Media sigue saliendo seleccionada; al editar una tarea sin prioridad, sale «Sin prioridad»
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(content().string(allOf(
+                        containsString("<option value=\"\">Sin prioridad</option>"),
+                        containsString("<option value=\"MEDIA\" selected=\"selected\">Media</option>"))));
+        this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andExpect(content().string(
+                        containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>")));
+    }
+
+    @Test
+    public void crearYEditarUnaTareaSinPrioridad() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar examen MADS")
+                        .param("prioridad", ""))
+                .andExpect(status().is3xxRedirection());
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche")
+                        .param("prioridad", ""))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData nueva = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> t.getTitulo().equals("Estudiar examen MADS"))
+                .findFirst().orElseThrow();
+        assertThat(nueva.getPrioridad()).isNull();
+        assertThat(tareaService.findById(tareaId).getPrioridad()).isNull();
+    }
+
+    @Test
+    public void editarSinMandarLaPrioridadLaConserva() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.asignaPrioridad(tareaId, PrioridadTareaEnum.ALTA);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Lavar coche"))
+                .andExpect(status().is3xxRedirection());
+
+        assertThat(tareaService.findById(tareaId).getPrioridad()).isEqualTo(PrioridadTareaEnum.ALTA);
+    }
+
+    @Test
+    public void listaTareasMuestraUnaTareaSinPrioridadSinEtiqueta() throws Exception {
+        // Las dos tareas sin prioridad: no sale ninguna etiqueta de prioridad
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.allTareasUsuario(usuarioId).forEach(t -> tareaService.asignaPrioridad(t.getId(), null));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString(">Media</span>")))));
+    }
+
     //
     // Fechas de inicio y de fin de las tareas
     //

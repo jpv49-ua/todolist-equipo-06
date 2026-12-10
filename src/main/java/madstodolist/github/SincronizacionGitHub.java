@@ -411,7 +411,7 @@ public class SincronizacionGitHub {
         if (tarea.getEstado() == EstadoTareaEnum.IN_PROGRESS && (tablero == null || tablero.getCampoEstado() == null)) {
             labels.add(LABEL_EN_PROGRESO);
         }
-        if (tablero == null || tablero.getCampoPrioridad() == null) {
+        if ((tablero == null || tablero.getCampoPrioridad() == null) && tarea.getPrioridad() != null) {
             labels.add(PREFIJO_PRIORIDAD + tarea.getPrioridad().getDescripcion().toLowerCase(Locale.ROOT));
         }
         // Los que no son del equipo: los de la tarea (se pueden quitar en la app) más los que se
@@ -610,7 +610,8 @@ public class SincronizacionGitHub {
         }
         tarea.setDestacada(labels.contains(LABEL_DESTACADA));
         if (tablero == null || tablero.getCampoPrioridad() == null) {
-            PrioridadTareaEnum prioridad = PrioridadTareaEnum.MEDIA;
+            // Sin label de prioridad, la tarea se queda sin prioridad
+            PrioridadTareaEnum prioridad = null;
             for (PrioridadTareaEnum p : PrioridadTareaEnum.values()) {
                 if (labels.contains(PREFIJO_PRIORIDAD + p.getDescripcion().toLowerCase(Locale.ROOT))) {
                     prioridad = p;
@@ -1217,8 +1218,9 @@ public class SincronizacionGitHub {
             if (tablero.getCampoFin() != null) {
                 api.cambiaFecha(token, proyecto, item, tablero.getCampoFin(), tarea.getFechaFin());
             }
+            // Sin prioridad se vacía el campo. Si el tablero no tiene la opción de su prioridad, no se toca
             String prioridad = opcionPrioridad(tablero, tarea.getPrioridad());
-            if (tablero.getCampoPrioridad() != null && prioridad != null) {
+            if (tablero.getCampoPrioridad() != null && (prioridad != null || tarea.getPrioridad() == null)) {
                 api.cambiaOpcion(token, proyecto, item, tablero.getCampoPrioridad(), prioridad);
             }
             tarea.setGithubTableroActualizadaEn(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
@@ -1240,6 +1242,9 @@ public class SincronizacionGitHub {
     }
 
     private static String opcionPrioridad(TableroGitHub tablero, PrioridadTareaEnum prioridad) {
+        if (prioridad == null) {
+            return null;
+        }
         switch (prioridad) {
             case ALTA: return tablero.getPrioridadAlta();
             case BAJA: return tablero.getPrioridadBaja();
@@ -1305,7 +1310,11 @@ public class SincronizacionGitHub {
             tarea.setFechaFin(tarjeta.getFecha(tablero.getCampoFin()));
         }
         if (tablero.getCampoPrioridad() != null) {
+            // Una tarjeta sin prioridad deja la tarea sin ella; con una opción desconocida se queda la suya
             String opcion = tarjeta.getOpcion(tablero.getCampoPrioridad());
+            if (opcion == null) {
+                tarea.setPrioridad(null);
+            }
             for (PrioridadTareaEnum prioridad : PrioridadTareaEnum.values()) {
                 if (opcion != null && opcion.equals(opcionPrioridad(tablero, prioridad))) {
                     tarea.setPrioridad(prioridad);
@@ -1340,7 +1349,7 @@ public class SincronizacionGitHub {
                 tarea.getDescripcion() == null ? "" : tarea.getDescripcion(),
                 tarea.getEstado().name(),
                 String.valueOf(tarea.isDestacada()),
-                tarea.getPrioridad().name(),
+                String.valueOf(tarea.getPrioridad()),
                 // Todos sus assignees: los responsables del equipo y los que solo están en GitHub
                 Stream.concat(tarea.getResponsables().stream().map(Usuario::getGithubLogin).filter(Objects::nonNull),
                                 tarea.getGithubAjenos().stream())

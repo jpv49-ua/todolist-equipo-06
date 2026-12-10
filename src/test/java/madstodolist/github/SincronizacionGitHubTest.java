@@ -178,7 +178,8 @@ public class SincronizacionGitHubTest {
         assertThat(categoriaService.allCategoriasEquipo(equipo)).extracting("nombre").containsExactly("backend");
 
         assertThat(tareaDeIssue(2).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
-        assertThat(tareaDeIssue(2).getPrioridad()).isEqualTo(PrioridadTareaEnum.MEDIA);
+        // Sin label de prioridad: sin prioridad
+        assertThat(tareaDeIssue(2).getPrioridad()).isNull();
         assertThat(tareaDeIssue(3)).isNull();
         assertThat(tareaDeIssue(4).getEstado()).isEqualTo(EstadoTareaEnum.DESCARTADA);
         assertThat(tareaDeIssue(4).getCreadaPorId()).isNull();
@@ -248,6 +249,25 @@ public class SincronizacionGitHubTest {
         // Sin más cambios no se vuelve a enviar
         assertThat(sincronizacion.enviaCambios(equipo, luis)).isEmpty();
         verify(api, times(1)).actualizaIssue(anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    public void unaIssueSinPrioridadSeQuedaSinPrioridadAlEnviarla() {
+        conectaCon(issue(1, "Crear la API").labels("backend"));
+        Long idTarea = tareaDeIssue(1).getId();
+        assertThat(tareaDeIssue(1).getPrioridad()).isNull();
+        when(api.issue(anyString(), eq(REPO), eq(1))).thenReturn(issue(1, "Crear la API").labels("backend"));
+        when(api.actualizaIssue(anyString(), eq(REPO), eq(1), any())).thenReturn(issue(1, "Crear la API REST")
+                .labels("backend").actualizada(LocalDateTime.now()));
+
+        tareaService.modificaTarea(idTarea, "Crear la API REST");
+        List<String> avisos = sincronizacion.enviaCambios(equipo, ana);
+
+        ArgumentCaptor<DatosIssue> datos = ArgumentCaptor.forClass(DatosIssue.class);
+        verify(api).actualizaIssue(anyString(), eq(REPO), eq(1), datos.capture());
+        assertThat(avisos).isEmpty();
+        assertThat(datos.getValue().getLabels()).containsExactly("backend");
+        assertThat(tareaDeIssue(1).getPrioridad()).isNull();
     }
 
     @Test

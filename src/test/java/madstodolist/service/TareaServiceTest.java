@@ -585,11 +585,27 @@ public class TareaServiceTest {
     }
 
     @Test
-    public void asignaPrioridadNulaLanzaExcepcion() {
+    public void asignaPrioridadNulaDejaLaTareaSinPrioridad() {
+        // Una tarea con prioridad ALTA
         Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.asignaPrioridad(tareaId, PrioridadTareaEnum.ALTA);
 
-        assertThatThrownBy(() -> tareaService.asignaPrioridad(tareaId, null))
-                .isInstanceOf(TareaServiceException.class);
+        // se queda sin prioridad (como una issue de GitHub sin prioridad)
+        TareaData tareaModificada = tareaService.asignaPrioridad(tareaId, null);
+
+        assertThat(tareaModificada.getPrioridad()).isNull();
+        assertThat(tareaService.findById(tareaId).getPrioridad()).isNull();
+    }
+
+    @Test
+    public void restauraTareaConservaQueNoTienePrioridad() {
+        Long tareaId = addUsuarioTareasBD().get("tareaId");
+        tareaService.asignaPrioridad(tareaId, null);
+        TareaData copia = tareaService.borraTarea(tareaId);
+
+        TareaData recuperada = tareaService.restauraTarea(copia);
+
+        assertThat(tareaService.findById(recuperada.getId()).getPrioridad()).isNull();
     }
 
     @Test

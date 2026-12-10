@@ -192,6 +192,7 @@ public class TableroGitHubTest {
                 tarjeta(1, LocalDateTime.now()).opcion("ESTADO", "o-prog").opcion("PRIORIDAD", "o-p2")
                         .fecha("INICIO", LocalDate.of(2026, 12, 1)).fecha("FIN", LocalDate.of(2026, 12, 20)),
                 // La de otra issue sin columna: Por hacer; con una opción de prioridad desconocida, se queda la suya
+                // (ninguna: la issue no tenía prioridad)
                 tarjeta(2, LocalDateTime.now()).opcion("PRIORIDAD", "o-rara"),
                 // De otro repositorio: se ignora
                 new TarjetaGitHub("item-x", "otro/repo", 1, LocalDateTime.now()).opcion("ESTADO", "o-done")));
@@ -204,9 +205,36 @@ public class TableroGitHubTest {
         assertThat(tarea.getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 1));
         assertThat(tarea.getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 20));
         assertThat(tareaDe(2).getEstado()).isEqualTo(EstadoTareaEnum.TODO);
-        assertThat(tareaDe(2).getPrioridad()).isEqualTo(PrioridadTareaEnum.MEDIA);
+        assertThat(tareaDe(2).getPrioridad()).isNull();
         // Ya tienen su tarjeta: no se añaden
         verify(api, never()).anadeAlProyecto(anyString(), anyString(), anyString());
+    }
+
+    @Test
+    public void quitarLaPrioridadDeLaTarjetaDejaLaTareaSinPrioridad() {
+        Long idTarea = conectaConTablero(issue(1));
+        when(api.tarjetas(anyString(), eq("P1"))).thenReturn(List.of(
+                tarjeta(1, LocalDateTime.now()).opcion("PRIORIDAD", "o-p2")));
+        sincronizacion.sincronizaEquipo(equipo);
+        assertThat(tareaService.findById(idTarea).getPrioridad()).isEqualTo(PrioridadTareaEnum.BAJA);
+
+        // Después, en GitHub se le quita la prioridad a la tarjeta
+        when(api.tarjetas(anyString(), eq("P1"))).thenReturn(List.of(tarjeta(1, LocalDateTime.now().plusMinutes(1))));
+        sincronizacion.sincronizaEquipo(equipo);
+
+        assertThat(tareaService.findById(idTarea).getPrioridad()).isNull();
+    }
+
+    @Test
+    public void unaTareaSinPrioridadVaciaLaPrioridadDeSuTarjetaEnLugarDePonerP1() {
+        Long idTarea = conectaConTablero(issue(1));
+
+        tareaService.modificaTarea(idTarea, "Otro título");
+        List<String> avisos = sincronizacion.enviaCambios(equipo, ana);
+
+        assertThat(avisos).isEmpty();
+        verify(api).cambiaOpcion("tok", "P1", "item-I_1", "PRIORIDAD", null);
+        verify(api, never()).cambiaOpcion(anyString(), anyString(), anyString(), eq("PRIORIDAD"), eq("o-p1"));
     }
 
     @Test
@@ -256,6 +284,7 @@ public class TableroGitHubTest {
         assertThat(equipoService.recuperarEquipo(equipo).getGithubProyecto()).isNull();
 
         tareaService.cambiaEstadoTarea(idTarea, EstadoTareaEnum.IN_PROGRESS);
+        tareaService.asignaPrioridad(idTarea, PrioridadTareaEnum.MEDIA);
         sincronizacion.enviaCambios(equipo, ana);
 
         ArgumentCaptor<DatosIssue> datos = ArgumentCaptor.forClass(DatosIssue.class);

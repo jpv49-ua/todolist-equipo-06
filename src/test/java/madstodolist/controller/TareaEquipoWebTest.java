@@ -827,6 +827,41 @@ public class TareaEquipoWebTest {
                         containsString("style=\"background-color: " + PrioridadTareaEnum.BAJA.getHex() + "\">Baja</span>"))));
     }
 
+    @Test
+    public void tareaEquipoSinPrioridad() throws Exception {
+
+        // GIVEN
+        // Un equipo con una tarea de prioridad ALTA y un miembro logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaPrioridad(tareaId, PrioridadTareaEnum.ALTA);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN
+        // se edita eligiendo «Sin prioridad» y se crea otra tarea sin prioridad,
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
+                .andExpect(content().string(containsString("<option value=\"\">Sin prioridad</option>")));
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Cortar la cebolla")
+                        .param("responsableIds", anaId.toString())
+                        .param("prioridad", ""))
+                .andExpect(status().is3xxRedirection());
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
+                        .param("titulo", "Fregar")
+                        .param("prioridad", ""))
+                .andExpect(status().is3xxRedirection());
+
+        // THEN
+        // las dos quedan sin prioridad y el equipo se ve sin etiquetas de prioridad.
+        assertThat(tareaService.allTareasEquipo(equipoId)).extracting(TareaData::getPrioridad)
+                .containsOnlyNulls().hasSize(2);
+        this.mockMvc.perform(get("/equipos/" + equipoId))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString(">Alta</span>"))));
+    }
+
     //
     // Fechas de inicio y de fin de las tareas de equipo
     //

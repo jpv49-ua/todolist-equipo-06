@@ -138,6 +138,18 @@ public class GitHubApiGraphQLTest {
     }
 
     @Test
+    public void cambiarUnaOpcionANingunaVaciaElCampo() {
+        servidor.expect(once(), requestTo(GRAPHQL))
+                .andExpect(jsonPath("$.query", containsString("clearProjectV2ItemFieldValue")))
+                .andExpect(jsonPath("$.variables.campo").value("PRIORIDAD"))
+                .andRespond(withSuccess(json("{'data':{}}"), MediaType.APPLICATION_JSON));
+
+        api.cambiaOpcion("tok", "P1", "ITEM", "PRIORIDAD", null);
+
+        servidor.verify();
+    }
+
+    @Test
     public void laPrQueCerroUnaIssueEsLaDeSuUltimoCierreSiEstaMergeada() {
         servidor.expect(once(), requestTo(GRAPHQL))
                 .andExpect(jsonPath("$.query", containsString("ClosedEvent")))

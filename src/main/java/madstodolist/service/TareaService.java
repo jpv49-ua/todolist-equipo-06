@@ -423,9 +423,7 @@ public class TareaService {
             tarea.setEstado(copia.getEstado());
         }
         tarea.setDestacada(copia.isDestacada());
-        if (copia.getPrioridad() != null) {
-            tarea.setPrioridad(copia.getPrioridad());
-        }
+        tarea.setPrioridad(copia.getPrioridad());
         tarea.setFechaInicio(copia.getFechaInicio());
         tarea.setFechaFin(copia.getFechaFin());
         tarea.setRecurrencia(copia.getRecurrencia());
@@ -697,13 +695,10 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
-    // Cambia la prioridad de la tarea. Toda tarea tiene prioridad, así que no puede ser null.
+    // Cambia la prioridad de la tarea. Con null se queda sin prioridad (como una issue de GitHub sin ella).
     @Transactional
     public TareaData asignaPrioridad(Long idTarea, PrioridadTareaEnum prioridad) {
         logger.debug("Asignando la prioridad " + prioridad + " a la tarea " + idTarea);
-        if (prioridad == null) {
-            throw new TareaServiceException("La prioridad de la tarea no puede ser nula");
-        }
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
