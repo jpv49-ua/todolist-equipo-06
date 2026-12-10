@@ -25,7 +25,7 @@
                 <!-- Markdown convertido a HTML: el HTML que traiga el texto se escapa (ver Markdown.java) -->
                 <div id="descripcion" class="descripcion-tarea" th:utext="${@markdown.html(tarea.descripcion)}"></div>
                 <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
-                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\')'"><svg th:replace="fragments :: iconoBorrar"></svg> Borrar descripción</button>
+                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg> Borrar descripción</button>
             </div>
         </div>
     </div>
@@ -64,11 +64,13 @@
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción -->
 <script type="text/javascript">
-    function del(urlBorrar) {
+    function del(urlBorrar, boton) {
         if (confirm('¿Estás seguro/a de que quieres borrar la descripción?')) {
+            marcarCargando(boton, true);
             fetch(urlBorrar, {
                 method: 'DELETE'
-            }).then((res) => location.reload());
+            }).then((res) => location.reload())
+              .catch(() => marcarCargando(boton, false));
         }
     }
 </script>
