@@ -70,6 +70,7 @@ public class TareaController {
 
     @PostMapping("/usuarios/{id}/tareas/nueva")
     public String nuevaTarea(@PathVariable(value="id") Long idUsuario, @ModelAttribute TareaData tareaData,
+                             @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
                              Model model, RedirectAttributes flash,
                              HttpSession session) {
 
@@ -88,7 +89,8 @@ public class TareaController {
 
         TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
         tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
-        if (tareaData.getPrioridad() != null) {
+        // Vacía (elegida «Sin prioridad») deja la tarea sin prioridad; si no se envía, se queda la de por defecto
+        if (prioridadEnviada != null) {
             tareaService.asignaPrioridad(nueva.getId(), tareaData.getPrioridad());
         }
         tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
@@ -187,6 +189,7 @@ public class TareaController {
 
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+                                       @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
                                        Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -211,7 +214,8 @@ public class TareaController {
 
         tareaService.modificaTarea(idTarea, tareaData.getTitulo());
         tareaService.asignaCategorias(idTarea, tareaData.getCategoriaIds());
-        if (tareaData.getPrioridad() != null) {
+        // Vacía (elegida «Sin prioridad») la quita; si no se envía, no se toca
+        if (prioridadEnviada != null) {
             tareaService.asignaPrioridad(idTarea, tareaData.getPrioridad());
         }
         tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());

@@ -75,10 +75,11 @@ public class Tarea implements Serializable {
     @Column(nullable = false, columnDefinition = "boolean not null default false")
     private boolean destacada = false;
 
-    // Prioridad de la tarea, guardada como texto. El default de la columna permite
-    // añadirla a una tabla con filas: las tareas que ya existían quedan con MEDIA.
+    // Prioridad de la tarea, guardada como texto. Es opcional (null = sin prioridad, como una
+    // issue de GitHub sin ella); las tareas nuevas empiezan con MEDIA. El default de la columna
+    // permite añadirla a una tabla con filas: las tareas que ya existían quedan con MEDIA.
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, columnDefinition = "varchar(255) not null default 'MEDIA'")
+    @Column(columnDefinition = "varchar(255) default 'MEDIA'")
     private PrioridadTareaEnum prioridad = PrioridadTareaEnum.MEDIA;
 
     // Fechas opcionales de inicio y de fin de la tarea (solo el día, sin hora)
