@@ -98,9 +98,9 @@ public class EstadosEquipoWebTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        // La pestaña se llama «Estados» y la página, «Estados del equipo»
+        // La pestaña se llama «Estados» (el título de la página lo prueba TitulosPestanaWebTest)
         assertThat(html).contains("href=\"" + e.estados + "\"").contains(">Estados</a>")
-                .contains("Estados del equipo").doesNotContain(">Tablero</a>");
+                .doesNotContain(">Tablero</a>");
         assertThat(columna(html, EstadoTareaEnum.TODO)).contains("Crear la API").contains("Por hacer")
                 // Iniciales de sus dos responsables
                 .contains(">AG<").contains(">LP<");

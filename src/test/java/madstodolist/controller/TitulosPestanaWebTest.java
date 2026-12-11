@@ -23,8 +23,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // El título de la pestaña del navegador lleva el nombre del equipo o de la tarea, delante,
-// para distinguir varias pestañas abiertas aunque se corten
-@SpringBootTest
+// para distinguir varias pestañas abiertas aunque se corten.
+// La pestaña GitHub necesita el login de GitHub y la clave que cifra los tokens
+@SpringBootTest(properties = "app.clave-cifrado=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @AutoConfigureMockMvc
 @Sql(scripts = "/clean-db.sql")
 public class TitulosPestanaWebTest {
@@ -46,6 +47,9 @@ public class TitulosPestanaWebTest {
     @MockBean
     private ManagerUserSession managerUserSession;
 
+    @MockBean
+    private madstodolist.oauth.GitHubOAuth gitHubOAuth;
+
     private String titulo(String url) throws Exception {
         String html = mockMvc.perform(get(url)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -65,6 +69,7 @@ public class TitulosPestanaWebTest {
         Long tareaEquipo = tareaService.nuevaTareaEquipo(equipo, ana, "Crear la API").getId();
         Long tareaPersonal = tareaService.nuevaTareaUsuario(ana, "Lavar coche").getId();
         when(managerUserSession.usuarioLogeado()).thenReturn(ana);
+        when(gitHubOAuth.isConfigurado()).thenReturn(true);
 
         String e = "/equipos/" + equipo;
         assertThat(titulo(e)).isEqualTo("Proyecto Web · Miembros");

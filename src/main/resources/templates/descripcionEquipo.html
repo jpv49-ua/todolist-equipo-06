@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Equipo')"></head>
+<head th:replace="fragments :: head (titulo=${equipo.nombre} + ' · Miembros')"></head>
 
 <body>
 
