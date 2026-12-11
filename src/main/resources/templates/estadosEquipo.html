@@ -18,7 +18,7 @@
         <div class="cabecera-acciones">
             <nav th:replace="fragments :: selectorVista (urlLista=${'/equipos/' + equipo.id + '/estados'},
                  urlCalendario=${'/equipos/' + equipo.id + '/calendario'}, activa='lista')"></nav>
-            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
+            <a data-atajo="nueva" class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
         </div>
     </div>
 

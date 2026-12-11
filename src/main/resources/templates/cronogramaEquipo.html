@@ -15,7 +15,7 @@
             <h1 th:text="'Equipo ' + ${equipo.nombre}"></h1>
             <p th:text="${numTareas} + (${numTareas == 1} ? ' tarea' : ' tareas')"></p>
         </div>
-        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
+        <a data-atajo="nueva" class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
     </div>
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='cronograma')"></nav>

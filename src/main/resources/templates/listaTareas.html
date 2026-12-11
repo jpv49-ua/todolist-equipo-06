@@ -17,7 +17,7 @@
         <div class="cabecera-acciones">
             <nav th:replace="fragments :: selectorVista (urlLista=${'/usuarios/' + usuario.id + '/tareas'},
                  urlCalendario=${'/usuarios/' + usuario.id + '/calendario'}, activa='lista')"></nav>
-            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a>
+            <a data-atajo="nueva" class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a>
         </div>
     </div>
 
@@ -145,7 +145,7 @@
     </table>
 
     <!-- En móvil la nueva tarea se crea con el botón + de la barra de abajo -->
-    <p class="d-lg-none"><a class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a></p>
+    <p class="d-lg-none"><a data-atajo="nueva" class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>

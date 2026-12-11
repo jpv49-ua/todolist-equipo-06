@@ -32,7 +32,7 @@
     <form class="row g-2 align-items-center mt-3" method="get" th:action="@{/registrados}" role="search">
         <div class="col-sm-6 col-lg-4">
             <label class="visually-hidden" for="buscarUsuario">Buscar usuario</label>
-            <input class="form-control" type="search" id="buscarUsuario" name="buscar" th:value="${buscar}"
+            <input data-atajo="buscar" class="form-control" type="search" id="buscarUsuario" name="buscar" th:value="${buscar}"
                    placeholder="Buscar por nombre o email"/>
         </div>
         <div class="col-auto">

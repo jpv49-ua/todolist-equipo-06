@@ -122,4 +122,52 @@
         aviso.addEventListener('focusout', function () { encima = false; programa(); });
         programa();
     });
+
+    // ---------- Atajos de teclado ----------
+    // «n»: nueva tarea (o nuevo equipo), el primer [data-atajo="nueva"] visible; «/»: al buscador
+    // ([data-atajo="buscar"]); «?»: la ayuda con todos (#modalAtajos). No actúan con Ctrl, ⌘ o Alt,
+    // mientras se escribe en un campo ni con una ventana abierta. Ctrl/⌘+Z (deshacer) está en deshacer.js.
+    // La ayuda viene dentro del menú: se pasa al final del body para que la ventana no quede dentro de él
+    var modalAtajos = document.getElementById('modalAtajos');
+    if (modalAtajos) {
+        document.body.appendChild(modalAtajos);
+    }
+    function visible(elemento) {
+        return elemento && elemento.getClientRects().length > 0;
+    }
+    function primeroVisible(selector) {
+        return Array.prototype.find.call(document.querySelectorAll(selector), visible);
+    }
+    document.addEventListener('keydown', function (evento) {
+        if (evento.defaultPrevented || evento.ctrlKey || evento.metaKey || evento.altKey) {
+            return;
+        }
+        var destino = evento.target;
+        if (destino && (destino.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(destino.tagName))) {
+            return;
+        }
+        if (document.querySelector('.modal.show')) {
+            return;
+        }
+        if (evento.key === 'n') {
+            var nueva = primeroVisible('[data-atajo="nueva"]');
+            if (nueva) {
+                evento.preventDefault();
+                nueva.click();
+            }
+        } else if (evento.key === '/') {
+            var buscar = primeroVisible('[data-atajo="buscar"]');
+            if (buscar) {
+                evento.preventDefault();
+                buscar.focus();
+                buscar.select();
+            }
+        } else if (evento.key === '?') {
+            var ayuda = document.getElementById('modalAtajos');
+            if (ayuda && window.bootstrap) {
+                evento.preventDefault();
+                bootstrap.Modal.getOrCreateInstance(ayuda).show();
+            }
+        }
+    });
 })();

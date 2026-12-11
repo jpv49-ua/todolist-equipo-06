@@ -69,6 +69,7 @@
                    th:text="${nombreUsuario}"></a>
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
                     <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
+                    <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#modalAtajos">Atajos de teclado <kbd>?</kbd></button>
                     <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
                 </div>
             </div>
@@ -83,6 +84,29 @@
             <a class="icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}">Categorías</a>
             <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}">Cuenta</a>
         </nav>
+        <!-- Ayuda de los atajos de teclado, solo con sesión (interfaz.js la abre con «?» y la pasa al final
+             del body, fuera del menú; también se abre desde el menú de usuario) -->
+        <div class="modal fade" id="modalAtajos" tabindex="-1" aria-labelledby="tituloAtajos" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="tituloAtajos">Atajos de teclado</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <table class="table table-sm mb-0 tabla-atajos">
+                            <tbody>
+                            <tr><td><kbd>n</kbd></td><td>Nueva tarea (en Equipos, nuevo equipo)</td></tr>
+                            <tr><td><kbd>/</kbd></td><td>Ir al buscador</td></tr>
+                            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> o <kbd>⌘</kbd> + <kbd>Z</kbd></td><td>Deshacer el último borrado</td></tr>
+                            <tr><td><kbd>?</kbd></td><td>Ver esta ayuda</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-body-secondary small mt-3 mb-0">No funcionan mientras escribes en un campo.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </th:block>
 
     <!-- Menú sin usuario logeado -->
@@ -350,7 +374,7 @@
 <!-- Caja de búsqueda del formulario de filtros: busca en el título y la descripción de las tareas.
      Se lanza con Enter (es el único campo de texto del formulario) y se envía junto al resto de filtros. -->
 <th:block th:fragment="cajaBuscar">
-    <input class="form-control chip-buscar" type="search" name="buscar" th:value="${buscar}"
+    <input data-atajo="buscar" class="form-control chip-buscar" type="search" name="buscar" th:value="${buscar}"
            aria-label="Buscar tareas" placeholder="Buscar tareas…"
            th:classappend="${!#strings.isEmpty(buscar)} ? 'activo'"/>
 </th:block>
