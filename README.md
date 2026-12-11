@@ -664,6 +664,7 @@ Opcional, y solo con `APP_CLAVE_CIFRADO` y el login con GitHub configurados: sin
 - Al enviar una tarea, si su issue no está en el tablero, se añade. Si el usuario no tiene permiso de escritura en el tablero (*Settings → Manage access*), la issue cambia igual y se avisa.
 - Al sincronizar se leen todas las tarjetas; solo cuentan las de issues del repositorio del equipo.
 - *Quitar el tablero* vuelve a las labels. El orden de las tarjetas no se sincroniza.
+- Poner, guardar los campos y quitar el tablero vuelven a su sección (`/equipos/{id}/github#tablero`, ver `GitHubEquipoController.volverAlTablero`), y el mensaje (`mensajeTablero` / `errorTablero`) sale ahí: con el formulario de campos a la vista, junto a su botón *Guardar* («✓ Campos guardados»); si no, bajo el título de la sección.
 
 | Tarea | Issue |
 |---|---|
