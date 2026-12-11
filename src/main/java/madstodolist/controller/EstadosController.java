@@ -21,7 +21,11 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -84,6 +88,19 @@ public class EstadosController {
                     && (!vencidas || t.isVencida());
         }
 
+        // Los filtros activos como query (sin «?»), en el mismo orden que redirige; vacía si no hay ninguno
+        String query() {
+            UriComponentsBuilder url = UriComponentsBuilder.newInstance();
+            if (categoria != null) url.queryParam("categoria", categoria);
+            if (responsable != null) url.queryParam("responsable", responsable);
+            if (hito != null) url.queryParam("hito", hito);
+            if (destacadas) url.queryParam("destacadas", true);
+            if (vencidas) url.queryParam("vencidas", true);
+            if (descartadas) url.queryParam("descartadas", true);
+            String query = url.build().encode().getQuery();
+            return query == null ? "" : query;
+        }
+
         String redirige(Long idEquipo, RedirectAttributes redirect) {
             if (categoria != null) redirect.addAttribute("categoria", categoria);
             if (responsable != null) redirect.addAttribute("responsable", responsable);
@@ -118,10 +135,43 @@ public class EstadosController {
         return usuario;
     }
 
+    // Filtros de Estados de cada equipo (id del equipo → query), recordados en la sesión
+    static final String FILTROS_SESION = "filtrosEstados";
+
+    @SuppressWarnings("unchecked")
+    private static Map<Long, String> filtrosRecordados(HttpSession session) {
+        Map<Long, String> filtros = (Map<Long, String>) session.getAttribute(FILTROS_SESION);
+        if (filtros == null) {
+            filtros = new HashMap<>();
+            session.setAttribute(FILTROS_SESION, filtros);
+        }
+        return filtros;
+    }
+
+    // Estados recuerda los filtros de cada equipo: al volver sin filtros en la URL (desde otra pestaña,
+    // el menú o tras guardar una tarea) se redirige con los últimos que se pusieron. Con ?quitar=true
+    // se olvidan; al filtrar se guardan (y si no queda ninguno, se olvidan)
     @GetMapping("/equipos/{id}/estados")
     public String estadosEquipo(@PathVariable("id") Long idEquipo, @ModelAttribute("filtros") FiltrosEstados filtros,
-                                Model model) {
+                                @RequestParam(value = "quitar", defaultValue = "false") boolean quitar,
+                                HttpServletRequest request, HttpSession session, Model model) {
         comprobarMiembro(idEquipo, model);
+
+        Map<Long, String> recordados = filtrosRecordados(session);
+        String query = filtros.query();
+        if (quitar) {
+            recordados.remove(idEquipo);
+        } else if (request.getParameterMap().isEmpty()) {
+            String guardada = recordados.get(idEquipo);
+            if (guardada != null) {
+                return "redirect:/equipos/" + idEquipo + "/estados?" + guardada;
+            }
+        } else if (query.isEmpty()) {
+            recordados.remove(idEquipo);
+        } else {
+            recordados.put(idEquipo, query);
+        }
+        model.addAttribute("hayFiltros", !query.isEmpty());
 
         List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, filtros.getCategoria(),
                         filtros.isDestacadas(), true).stream()
