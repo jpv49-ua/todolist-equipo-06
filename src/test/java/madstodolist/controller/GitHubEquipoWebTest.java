@@ -181,7 +181,8 @@ public class GitHubEquipoWebTest {
         this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("Vincula tu cuenta de GitHub"),
-                        containsString("href=\"/cuenta/github/vincular\""))));
+                        // al terminar de vincular se vuelve a esta pestaña (ver Volver)
+                        containsString("href=\"/cuenta/github/vincular?volver=/equipos/" + equipo + "/estados\""))));
 
         this.mockMvc.perform(post("/equipos/" + equipo + "/tareas/" + sincronizada + "/estado").param("estado", "DONE"))
                 .andExpect(status().is3xxRedirection())

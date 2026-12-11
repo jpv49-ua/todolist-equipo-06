@@ -117,7 +117,7 @@
          th:if="${equipo.githubRepo != null and @tokensGitHub.estaActivo() and !@tokensGitHub.estaVinculado(@managerUserSession.usuarioLogeado())}">
         <span>Este equipo está conectado a GitHub. Vincula tu cuenta de GitHub para cambiar sus tareas: los cambios
             salen allí a tu nombre.</span>
-        <a class="btn btn-sm btn-primary" th:href="@{/cuenta/github/vincular}">Vincular GitHub</a>
+        <a class="btn btn-sm btn-primary" th:href="@{/cuenta/github/vincular(volver=${urlActual})}">Vincular GitHub</a>
     </div>
     <div class="alert alert-warning alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(avisoGitHub)}">
         <span th:text="${avisoGitHub}"></span>

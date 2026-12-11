@@ -40,7 +40,7 @@
                     cambia, y lo que cambiéis en GitHub llega a la app. Al conectar se importan las issues abiertas
                     y las cerradas en los últimos 30 días. Las tareas que el equipo ya tiene se quedan solo en la app,
                     con un botón para subirlas.</p>
-                <p th:unless="${vinculado}" class="mb-0">Para conectarlo, <a th:href="@{/cuenta/github/vincular}">vincula
+                <p th:unless="${vinculado}" class="mb-0">Para conectarlo, <a th:href="@{/cuenta/github/vincular(volver=${urlActual})}">vincula
                     tu cuenta de GitHub</a>.</p>
                 <form th:if="${vinculado}" method="post" th:action="@{/equipos/{id}/github/conectar(id=${equipo.id})}"
                       class="d-flex flex-wrap gap-2 align-items-end">

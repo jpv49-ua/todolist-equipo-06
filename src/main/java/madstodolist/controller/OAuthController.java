@@ -62,6 +62,8 @@ public class OAuthController {
     // se distingue porque su state empieza por este prefijo
     static final String PREFIJO_VINCULAR = "v.";
     static final String ATRIBUTO_STATE_VINCULAR = ATRIBUTO_STATE + "github-vincular";
+    // Adónde volver al terminar de vincular: la página desde la que se pidió (ver Volver)
+    static final String ATRIBUTO_VOLVER_VINCULAR = ATRIBUTO_STATE + "github-vincular-volver";
 
     // URL pública de la app, para la dirección de vuelta que se registra en GitHub y Google
     @Value("${app.url-base:http://localhost:8080}")
@@ -81,7 +83,8 @@ public class OAuthController {
     // Vincular GitHub desde la cuenta (para sincronizar): pide a GitHub permiso de escritura
     // en los repositorios públicos y en los tableros. Sin APP_CLAVE_CIFRADO, 404.
     @GetMapping("/cuenta/github/vincular")
-    public String vincularGitHub(HttpSession session) {
+    public String vincularGitHub(@RequestParam(value="volver", required=false) String volver,
+                                 HttpSession session) {
         if (managerUserSession.usuarioLogeado() == null) {
             throw new UsuarioNoLogeadoException();
         }
@@ -90,6 +93,7 @@ public class OAuthController {
         }
         String state = PREFIJO_VINCULAR + stateAleatorio();
         session.setAttribute(ATRIBUTO_STATE_VINCULAR, state);
+        session.setAttribute(ATRIBUTO_VOLVER_VINCULAR, Volver.seguro(volver, "/cuenta"));
         return "redirect:" + gitHubOAuth.urlVinculacion(redirectUri("github"), state);
     }
 
@@ -109,17 +113,19 @@ public class OAuthController {
                                        RedirectAttributes flash) {
         String stateEsperado = (String) session.getAttribute(ATRIBUTO_STATE_VINCULAR);
         session.removeAttribute(ATRIBUTO_STATE_VINCULAR);
+        String volver = Volver.seguro((String) session.getAttribute(ATRIBUTO_VOLVER_VINCULAR), "/cuenta");
+        session.removeAttribute(ATRIBUTO_VOLVER_VINCULAR);
         Long idUsuario = managerUserSession.usuarioLogeado();
         if (idUsuario == null) {
             return volverAlLogin(flash, "Inicia sesión para vincular GitHub");
         }
         if (error != null || code == null) {
             flash.addFlashAttribute("error", "No se ha vinculado GitHub");
-            return "redirect:/cuenta";
+            return "redirect:" + volver;
         }
         if (!iguales(stateEsperado, state)) {
             flash.addFlashAttribute("error", "La vinculación con GitHub ha caducado o no es válida. Inténtalo de nuevo");
-            return "redirect:/cuenta";
+            return "redirect:" + volver;
         }
         try {
             TokenGitHub token = gitHubOAuth.obtenTokenVinculacion(code, redirectUri("github"));
@@ -129,7 +135,7 @@ public class OAuthController {
         } catch (OAuthException | TokensGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/cuenta";
+        return "redirect:" + volver;
     }
 
     @GetMapping("/login/{id}")
