@@ -782,6 +782,10 @@ El título de la pestaña del navegador (`fragments :: head (titulo)`) lleva del
 
 Los formularios para crear algo (tarea personal o de equipo, equipo y rol), el login y el registro se abren con el cursor en su primer campo (`autofocus`), para escribir sin hacer clic. Los de editar no lo llevan.
 
+`static/js/interfaz.js` (cargado en `fragments :: javascript`, así que está en todas las páginas) añade ayudas que no necesitan tocar cada plantilla:
+
+- **Ver la contraseña**: junto a cada campo de contraseña (login, registro, *Cambiar contraseña*, contraseñas de equipo) pone un botón con un ojo que la muestra u oculta (`aria-pressed`, «Mostrar contraseña» / «Ocultar contraseña»). Al enviar el formulario vuelve a ocultarla.
+
 ## Enlaces
 
 - [Tablero Trello](https://trello.com/b/fCOcYYIh/todolist-grupal-mads)
