@@ -102,13 +102,17 @@
        th:aria-current="${activa == 'calendario'} ? 'page'">Calendario</a>
 </nav>
 
-<!-- Pestañas del detalle de un equipo: Miembros (detalle), Estados (kanban por estado), Reparto (kanban por miembro), Cronograma, Hitos y GitHub -->
+<!-- Pestañas del detalle de un equipo: Miembros (detalle), Estados (kanban por estado), Reparto (kanban por miembro), Cronograma, Hitos y GitHub.
+     Miembros, Estados (tareas pendientes) e Hitos (abiertos) llevan su número; al líder, Miembros le avisa de las solicitudes para entrar -->
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" aria-label="Vistas del equipo">
-    <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}">Miembros</a>
-    <a class="pestana" role="tab" th:aria-selected="${activa == 'estados'}" th:href="@{/equipos/{id}/estados(id=${equipo.id})}">Estados</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}"
+       th:with="solicitudes=${@contadoresEquipo.solicitudesParaElLider(equipo.id)}">Miembros<span class="contador-pestana"><th:block th:text="${@contadoresEquipo.miembros(equipo.id)}"></th:block><span class="visually-hidden"> miembros</span></span><span class="aviso-pestana" th:if="${solicitudes > 0}"
+            th:title="${solicitudes} + (${solicitudes == 1} ? ' solicitud pendiente' : ' solicitudes pendientes')"><span class="visually-hidden" th:text="${solicitudes} + (${solicitudes == 1} ? ' solicitud pendiente' : ' solicitudes pendientes')"></span></span></a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'estados'}" th:href="@{/equipos/{id}/estados(id=${equipo.id})}">Estados<span class="contador-pestana"><th:block th:text="${@contadoresEquipo.pendientes(equipo.id)}"></th:block><span class="visually-hidden"> tareas pendientes</span></span></a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}">Reparto</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'cronograma'}" th:href="@{/equipos/{id}/cronograma(id=${equipo.id})}">Cronograma</a>
-    <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Hitos</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}"
+       th:with="hitos=${@contadoresEquipo.hitosAbiertos(equipo.id)}">Hitos<span class="contador-pestana" th:if="${hitos > 0}"><th:block th:text="${hitos}"></th:block><span class="visually-hidden"> hitos abiertos</span></span></a>
     <a class="pestana" role="tab" th:if="${@tokensGitHub.estaActivo()}" th:aria-selected="${activa == 'github'}"
        th:href="@{/equipos/{id}/github(id=${equipo.id})}">GitHub</a>
 </nav>

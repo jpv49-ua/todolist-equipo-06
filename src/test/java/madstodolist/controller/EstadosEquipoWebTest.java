@@ -99,7 +99,7 @@ public class EstadosEquipoWebTest {
                 .andReturn().getResponse().getContentAsString();
 
         // La pestaña se llama «Estados» (el título de la página lo prueba TitulosPestanaWebTest)
-        assertThat(html).contains("href=\"" + e.estados + "\"").contains(">Estados</a>")
+        assertThat(html).contains("href=\"" + e.estados + "\"").contains(">Estados<span class=\"contador-pestana\">")
                 .doesNotContain(">Tablero</a>");
         assertThat(columna(html, EstadoTareaEnum.TODO)).contains("Crear la API").contains("Por hacer")
                 // Iniciales de sus dos responsables
