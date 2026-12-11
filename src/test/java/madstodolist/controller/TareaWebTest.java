@@ -1611,4 +1611,27 @@ public class TareaWebTest {
         assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/usuarios/"
                 + usuarioId + "/tareas\"[^>]*>Lista</a>");
     }
+
+    // Las tareas sin hacer con la fecha de fin pasada salen marcadas como vencidas; las de hoy, «Vence hoy»
+    @Test
+    public void laListaMarcaLasTareasVencidasYLasQueVencenHoy() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        Long vencida = ids.get("tareaId");
+        tareaService.asignaFechas(vencida, hoy.minusDays(5), hoy.minusDays(1));
+        Long hecha = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
+        tareaService.asignaFechas(hecha, hoy.minusDays(5), hoy.minusDays(1));
+        tareaService.cambiaEstadoTarea(hecha, madstodolist.model.EstadoTareaEnum.DONE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas?completadas=true"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsOnlyOnce(">Vencida<").doesNotContain(">Vence hoy<");
+
+        tareaService.asignaFechas(vencida, hoy.minusDays(5), hoy);
+        html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains(">Vence hoy<").doesNotContain(">Vencida<");
+    }
 }
