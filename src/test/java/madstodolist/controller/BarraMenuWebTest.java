@@ -173,7 +173,8 @@ public class BarraMenuWebTest {
                         "href=\"/usuarios/" + usuarioId + "/tareas\">Tareas</a>",
                         "href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true\">Destacadas</a>",
                         "href=\"/equipos\">Equipos</a>",
-                        "href=\"/usuarios/" + usuarioId + "/categorias\">Mis categorías</a>")));
+                        // «Volver» de las categorías lleva a la página en la que se pulsó (ver Volver)
+                        "href=\"/usuarios/" + usuarioId + "/categorias?volver=/about\">Mis categorías</a>")));
     }
 
     @Test
@@ -207,7 +208,7 @@ public class BarraMenuWebTest {
                         "href=\"/equipos\"",
                         // vuelve a la página en la que se pulsó (ver Volver)
                         "href=\"/usuarios/" + usuarioId + "/tareas/nueva?volver=/usuarios/" + usuarioId + "/tareas\"",
-                        "href=\"/usuarios/" + usuarioId + "/categorias\"",
+                        "href=\"/usuarios/" + usuarioId + "/categorias?volver=/usuarios/" + usuarioId + "/tareas\"",
                         "href=\"/cuenta\"")));
     }
 

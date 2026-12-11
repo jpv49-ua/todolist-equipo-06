@@ -45,6 +45,7 @@
     <div class="row mt-2">
         <div class="col-md-6">
             <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="post" th:action="@{${urlCrear}}">
+                <input type="hidden" name="volver" th:value="${urlVolver}"/>
                 <label class="visually-hidden" for="nombre">Nombre de la categoría</label>
                 <input class="form-control w-auto" id="nombre" name="nombre" type="text" required
                        placeholder="Nueva categoría"/>
@@ -82,12 +83,14 @@
                     <form class="d-inline" method="post" th:if="${categoria.enGitHub}"
                           th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
                           onsubmit="return confirm('¿Seguro que quieres borrar la categoría? También se borrará su label en GitHub, y la perderán todas sus issues. Sus tareas se quedarán sin categoría.');">
+                        <input type="hidden" name="volver" th:value="${urlVolver}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"
                                 title="Borrar categoría" aria-label="Borrar categoría"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                     </form>
                     <form class="d-inline" method="post" th:unless="${categoria.enGitHub}"
                           th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
                           onsubmit="return confirm('¿Seguro que quieres borrar la categoría? Sus tareas se quedarán sin categoría.');">
+                        <input type="hidden" name="volver" th:value="${urlVolver}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"
                                 title="Borrar categoría" aria-label="Borrar categoría"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                     </form>

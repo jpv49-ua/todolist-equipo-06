@@ -56,7 +56,7 @@
                onchange="this.form.submit()" th:checked="${verCompletadas}"/>
         <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
         <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
-        <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
+        <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}">Mis categorías</a>
     </form>
 
     <!-- Buscando sin resultados: el mensaje de la búsqueda tiene prioridad sobre los demás. El enlace

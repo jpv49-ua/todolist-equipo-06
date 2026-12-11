@@ -16,6 +16,7 @@
     <p class="text-body-secondary">Este equipo es privado. Pide la contraseña a su líder.</p>
 
     <form method="post" th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
+        <input type="hidden" name="volver" th:value="${volver}"/>
         <div class="col-6">
             <div class="mb-3">
                 <label for="password">Contraseña del equipo:</label>
@@ -23,7 +24,7 @@
                        required autocomplete="off" autofocus/>
             </div>
             <button class="btn btn-outline-primary" type="submit">Unirme</button>
-            <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
+            <a class="btn btn-link" th:href="@{${volver}}">Cancelar</a>
         </div>
     </form>
 
@@ -32,6 +33,7 @@
     <div class="col-6">
         <p class="mb-2">¿No la tienes? Pídele al líder que te deje entrar.</p>
         <form method="post" th:action="@{/equipos/{id}/solicitar(id=${equipo.id})}">
+            <input type="hidden" name="volver" th:value="${volver}"/>
             <button class="btn btn-outline-secondary" type="submit">Solicitar acceso</button>
         </form>
     </div>

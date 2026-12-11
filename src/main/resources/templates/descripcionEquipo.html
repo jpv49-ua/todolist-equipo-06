@@ -26,10 +26,10 @@
                     </form>
                     <a class="btn btn-success"
                        th:if="${!esMiembro and !solicitudPendiente and equipo.privado and !usuario.admin}"
-                       th:href="@{/equipos/{id}/unirse(id=${equipo.id})}">Unirme al equipo</a>
+                       th:href="@{/equipos/{id}/unirse(id=${equipo.id},volver=${urlActual})}">Unirme al equipo</a>
                     <span class="badge bg-warning text-dark" th:if="${solicitudPendiente}">Solicitud enviada</span>
                     <a class="btn btn-outline-primary" th:if="${esLider or usuario.admin}"
-                        th:href="@{/equipos/{id}/editar(id=${equipo.id})}"><svg th:replace="fragments :: iconoEditar"></svg> Editar equipo</a>
+                        th:href="@{/equipos/{id}/editar(id=${equipo.id},volver=${urlActual})}"><svg th:replace="fragments :: iconoEditar"></svg> Editar equipo</a>
                 </div>
             </div>
         </div>
@@ -97,7 +97,7 @@
                        onchange="this.form.submit()" th:checked="${verCompletadas}"/>
                 <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
                 <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
-                <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id})}">Categorías del equipo</a>
+                <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id},volver=${urlActual})}">Categorías del equipo</a>
             </form>
 
             <!-- Buscando sin resultados: el enlace vuelve al equipo con el resto de filtros activos -->
@@ -341,6 +341,7 @@
                     <form class="d-inline" method="post" th:if="${esLider or usuario.admin}"
                           th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
                           onsubmit="return confirm('¿Estás seguro/a de que quieres eliminar el equipo?');">
+                        <input type="hidden" name="volver" th:value="${urlActual}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"><svg th:replace="fragments :: iconoBorrar"></svg> Eliminar equipo</button>
                     </form>
                 </div>

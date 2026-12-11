@@ -51,26 +51,29 @@
                            th:href="@{/equipos/{id}(id=${equipo.id})}">Ver miembros</a>
                         <form class="d-inline" method="post" th:if="${idsEquiposUsuario.contains(equipo.id)}"
                               th:action="@{/equipos/{id}/salir(id=${equipo.id})}">
+                            <input type="hidden" name="volver" th:value="${urlActual}"/>
                             <button class="btn btn-outline-danger btn-sm" type="submit">Salir</button>
                         </form>
                         <form class="d-inline" method="post"
                               th:unless="${idsEquiposUsuario.contains(equipo.id) or (equipo.privado and !usuario.admin)}"
                               th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
+                            <input type="hidden" name="volver" th:value="${urlActual}"/>
                             <button class="btn btn-outline-success btn-sm" type="submit">Unirme</button>
                         </form>
                       <a class="btn btn-outline-success btn-sm"
                             th:if="${!idsEquiposUsuario.contains(equipo.id) and equipo.privado
                             and !usuario.admin and !idsEquiposSolicitados.contains(equipo.id)}"
-                            th:href="@{/equipos/{id}/unirse(id=${equipo.id})}">Unirme</a>
+                            th:href="@{/equipos/{id}/unirse(id=${equipo.id},volver=${urlActual})}">Unirme</a>
                         <span class="badge bg-warning text-dark"
                               th:if="${!idsEquiposUsuario.contains(equipo.id)
                                       and idsEquiposSolicitados.contains(equipo.id)}">Solicitud enviada</span>
                         <a class="btn btn-outline-primary btn-sm" th:if="${usuario.admin}"
-                           th:href="@{/equipos/{id}/editar(id=${equipo.id})}"
+                           th:href="@{/equipos/{id}/editar(id=${equipo.id},volver=${urlActual})}"
                            title="Editar equipo" aria-label="Editar equipo"><svg th:replace="fragments :: iconoEditar"></svg></a>
                         <form class="d-inline" method="post" th:if="${usuario.admin}"
                               th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
                               onsubmit="return confirm('¿Estás seguro/a de que quieres eliminar el equipo?');">
+                            <input type="hidden" name="volver" th:value="${urlActual}"/>
                             <button class="btn btn-outline-danger btn-sm" type="submit"
                                     title="Eliminar equipo" aria-label="Eliminar equipo"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                         </form>

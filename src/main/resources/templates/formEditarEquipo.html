@@ -14,6 +14,7 @@
     <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
 
     <form method="post" th:action="@{/equipos/{id}/editar(id=${equipoData.id})}" th:object="${equipoData}">
+        <input type="hidden" name="volver" th:value="${volver}"/>
         <div class="col-6">
             <div class="mb-3">
                 <label for="nombre">Nombre del equipo:</label>
@@ -54,7 +55,7 @@
             </div>
 
             <button class="btn btn-outline-primary" type="submit">Guardar cambios</button>
-            <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
+            <a class="btn btn-link" th:href="@{${volver}}">Cancelar</a>
         </div>
     </form>
 </div>

@@ -304,7 +304,8 @@ public class EquipoController {
     }
 
     @GetMapping("/equipos/{id}/unirse")
-    public String formUnirseAEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+    public String formUnirseAEquipo(@PathVariable(value="id") Long idEquipo,
+                                    @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         EquipoData equipo;
@@ -315,17 +316,20 @@ public class EquipoController {
         }
         //A un equipo público se entra directamente desde el listado, sin formulario
         if (!equipo.isPrivado()) {
-            return "redirect:/equipos";
+            return Volver.redirige(volver, "/equipos");
         }
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
+        // Cancelar y «Solicitar acceso» vuelven a la página desde la que se abrió (ver Volver)
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos"));
         return "formUnirseEquipo";
     }
 
     @PostMapping("/equipos/{id}/unirse")
     public String unirseAEquipo(@PathVariable(value="id") Long idEquipo,
                                 @RequestParam(value="password", required=false) String password,
+                                @RequestParam(value="volver", required=false) String volver,
                                 RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
@@ -335,16 +339,19 @@ public class EquipoController {
             flash.addFlashAttribute("error", e.getMessage());
             // Solo se vuelve al formulario si tiene sentido reintentar la contraseña
             if (esPrivadoYSigueFuera(idEquipo, usuario.getId())) {
+                if (volver != null) flash.addAttribute("volver", volver);
                 return "redirect:/equipos/" + idEquipo + "/unirse";
             }
-            return "redirect:/equipos/" + idEquipo;
+            return Volver.redirige(volver, "/equipos/" + idEquipo);
         }
+        // Al unirse se entra en el equipo, venga de donde venga
         flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
         return "redirect:/equipos/" + idEquipo;
     }
 
     @PostMapping("/equipos/{id}/salir")
-    public String salirDeEquipo(@PathVariable(value="id") Long idEquipo, RedirectAttributes flash) {
+    public String salirDeEquipo(@PathVariable(value="id") Long idEquipo,
+                                @RequestParam(value="volver", required=false) String volver, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         try {
@@ -353,11 +360,13 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        // Desde la lista de equipos se vuelve a la lista; desde el equipo, a su página
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @GetMapping("/equipos/{id}/editar")
-    public String formEditarEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+    public String formEditarEquipo(@PathVariable(value="id") Long idEquipo,
+                                   @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
 
@@ -371,12 +380,15 @@ public class EquipoController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipoData", equipo);
+        // Adónde volver al guardar o al cancelar: la página desde la que se abrió (ver Volver)
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos"));
         return "formEditarEquipo";
     }
 
     @PostMapping("/equipos/{id}/editar")
     public String editarEquipo(@PathVariable(value="id") Long idEquipo, @ModelAttribute EquipoData equipoData,
                                @RequestParam(value="password", required=false) String password,
+                               @RequestParam(value="volver", required=false) String volver,
                                Model model, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
@@ -398,17 +410,19 @@ public class EquipoController {
             model.addAttribute("usuario", usuario);
             model.addAttribute("logeado", true);
             model.addAttribute("equipoData", equipoData);
+            model.addAttribute("volver", Volver.seguro(volver, "/equipos"));
             model.addAttribute("error", e.getMessage());
             return "formEditarEquipo";
         }
         flash.addFlashAttribute("mensaje", "Equipo modificado correctamente");
-        return "redirect:/equipos";
+        return Volver.redirige(volver, "/equipos");
     }
 
     // Aviso antes de eliminar un equipo que tiene tareas: permite eliminarlo
     // junto con sus tareas o cancelar
     @GetMapping("/equipos/{id}/eliminar")
-    public String confirmarEliminarEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+    public String confirmarEliminarEquipo(@PathVariable(value="id") Long idEquipo,
+                                          @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
 
@@ -423,6 +437,8 @@ public class EquipoController {
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
         model.addAttribute("tareas", tareaService.allTareasEquipo(idEquipo));
+        // Cancelar vuelve a la página desde la que se pidió borrar (ver Volver)
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
         return "confirmarEliminarEquipo";
     }
 
@@ -431,6 +447,7 @@ public class EquipoController {
     @PostMapping("/equipos/{id}/eliminar")
     public String eliminarEquipo(@PathVariable(value="id") Long idEquipo,
                                  @RequestParam(value="confirmar", defaultValue="false") boolean confirmar,
+                                 @RequestParam(value="volver", required=false) String volver,
                                  RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
@@ -442,6 +459,7 @@ public class EquipoController {
         }
 
         if (!confirmar && !tareaService.allTareasEquipo(idEquipo).isEmpty()) {
+            if (volver != null) flash.addAttribute("volver", volver);
             return "redirect:/equipos/" + idEquipo + "/eliminar";
         }
 
@@ -1209,7 +1227,8 @@ public class EquipoController {
 
     // Un usuario pide al líder que le deje entrar en un equipo privado
     @PostMapping("/equipos/{id}/solicitar")
-    public String solicitarAcceso(@PathVariable(value="id") Long idEquipo, RedirectAttributes flash) {
+    public String solicitarAcceso(@PathVariable(value="id") Long idEquipo,
+                                  @RequestParam(value="volver", required=false) String volver, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         try {
@@ -1218,7 +1237,7 @@ public class EquipoController {
         } catch (SolicitudEquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos";
+        return Volver.redirige(volver, "/equipos");
     }
 
     @PostMapping("/equipos/{id}/solicitudes/{idSolicitud}/aceptar")
