@@ -41,4 +41,11 @@ public class InterfazJsWebTest {
                 .contains("Mostrar contraseña").contains("Ocultar contraseña")
                 .contains("aria-pressed");
     }
+
+    @Test
+    public void interfazJsNoDejaLaFechaDeFinAntesDeLaDeInicio() throws Exception {
+        assertThat(get200("/js/interfaz.js"))
+                .contains("fechaInicio").contains("fechaFin")
+                .contains("setCustomValidity");
+    }
 }

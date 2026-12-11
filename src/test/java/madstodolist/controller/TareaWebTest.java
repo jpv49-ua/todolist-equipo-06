@@ -1634,4 +1634,29 @@ public class TareaWebTest {
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains(">Vence hoy<").doesNotContain(">Vencida<");
     }
+
+    // El selector de la fecha de fin no deja elegir días anteriores a la fecha de inicio (min)
+    @Test
+    public void laFechaDeFinNoDejaElegirDiasAnterioresAlInicio() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        java.util.regex.Pattern campoFin = java.util.regex.Pattern.compile("<input[^>]*id=\"fechaFin\"[^>]*>");
+
+        // Sin fecha de inicio, sin mínimo
+        String html = this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher m = campoFin.matcher(html);
+        assertThat(m.find()).isTrue();
+        assertThat(m.group()).doesNotContain("min=");
+
+        // Con fecha de inicio, el mínimo es ese día
+        tareaService.asignaFechas(tareaId, java.time.LocalDate.of(2026, 12, 1), null);
+        html = this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andReturn().getResponse().getContentAsString();
+        m = campoFin.matcher(html);
+        assertThat(m.find()).isTrue();
+        assertThat(m.group()).contains("min=\"2026-12-01\"");
+    }
 }
