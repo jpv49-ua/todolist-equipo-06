@@ -148,7 +148,7 @@ public class UsuarioService {
         if (usuario == null)
             throw new UsuarioServiceException("usuario.error.noExiste", args(usuarioId));
         if (usuario.isAdmin() && bloqueado)
-            throw new UsuarioServiceException("No se puede bloquear al administrador");
+            throw new UsuarioServiceException("usuario.error.bloquearAdministrador", args());
         usuario.setBloqueado(bloqueado);
         usuario = usuarioRepository.save(usuario);
         return modelMapper.map(usuario, UsuarioData.class);

@@ -19,9 +19,21 @@ public abstract class ExcepcionConCodigo extends RuntimeException {
         this.argumentos = new Object[0];
     }
 
+    // Sin código y con la excepción que la causa
+    protected ExcepcionConCodigo(String mensaje, Throwable causa) {
+        super(mensaje, causa);
+        this.codigo = null;
+        this.argumentos = new Object[0];
+    }
+
     // Con código. Los argumentos se pasan a texto, para que un id no salga como «12.345»
     protected ExcepcionConCodigo(String codigo, Object[] argumentos) {
-        super(Mensajes.enEspanyol(codigo, comoTexto(argumentos)));
+        this(codigo, argumentos, null);
+    }
+
+    // Con código y con la excepción que la causa
+    protected ExcepcionConCodigo(String codigo, Object[] argumentos, Throwable causa) {
+        super(Mensajes.enEspanyol(codigo, comoTexto(argumentos)), causa);
         this.codigo = codigo;
         this.argumentos = comoTexto(argumentos);
     }

@@ -18,6 +18,8 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 // Hitos de los equipos (como los milestones de GitHub). Los gestiona cualquier miembro
 // (eso lo comprueba el controlador).
 @Service
@@ -55,14 +57,14 @@ public class HitoService {
     private Hito hito(Long idHito) {
         Hito hito = idHito == null ? null : hitoRepository.findById(idHito).orElse(null);
         if (hito == null) {
-            throw new HitoServiceException("No existe el hito " + idHito);
+            throw new HitoServiceException("hito.error.noExiste", args(idHito));
         }
         return hito;
     }
 
     private static String nombreValido(String nombre) {
         if (nombre == null || nombre.isBlank()) {
-            throw new HitoServiceException("El nombre del hito no puede estar vacío");
+            throw new HitoServiceException("hito.error.nombreVacio", args());
         }
         return nombre.trim();
     }
@@ -75,7 +77,7 @@ public class HitoService {
     public HitoData nuevoHito(Long idEquipo, String nombre, String descripcion, LocalDate fechaLimite) {
         Equipo equipo = idEquipo == null ? null : equipoRepository.findById(idEquipo).orElse(null);
         if (equipo == null) {
-            throw new HitoServiceException("No existe el equipo " + idEquipo);
+            throw new HitoServiceException("hito.error.equipoNoExiste", args(idEquipo));
         }
         Hito hito = new Hito(equipo, nombreValido(nombre));
         hito.setDescripcion(textoOpcional(descripcion));

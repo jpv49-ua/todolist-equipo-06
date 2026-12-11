@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
@@ -16,6 +17,7 @@ import madstodolist.github.SincronizacionGitHubException;
 import madstodolist.github.TokensGitHub;
 import madstodolist.controller.exception.HitoNotFoundException;
 import madstodolist.dto.HitoData;
+import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.service.EquipoService;
 import madstodolist.service.HitoService;
 import madstodolist.service.EquipoServiceException;
@@ -61,6 +63,11 @@ public class GitHubEquipoController {
     @Autowired
     SincronizacionGitHub sincronizacion;
 
+    // Los avisos de la app salen en el idioma de la petición; los errores de la sincronización
+    // (SincronizacionGitHubException), en español: ver «Qué no se traduce» en el README
+    @Autowired
+    Mensajes mensajes;
+
     private UsuarioData comprobarMiembro(Long idEquipo, Model model) {
         if (!sincronizacion.estaActivo()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "La sincronización con GitHub no está configurada");
@@ -88,6 +95,23 @@ public class GitHubEquipoController {
             model.addAttribute("equipo", equipo);
         }
         return usuario;
+    }
+
+    // Nombre con el que se muestra una opción del campo de la prioridad del tablero, diciendo a qué
+    // prioridad corresponde («P0» → «Alta (P0)»), con la prioridad en el idioma de la petición. En
+    // español es SincronizacionGitHub.nombreOpcionPrioridad; el nombre de la opción no se traduce.
+    private String nombreOpcionPrioridad(String nombre) {
+        String enEspanyol = SincronizacionGitHub.nombreOpcionPrioridad(nombre);
+        for (PrioridadTareaEnum prioridad : PrioridadTareaEnum.values()) {
+            String descripcion = prioridad.getDescripcion();
+            boolean corresponde = enEspanyol.equals(descripcion + " (" + nombre + ")")
+                    || (enEspanyol.equals(nombre) && nombre.toLowerCase().endsWith(descripcion.toLowerCase()));
+            if (corresponde) {
+                String traducida = mensajes.texto("enum.PrioridadTareaEnum." + prioridad.name());
+                return nombre.toLowerCase().endsWith(traducida.toLowerCase()) ? nombre : traducida + " (" + nombre + ")";
+            }
+        }
+        return nombre;
     }
 
     private static String volver(Long idEquipo) {
@@ -125,7 +149,7 @@ public class GitHubEquipoController {
                         // Las opciones se muestran diciendo a qué prioridad corresponden («Alta (P0)»)
                         Map<String, String> nombresPrioridad = new LinkedHashMap<>();
                         campoPrioridad.getOpciones().keySet().forEach(nombre ->
-                                nombresPrioridad.put(nombre, SincronizacionGitHub.nombreOpcionPrioridad(nombre)));
+                                nombresPrioridad.put(nombre, nombreOpcionPrioridad(nombre)));
                         model.addAttribute("nombresPrioridad", nombresPrioridad);
                     }
                 } catch (SincronizacionGitHubException e) {
@@ -142,8 +166,9 @@ public class GitHubEquipoController {
         try {
             sincronizacion.conecta(idEquipo, repo, usuario.getId());
             EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
-            flash.addFlashAttribute("mensaje", "Equipo conectado a " + equipo.getGithubRepo() + ": "
-                    + sincronizacion.tareasSincronizadas(idEquipo) + " tareas importadas de sus issues");
+            int importadas = sincronizacion.tareasSincronizadas(idEquipo);
+            flash.addFlashAttribute("mensaje", mensajes.texto(importadas == 1 ? "githubEquipo.aviso.conectado.una"
+                    : "githubEquipo.aviso.conectado.varias", equipo.getGithubRepo(), String.valueOf(importadas)));
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -155,7 +180,7 @@ public class GitHubEquipoController {
         comprobarMiembro(idEquipo, null);
         try {
             List<String> avisos = sincronizacion.sincronizaEquipo(idEquipo);
-            flash.addFlashAttribute("mensaje", "Sincronizado con GitHub");
+            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.sincronizado"));
             if (!avisos.isEmpty()) {
                 flash.addFlashAttribute("avisoGitHub", String.join(". ", avisos));
             }
@@ -171,8 +196,7 @@ public class GitHubEquipoController {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         try {
             ProyectoGitHub proyecto = sincronizacion.ponTablero(idEquipo, url, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Tablero «" + proyecto.getTitulo()
-                    + "» puesto. Revisa qué columna y qué campos corresponden a cada cosa");
+            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.tableroPuesto", proyecto.getTitulo()));
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -185,7 +209,7 @@ public class GitHubEquipoController {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         try {
             sincronizacion.eligeCampos(idEquipo, campos, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Campos del tablero guardados");
+            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.camposGuardados"));
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -197,7 +221,7 @@ public class GitHubEquipoController {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         try {
             sincronizacion.quitaTablero(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Tablero quitado: el estado y la prioridad vuelven a ir en labels");
+            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.tableroQuitado"));
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -220,7 +244,7 @@ public class GitHubEquipoController {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         try {
             sincronizacion.desconecta(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Equipo desconectado de GitHub");
+            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.desconectado"));
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -243,7 +267,7 @@ public class GitHubEquipoController {
         }
         try {
             int numero = sincronizacion.subeHito(idHito, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Hito «" + hito.getNombre() + "» subido a GitHub como milestone #" + numero);
+            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.hitoSubido", hito.getNombre(), String.valueOf(numero)));
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -261,7 +285,7 @@ public class GitHubEquipoController {
         }
         try {
             int numero = sincronizacion.subeTarea(idTarea, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Tarea «" + tarea.getTitulo() + "» subida a GitHub como #" + numero);
+            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.tareaSubida", tarea.getTitulo(), String.valueOf(numero)));
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Eliminar equipo')"></head>
+<head th:replace="fragments :: head (titulo=#{eliminarEquipo.titulo})"></head>
 
 <body>
 
@@ -12,13 +12,14 @@
     <div class="row">
         <div class="col-md-7">
 
-            <h2 th:text="'Eliminar el equipo ' + ${equipo.nombre}"></h2>
+            <h2 th:text="#{eliminarEquipo.encabezado(${equipo.nombre})}"></h2>
 
             <div class="alert alert-warning mt-3" role="alert">
-                <strong>Atención:</strong>
-                <span th:text="'el equipo ' + ${equipo.nombre} + ' tiene ' + ${#lists.size(tareas)}
-                        + (${#lists.size(tareas) == 1} ? ' tarea' : ' tareas') + '.'"></span>
-                Si lo eliminas, se eliminarán también todas sus tareas. Esta acción no se puede deshacer.
+                <strong th:text="#{eliminarEquipo.atencion}">Atención:</strong>
+                <span th:text="${#lists.size(tareas) == 1} ? #{eliminarEquipo.tieneUna(${equipo.nombre})}
+                        : #{eliminarEquipo.tieneVarias(${equipo.nombre}, ${'' + #lists.size(tareas)})}"></span>
+                <th:block th:text="#{eliminarEquipo.aviso}">Si lo eliminas, se eliminarán también todas sus tareas.
+                    Esta acción no se puede deshacer.</th:block>
             </div>
 
             <ul class="list-group mb-3">
@@ -27,9 +28,9 @@
 
             <form class="d-inline" method="post" th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}">
                 <input type="hidden" name="confirmar" value="true"/>
-                <button class="btn btn-danger" type="submit">Eliminar equipo y sus tareas</button>
+                <button class="btn btn-danger" type="submit" th:text="#{eliminarEquipo.boton}">Eliminar equipo y sus tareas</button>
             </form>
-            <a class="btn btn-link" th:href="@{/equipos/{id}(id=${equipo.id})}">Cancelar</a>
+            <a class="btn btn-link" th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="#{comun.cancelar}">Cancelar</a>
 
         </div>
     </div>

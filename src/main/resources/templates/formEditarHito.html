@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Editar hito')"></head>
+<head th:replace="fragments :: head (titulo=#{hitos.editar})"></head>
 
 <body>
 
@@ -11,31 +11,31 @@
 
     <div class="cabecera-pagina">
         <div>
-            <a class="enlace-volver" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">&larr; Hitos</a>
-            <h1 th:text="'Editar el hito ' + ${hito.nombre}"></h1>
+            <a class="enlace-volver" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="'← ' + #{equipo.pestana.hitos}">&larr; Hitos</a>
+            <h1 th:text="#{hitos.editarEncabezado(${hito.nombre})}"></h1>
         </div>
     </div>
 
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <span th:text="${error}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
     </div>
 
     <form class="col-lg-6" method="post" th:action="@{/equipos/{id}/hitos/{idHito}/editar(id=${equipo.id},idHito=${hito.id})}">
         <div class="mb-3">
-            <label for="nombre">Nombre</label>
+            <label for="nombre" th:text="#{hitos.nombre}">Nombre</label>
             <input class="form-control" id="nombre" name="nombre" type="text" required th:value="${hito.nombre}"/>
         </div>
         <div class="mb-3">
-            <label for="fechaLimite">Fecha límite (opcional)</label>
+            <label for="fechaLimite" th:text="#{hitos.fechaLimiteOpcional}">Fecha límite (opcional)</label>
             <input class="form-control" id="fechaLimite" name="fechaLimite" type="date" th:value="${hito.fechaLimite}"/>
         </div>
         <div class="mb-3">
-            <label for="descripcion">Descripción (opcional, en Markdown)</label>
+            <label for="descripcion" th:text="#{hitos.descripcionMarkdown}">Descripción (opcional, en Markdown)</label>
             <textarea class="form-control" id="descripcion" name="descripcion" rows="5" th:text="${hito.descripcion}"></textarea>
         </div>
-        <button class="btn btn-primary" type="submit">Guardar</button>
-        <a class="btn btn-link" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Cancelar</a>
+        <button class="btn btn-primary" type="submit" th:text="#{hitos.guardar}">Guardar</button>
+        <a class="btn btn-link" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="#{comun.cancelar}">Cancelar</a>
     </form>
 </div>
 

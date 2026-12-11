@@ -1,5 +1,7 @@
 package madstodolist.service;
 
+import madstodolist.config.Mensajes;
+import madstodolist.config.WebConfig;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
@@ -17,7 +19,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
+
+import static madstodolist.service.ExcepcionConCodigo.args;
 
 @Service
 public class EquipoService {
@@ -51,7 +56,7 @@ public class EquipoService {
 
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
-            throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
+            throw new EquipoServiceException("equipo.error.nombreVacio", args());
         }
     }
 
@@ -60,7 +65,7 @@ public class EquipoService {
     private String hashearPassword(String password) {
         if (password == null) return null;
         if (password.trim().isEmpty())
-            throw new EquipoServiceException("Un equipo privado necesita una contraseña");
+            throw new EquipoServiceException("equipo.error.privadoSinPassword", args());
         return passwordEncoder.encode(password);
     }
 
@@ -85,7 +90,7 @@ public class EquipoService {
         String hash = hashearPassword(password);
         Usuario administrador = usuarioRepository.findById(idAdministrador).orElse(null);
         if (administrador == null) {
-            throw new EquipoServiceException("Usuario " + idAdministrador + " no existe");
+            throw new EquipoServiceException("equipo.error.usuarioNoExiste", args(idAdministrador));
         }
         Equipo equipo = new Equipo(nombre);
         equipo.setAdministrador(administrador);
@@ -98,7 +103,7 @@ public class EquipoService {
     // Comprueba que un límite de tareas en progreso es válido: null (sin límite) o al menos 1
     public void compruebaLimiteEnProgreso(Integer limite) {
         if (limite != null && limite < 1) {
-            throw new EquipoServiceException("El límite de tareas en progreso tiene que ser al menos 1");
+            throw new EquipoServiceException("equipo.error.limiteMinimo", args());
         }
     }
 
@@ -108,7 +113,7 @@ public class EquipoService {
         compruebaLimiteEnProgreso(limite);
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + id + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(id));
         }
         equipo.setLimiteEnProgreso(limite);
         return modelMapper.map(equipoRepository.save(equipo), EquipoData.class);
@@ -124,6 +129,12 @@ public class EquipoService {
     // Aviso si el equipo tiene más tareas en progreso que su límite (null si no lo supera o no tiene)
     @Transactional(readOnly = true)
     public String avisoLimiteEnProgreso(Long id) {
+        return avisoLimiteEnProgreso(id, WebConfig.IDIOMA_POR_DEFECTO);
+    }
+
+    // Como la anterior, en el idioma indicado
+    @Transactional(readOnly = true)
+    public String avisoLimiteEnProgreso(Long id, Locale idioma) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null || equipo.getLimiteEnProgreso() == null) {
             return null;
@@ -132,7 +143,8 @@ public class EquipoService {
         if (enProgreso <= equipo.getLimiteEnProgreso()) {
             return null;
         }
-        return "El equipo ya tiene " + enProgreso + " tareas en progreso (límite " + equipo.getLimiteEnProgreso() + ")";
+        return Mensajes.enIdioma(idioma, "equipo.avisoLimite", String.valueOf(enProgreso),
+                String.valueOf(equipo.getLimiteEnProgreso()));
     }
 
     @Transactional
@@ -140,7 +152,7 @@ public class EquipoService {
         comprobarNombreValido(nombre);
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + id + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(id));
         }
         equipo.setNombre(nombre);
         return aEquipoData(equipo);
@@ -150,7 +162,7 @@ public class EquipoService {
     public void eliminarEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + id + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(id));
         }
         // Hay que actualizar ambas colecciones antes de borrar, porque
         // JPA/Hibernate no lo hace automáticamente
@@ -178,7 +190,7 @@ public class EquipoService {
     public EquipoData recuperarEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + id + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(id));
         }
         return aEquipoData(equipo);
     }
@@ -195,14 +207,14 @@ public class EquipoService {
     public void añadirUsuarioAEquipo(Long id, Long id1) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + id + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(id));
         }
         Usuario usuario = usuarioRepository.findById(id1).orElse(null);
         if (usuario == null) {
-            throw new EquipoServiceException("Usuario " + id1 + " no existe");
+            throw new EquipoServiceException("equipo.error.usuarioNoExiste", args(id1));
         }
         if (equipo.getUsuarios().contains(usuario)) {
-            throw new EquipoServiceException("Usuario " + id1 + " ya pertenece al equipo " + id);
+            throw new EquipoServiceException("equipo.error.yaPertenece", args(id1, id));
         }
         equipo.addUsuario(usuario);
     }
@@ -213,7 +225,7 @@ public class EquipoService {
     public void actualizarPrivacidadEquipo(Long idEquipo, boolean privado, String password) {
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + idEquipo + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(idEquipo));
         }
         if (!privado) {
             equipo.setPassword(null);
@@ -222,7 +234,7 @@ public class EquipoService {
         boolean sinEscribir = password == null || password.trim().isEmpty();
         if (sinEscribir) {
             if (!esPrivado(equipo)) {
-                throw new EquipoServiceException("Un equipo privado necesita una contraseña");
+                throw new EquipoServiceException("equipo.error.privadoSinPassword", args());
             }
             return;
         }
@@ -234,16 +246,16 @@ public class EquipoService {
     public void unirseAEquipo(Long idEquipo, Long idUsuario, String password) {
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + idEquipo + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(idEquipo));
         }
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
-            throw new EquipoServiceException("Usuario " + idUsuario + " no existe");
+            throw new EquipoServiceException("equipo.error.usuarioNoExiste", args(idUsuario));
         }
         //El administrador de la aplicación entra en cualquier equipo
         if (esPrivado(equipo) && !usuario.isAdmin()
                 && (password == null || !passwordEncoder.matches(password, equipo.getPassword()))) {
-            throw new EquipoServiceException("Contraseña incorrecta");
+            throw new EquipoServiceException("equipo.error.passwordIncorrecta", args());
         }
         añadirUsuarioAEquipo(idEquipo, idUsuario);
     }
@@ -254,19 +266,18 @@ public class EquipoService {
     public void eliminarUsuarioDeEquipo(Long equipoId, Long usuarioId) {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + equipoId + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(equipoId));
         }
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (usuario == null) {
-            throw new EquipoServiceException("Usuario " + usuarioId + " no existe");
+            throw new EquipoServiceException("equipo.error.usuarioNoExiste", args(usuarioId));
         }
         if (!equipo.getUsuarios().contains(usuario)) {
-            throw new EquipoServiceException("Usuario " + usuarioId
-                    + " no pertenece al equipo " + equipoId);
+            throw new EquipoServiceException("equipo.error.noPertenece", args(usuarioId, equipoId));
         }
         Usuario administrador = equipo.getAdministrador();
         if (administrador != null && administrador.getId().equals(usuarioId)) {
-            throw new EquipoServiceException("El líder no puede salir del equipo sin ceder antes el liderazgo");
+            throw new EquipoServiceException("equipo.error.liderNoPuedeSalir", args());
         }
 
         // Sus tareas del equipo se quedan en el equipo, pero deja de ser uno de sus responsables
@@ -280,7 +291,7 @@ public class EquipoService {
     public List<UsuarioData> usuariosEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + id + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(id));
         }
         return equipo.getUsuarios().stream()
                 .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
@@ -293,13 +304,13 @@ public class EquipoService {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
         if(equipo == null) {
 
-            throw new EquipoServiceException("Equipo " + equipoId + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(equipoId));
         }
 
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if(usuario == null) {
 
-            throw new EquipoServiceException("Usuario " + usuarioId + " no existe");
+            throw new EquipoServiceException("equipo.error.usuarioNoExiste", args(usuarioId));
         }
 
         return equipo.getUsuarios().contains(usuario);
@@ -309,7 +320,7 @@ public class EquipoService {
     public boolean esAdministradorDeEquipo(Long equipoId, Long usuarioId) {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + equipoId + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(equipoId));
         }
         Usuario administrador = equipo.getAdministrador();
         if (administrador == null || !administrador.getId().equals(usuarioId)) {
@@ -323,7 +334,7 @@ public class EquipoService {
     public List<EquipoData> equiposUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id).orElse(null);
         if (usuario == null) {
-            throw new EquipoServiceException("Usuario " + id + " no existe");
+            throw new EquipoServiceException("equipo.error.usuarioNoExiste", args(id));
         }
         return usuario.getEquipos().stream()
                 .sorted(Comparator.comparing(Equipo::getNombre))
@@ -335,15 +346,14 @@ public class EquipoService {
     public void cambiarAdministrador(Long equipoId, Long nuevoAdministradorId) {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
         if (equipo == null) {
-            throw new EquipoServiceException("Equipo " + equipoId + " no existe");
+            throw new EquipoServiceException("equipo.error.noExiste", args(equipoId));
         }
         Usuario nuevo = usuarioRepository.findById(nuevoAdministradorId).orElse(null);
         if (nuevo == null) {
-            throw new EquipoServiceException("Usuario " + nuevoAdministradorId + " no existe");
+            throw new EquipoServiceException("equipo.error.usuarioNoExiste", args(nuevoAdministradorId));
         }
         if (!equipo.getUsuarios().contains(nuevo)) {
-            throw new EquipoServiceException("Usuario " + nuevoAdministradorId
-                    + " no pertenece al equipo " + equipoId);
+            throw new EquipoServiceException("equipo.error.noPertenece", args(nuevoAdministradorId, equipoId));
         }
         equipo.setAdministrador(nuevo);
     }

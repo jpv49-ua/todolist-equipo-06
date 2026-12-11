@@ -130,7 +130,7 @@ public class OAuthController {
             tokensGitHub.guarda(idUsuario, token);
             flash.addFlashAttribute("mensaje", mensajes.texto("oauth.vinculado", token.getLogin()));
         } catch (OAuthException | TokensGitHubException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/cuenta";
     }
@@ -175,7 +175,7 @@ public class OAuthController {
             usuario = usuarioService.loginExterno(proveedor.getProveedorLogin(),
                     cuenta.getGithubLogin(), cuenta.getEmail(), cuenta.getNombre());
         } catch (OAuthException e) {
-            return volverAlLogin(flash, e.getMessage());
+            return volverAlLogin(flash, mensajes.error(e));
         } catch (UsuarioServiceException e) {
             return volverAlLogin(flash, mensajes.error(e));
         }

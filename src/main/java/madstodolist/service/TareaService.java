@@ -60,7 +60,7 @@ public class TareaService {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
-            throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
+            throw new TareaServiceException("tarea.error.usuarioNoExisteAlCrear", args(idUsuario, tituloTarea));
         }
         Tarea tarea = new Tarea(usuario, tituloTarea);
         tarea.setCreadaPor(usuario);
@@ -90,11 +90,11 @@ public class TareaService {
                                       Long idCreador) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al equipo " + idEquipo);
         if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
-            throw new TareaServiceException("El título de la tarea no puede estar vacío");
+            throw new TareaServiceException("tarea.error.tituloVacio", args());
         }
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
         if (equipo == null) {
-            throw new TareaServiceException("Equipo " + idEquipo + " no existe al crear tarea " + tituloTarea);
+            throw new TareaServiceException("tarea.error.equipoNoExisteAlCrear", args(idEquipo, tituloTarea));
         }
         Tarea tarea = new Tarea(equipo, tituloTarea.trim());
         tarea.getResponsables().addAll(miembros(equipo, idsResponsables));
@@ -125,10 +125,10 @@ public class TareaService {
             }
             Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
             if (usuario == null) {
-                throw new TareaServiceException("Usuario " + idUsuario + " no existe");
+                throw new TareaServiceException("equipo.error.usuarioNoExiste", args(idUsuario));
             }
             if (!equipo.getUsuarios().contains(usuario)) {
-                throw new TareaServiceException("Usuario " + idUsuario + " no pertenece al equipo " + equipo.getId());
+                throw new TareaServiceException("equipo.error.noPertenece", args(idUsuario, equipo.getId()));
             }
             usuarios.add(usuario);
         }
@@ -139,10 +139,10 @@ public class TareaService {
     private Tarea tareaDeEquipo(Long idTarea) {
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         if (tarea.getEquipo() == null) {
-            throw new TareaServiceException("La tarea " + idTarea + " no pertenece a ningún equipo");
+            throw new TareaServiceException("tarea.error.sinEquipo", args(idTarea));
         }
         return tarea;
     }
@@ -170,7 +170,7 @@ public class TareaService {
             anterior = tareaRepository.findById(idAnterior).orElse(null);
             if (anterior == null || anterior.equals(tarea) || !tarea.getEquipo().equals(anterior.getEquipo())
                     || anterior.getEstado() != estado) {
-                throw new TareaServiceException("La tarea " + idAnterior + " no está en esa columna del tablero");
+                throw new TareaServiceException("tarea.error.noEstaEnColumna", args(idAnterior));
             }
         }
         List<Tarea> tareas = tareaRepository.findByEquipoIdOrderByIdAsc(tarea.getEquipo().getId()).stream()
@@ -208,10 +208,10 @@ public class TareaService {
         if (idHito != null) {
             hito = hitoRepository.findById(idHito).orElse(null);
             if (hito == null) {
-                throw new TareaServiceException("No existe el hito " + idHito);
+                throw new TareaServiceException("hito.error.noExiste", args(idHito));
             }
             if (!hito.getEquipo().equals(tarea.getEquipo())) {
-                throw new TareaServiceException("El hito no es del equipo de la tarea");
+                throw new TareaServiceException("hito.error.deOtroEquipo", args());
             }
         }
         tarea.setHito(hito);
@@ -270,7 +270,7 @@ public class TareaService {
         Tarea tarea = tareaDeEquipo(idTarea);
         if (hacia != null && !hacia.equals(desde)
                 && tarea.getResponsables().stream().anyMatch(u -> u.getId().equals(hacia))) {
-            throw new TareaServiceException("ese miembro ya es responsable de la tarea");
+            throw new TareaServiceException("tarea.error.yaResponsable", args());
         }
         Set<Usuario> nuevos = miembros(tarea.getEquipo(), hacia == null ? Set.of() : Set.of(hacia));
         if (desde != null) {
@@ -287,7 +287,7 @@ public class TareaService {
 
         if(!equipoRepository.findById(idEquipo).isPresent()) {
 
-            throw new TareaServiceException("Equipo " + idEquipo + " no existe al listar tareas");
+            throw new TareaServiceException("tarea.error.equipoNoExisteAlListar", args(idEquipo));
         }
 
         return tareaRepository.findByEquipoIdOrderByIdAsc(idEquipo).stream()
@@ -302,7 +302,7 @@ public class TareaService {
 
         if(!usuarioRepository.findById(idUsuario).isPresent()) {
 
-            throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
+            throw new TareaServiceException("tarea.error.usuarioNoExisteAlListar", args(idUsuario));
         }
 
         return tareaRepository.findByUsuarioIdAndEquipoIsNullOrderByIdAsc(idUsuario).stream()
@@ -323,7 +323,7 @@ public class TareaService {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         tarea.setTitulo(nuevoTitulo);
         tarea = tareaRepository.save(tarea);
@@ -339,7 +339,7 @@ public class TareaService {
         }
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         tarea.setDescripcion(descripcion.trim());
         tarea = tareaRepository.save(tarea);
@@ -351,7 +351,7 @@ public class TareaService {
         logger.debug("Borrando la descripción de la tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         tarea.setDescripcion(null);
         tarea = tareaRepository.save(tarea);
@@ -374,7 +374,7 @@ public class TareaService {
         logger.debug("Borrando tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         TareaData copia = modelMapper.map(tarea, TareaData.class);
         tareaRepository.delete(tarea);
@@ -447,7 +447,7 @@ public class TareaService {
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (tarea == null || usuario == null) {
-            throw new TareaServiceException("No existe tarea o usuario id");
+            throw new TareaServiceException("tarea.error.noExisteTareaOUsuario", args());
         }
         return usuario.getTareas().contains(tarea);
     }
@@ -464,7 +464,7 @@ public class TareaService {
     @Transactional
     public TareaData modificaTareaEquipo(Long idTarea, String nuevoTitulo, Collection<Long> idsResponsables) {
         if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
-            throw new TareaServiceException("El título de la tarea no puede estar vacío");
+            throw new TareaServiceException("tarea.error.tituloVacio", args());
         }
         Tarea tarea = tareaDeEquipo(idTarea);
         Set<Usuario> responsables = miembros(tarea.getEquipo(), idsResponsables);
@@ -487,12 +487,12 @@ public class TareaService {
         logger.debug("Cambiando el estado de la tarea " + idTarea + " a " + nuevoEstado);
 
         if (nuevoEstado == null) {
-            throw new TareaServiceException("El estado de la tarea no puede ser nulo");
+            throw new TareaServiceException("tarea.error.estadoNulo", args());
         }
 
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         EstadoTareaEnum anterior = tarea.getEstado();
         tarea.setEstado(nuevoEstado);
@@ -550,7 +550,7 @@ public class TareaService {
             return allTareasEquipo(idEquipo);
         }
         if (!equipoRepository.findById(idEquipo).isPresent()) {
-            throw new TareaServiceException("Equipo " + idEquipo + " no existe al listar tareas");
+            throw new TareaServiceException("tarea.error.equipoNoExisteAlListar", args(idEquipo));
         }
         return tareaRepository.findByEquipoIdAndCategoriasIdOrderByIdAsc(idEquipo, idCategoria).stream()
                 .sorted(ORDEN_EQUIPO)
@@ -565,7 +565,7 @@ public class TareaService {
             return allTareasUsuario(idUsuario);
         }
         if (!usuarioRepository.findById(idUsuario).isPresent()) {
-            throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
+            throw new TareaServiceException("tarea.error.usuarioNoExisteAlListar", args(idUsuario));
         }
         return tareaRepository.findByUsuarioIdAndEquipoIsNullAndCategoriasIdOrderByIdAsc(idUsuario, idCategoria).stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
@@ -690,7 +690,7 @@ public class TareaService {
         logger.debug("Cambiando destacada de la tarea " + idTarea + " a " + destacada);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         tarea.setDestacada(destacada);
         tarea = tareaRepository.save(tarea);
@@ -703,7 +703,7 @@ public class TareaService {
         logger.debug("Asignando la prioridad " + prioridad + " a la tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         tarea.setPrioridad(prioridad);
         tarea = tareaRepository.save(tarea);
@@ -727,7 +727,7 @@ public class TareaService {
         compruebaFechas(fechaInicio, fechaFin);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         tarea.setFechaInicio(fechaInicio);
         tarea.setFechaFin(fechaFin);
@@ -771,7 +771,7 @@ public class TareaService {
         logger.debug("Asignando la recurrencia " + recurrencia + " a la tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
         compruebaRecurrencia(recurrencia, tarea.getFechaInicio(), tarea.getFechaFin());
         tarea.setRecurrencia(recurrencia);
@@ -787,7 +787,7 @@ public class TareaService {
         logger.debug("Asignando las categorías " + idsCategorias + " a la tarea " + idTarea);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
 
         Set<Categoria> categorias = new HashSet<>();
@@ -798,14 +798,14 @@ public class TareaService {
                 }
                 Categoria categoria = categoriaRepository.findById(idCategoria).orElse(null);
                 if (categoria == null) {
-                    throw new TareaServiceException("No existe categoría con id " + idCategoria);
+                    throw new TareaServiceException("categoria.error.noExiste", args(idCategoria));
                 }
                 boolean mismoPropietario = tarea.getEquipo() != null
                         ? categoria.getEquipo() != null && categoria.getEquipo().getId().equals(tarea.getEquipo().getId())
                         : categoria.getUsuario() != null && tarea.getUsuario() != null
                             && categoria.getUsuario().getId().equals(tarea.getUsuario().getId());
                 if (!mismoPropietario) {
-                    throw new TareaServiceException("La categoría " + idCategoria + " no se puede usar en la tarea " + idTarea);
+                    throw new TareaServiceException("categoria.error.noSePuedeUsar", args(idCategoria, idTarea));
                 }
                 categorias.add(categoria);
             }

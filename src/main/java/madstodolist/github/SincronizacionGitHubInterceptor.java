@@ -1,6 +1,7 @@
 package madstodolist.github;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,8 +33,6 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
 
     private static final Logger logger = LoggerFactory.getLogger(SincronizacionGitHubInterceptor.class);
 
-    static final String NO_VINCULADO = "Vincula tu cuenta de GitHub en Cuenta para cambiar las tareas de este equipo, "
-            + "que está conectado a GitHub";
     private static final String ATRIBUTO_EQUIPO = SincronizacionGitHubInterceptor.class.getName() + ".equipo";
     private static final String ATRIBUTO_ISSUE_BORRADA = SincronizacionGitHubInterceptor.class.getName() + ".issueBorrada";
     private static final String ATRIBUTO_MILESTONE_BORRADO = SincronizacionGitHubInterceptor.class.getName() + ".milestoneBorrado";
@@ -50,6 +49,11 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
 
     @Autowired
     private ManagerUserSession managerUserSession;
+
+    // Los avisos y errores se muestran en el idioma de la petición. El motivo de un error de
+    // GitHub va tal cual (viene de la sincronización)
+    @Autowired
+    private Mensajes mensajes;
 
     private static String ruta(HttpServletRequest request) {
         return request.getRequestURI().substring(request.getContextPath().length());
@@ -149,7 +153,7 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
             avisos.addAll(sincronizacion.enviaCambios(idEquipo, idUsuario));
         } catch (RuntimeException e) {
             logger.warn("No se han podido enviar los cambios del equipo {} a GitHub: {}", idEquipo, e.getMessage());
-            avisos.add("No se han podido enviar los cambios a GitHub (" + e.getMessage() + ")");
+            avisos.add(mensajes.texto("github.error.enviarCambios", e.getMessage()));
         }
         if (!avisos.isEmpty()) {
             FlashMap flash = RequestContextUtils.getOutputFlashMap(request);
@@ -168,7 +172,7 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
     }
 
     // Vuelve a la página del equipo de la que venía (o a la ficha del equipo) con el error
-    private static void vuelveConError(HttpServletRequest request, HttpServletResponse response, Long idEquipo)
+    private void vuelveConError(HttpServletRequest request, HttpServletResponse response, Long idEquipo)
             throws IOException {
         String destino = request.getContextPath() + "/equipos/" + idEquipo;
         String referer = request.getHeader("Referer");
@@ -184,7 +188,7 @@ public class SincronizacionGitHubInterceptor implements HandlerInterceptor {
             }
         }
         FlashMap flash = RequestContextUtils.getOutputFlashMap(request);
-        flash.put("error", NO_VINCULADO);
+        flash.put("error", mensajes.texto("github.noVinculado"));
         RequestContextUtils.saveOutputFlashMap(destino, request, response);
         response.sendRedirect(destino);
     }

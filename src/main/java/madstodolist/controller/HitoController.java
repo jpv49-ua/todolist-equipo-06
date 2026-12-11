@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.HitoNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
@@ -38,6 +39,9 @@ public class HitoController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Mensajes mensajes;
 
     // Comprueba que hay un usuario logeado (401 si no), que el equipo existe (404 si no) y que
     // es miembro (401 si no), y devuelve el equipo
@@ -97,9 +101,9 @@ public class HitoController {
         comprobarMiembro(idEquipo, null);
         try {
             HitoData hito = hitoService.nuevoHito(idEquipo, nombre, descripcion, fechaLimite);
-            flash.addFlashAttribute("mensaje", "Hito «" + hito.getNombre() + "» creado");
+            flash.addFlashAttribute("mensaje", mensajes.texto("hitos.aviso.creado", hito.getNombre()));
         } catch (HitoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return volver(idEquipo);
     }
@@ -121,9 +125,9 @@ public class HitoController {
         comprobarHitoDeEquipo(idEquipo, idHito);
         try {
             hitoService.modificaHito(idHito, nombre, descripcion, fechaLimite);
-            flash.addFlashAttribute("mensaje", "Hito modificado");
+            flash.addFlashAttribute("mensaje", mensajes.texto("hitos.aviso.modificado"));
         } catch (HitoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
             return "redirect:/equipos/" + idEquipo + "/hitos/" + idHito + "/editar";
         }
         return volver(idEquipo);
@@ -136,7 +140,8 @@ public class HitoController {
         comprobarMiembro(idEquipo, null);
         HitoData hito = comprobarHitoDeEquipo(idEquipo, idHito);
         hitoService.cambiaCerrado(idHito, cerrado);
-        flash.addFlashAttribute("mensaje", "Hito «" + hito.getNombre() + "» " + (cerrado ? "cerrado" : "reabierto"));
+        flash.addFlashAttribute("mensaje", mensajes.texto(cerrado ? "hitos.aviso.cerrado" : "hitos.aviso.reabierto",
+                hito.getNombre()));
         return volver(idEquipo);
     }
 
@@ -146,7 +151,7 @@ public class HitoController {
         comprobarMiembro(idEquipo, null);
         HitoData hito = comprobarHitoDeEquipo(idEquipo, idHito);
         hitoService.borraHito(idHito);
-        flash.addFlashAttribute("mensaje", "Hito «" + hito.getNombre() + "» borrado; sus tareas se quedan sin hito");
+        flash.addFlashAttribute("mensaje", mensajes.texto("hitos.aviso.borrado", hito.getNombre()));
         return volver(idEquipo);
     }
 }
