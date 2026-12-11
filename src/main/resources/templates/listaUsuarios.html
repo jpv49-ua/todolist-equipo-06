@@ -28,9 +28,23 @@
         </div>
     </div>
 
+    <!-- Buscador por nombre o email (sin distinguir mayúsculas ni tildes) -->
+    <form class="row g-2 align-items-center mt-3" method="get" th:action="@{/registrados}" role="search">
+        <div class="col-sm-6 col-lg-4">
+            <label class="visually-hidden" for="buscarUsuario">Buscar usuario</label>
+            <input class="form-control" type="search" id="buscarUsuario" name="buscar" th:value="${buscar}"
+                   placeholder="Buscar por nombre o email"/>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-primary" type="submit">Buscar</button>
+            <a class="btn btn-link" th:if="${filtrando}" th:href="@{/registrados}">Quitar filtros</a>
+        </div>
+    </form>
+
     <div class="row mt-3">
         <div class="col">
-            <table class="table table-striped">
+            <p class="text-body-secondary" th:if="${filtrando and #lists.isEmpty(usuarios)}">Ningún usuario coincide con la búsqueda.</p>
+            <table class="table table-striped" th:unless="${#lists.isEmpty(usuarios)}">
                 <thead>
                 <tr>
                     <th>Id</th>

@@ -132,6 +132,20 @@ public class UsuarioService {
                 .collect(Collectors.toList());
     }
 
+    // Los usuarios cuyo nombre o email contiene el texto, sin distinguir mayúsculas ni tildes,
+    // por orden de alta. Sin texto (null o en blanco), todos
+    @Transactional(readOnly = true)
+    public List<UsuarioData> buscarUsuarios(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return findAllUsuarios();
+        }
+        String buscado = Textos.normaliza(texto.trim());
+        return findAllUsuarios().stream()
+                .filter(u -> Textos.normaliza(u.getNombre()).contains(buscado)
+                        || Textos.normaliza(u.getEmail()).contains(buscado))
+                .collect(Collectors.toList());
+    }
+
     // Indica si ya hay un usuario administrador registrado
     @Transactional(readOnly = true)
     public boolean existeAdministrador() {
