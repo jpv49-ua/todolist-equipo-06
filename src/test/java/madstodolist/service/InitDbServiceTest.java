@@ -43,6 +43,18 @@ public class InitDbServiceTest {
         assertThat(contar("SELECT COUNT(*) FROM tareas t JOIN equipos e ON t.equipo_id = e.id "
                 + "WHERE e.limite_en_progreso IS NOT NULL AND t.estado = 'IN_PROGRESS'")).isEqualTo(2);
         assertThat(contar("SELECT COUNT(*) FROM equipo_usuario")).isEqualTo(8);
+        // Líderes como en sql/datos-prueba-1.4.0.sql: user lidera Proyecto Web, Marta App Móvil y Luis Marketing
+        assertThat(contar("SELECT COUNT(*) FROM equipos e JOIN usuarios u ON e.administrador_id = u.id WHERE "
+                + "(e.nombre = 'Proyecto Web' AND u.email = 'user@ua') OR (e.nombre = 'App Móvil' AND u.email = 'marta@ua') "
+                + "OR (e.nombre = 'Marketing' AND u.email = 'luis@ua')")).isEqualTo(3);
+        // Roles: dos por equipo, todos con alguien, y solo en miembros de su equipo
+        assertThat(contar("SELECT COUNT(*) FROM roles_equipo")).isEqualTo(6);
+        assertThat(contar("SELECT COUNT(DISTINCT equipo_id) FROM roles_equipo")).isEqualTo(3);
+        assertThat(contar("SELECT COUNT(*) FROM rol_usuario")).isEqualTo(8);
+        assertThat(contar("SELECT COUNT(*) FROM roles_equipo r WHERE NOT EXISTS "
+                + "(SELECT 1 FROM rol_usuario ru WHERE ru.fk_rol = r.id)")).isZero();
+        assertThat(contar("SELECT COUNT(*) FROM rol_usuario ru JOIN roles_equipo r ON ru.fk_rol = r.id WHERE NOT EXISTS "
+                + "(SELECT 1 FROM equipo_usuario eu WHERE eu.fk_equipo = r.equipo_id AND eu.fk_usuario = ru.fk_usuario)")).isZero();
         assertThat(contar("SELECT COUNT(*) FROM categorias")).isEqualTo(9);
         assertThat(contar("SELECT COUNT(*) FROM tareas")).isEqualTo(43);
 
