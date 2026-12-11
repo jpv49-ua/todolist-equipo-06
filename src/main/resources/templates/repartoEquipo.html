@@ -89,7 +89,9 @@
                 <article class="tarjeta-reparto" draggable="true" th:each="tarea : ${c.tareas}"
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
-                        <span class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"></span>
+                        <!-- Como en Estados: el título abre la edición de la tarea y al guardar se vuelve aquí -->
+                        <a class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"
+                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"></a>
                         <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
                         <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
                     </div>

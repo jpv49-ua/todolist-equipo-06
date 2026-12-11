@@ -133,7 +133,9 @@ public class TareaResponsablesWebTest {
 
         String html = this.mockMvc.perform(get("/equipos/" + e.equipo + "/reparto"))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(veces(html, "class=\"tarjeta-reparto-titulo\">Crear la API<")).isEqualTo(2);
+        // Una tarjeta por responsable; su título enlaza a la edición de la tarea
+        assertThat(veces(html, "/tareas/" + e.tarea + "/editar?volver=/equipos/" + e.equipo + "/reparto\">Crear la API<"))
+                .isEqualTo(2);
         assertThat(html).contains("class=\"tarjeta-reparto-responsables\"");
         // El menú permite añadir y quitar responsables, además de mover
         assertThat(html).contains("Añadir a…").contains("Quitar a…")

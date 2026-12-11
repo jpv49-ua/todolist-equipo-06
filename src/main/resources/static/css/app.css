@@ -1645,12 +1645,13 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     min-width: 240px;
 }
 
-.tablero-estados .tarjeta-reparto-titulo {
+/* Título que enlaza a la edición de la tarea (Estados y Reparto) */
+a.tarjeta-reparto-titulo {
     color: inherit;
     text-decoration: none;
 }
 
-.tablero-estados .tarjeta-reparto-titulo:hover {
+a.tarjeta-reparto-titulo:hover {
     text-decoration: underline;
 }
 
