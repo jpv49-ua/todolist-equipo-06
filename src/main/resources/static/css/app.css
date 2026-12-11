@@ -1573,6 +1573,11 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     margin: -1rem 0 1.5rem;
 }
 
+/* Versión de la aplicación, abajo a la derecha de la tarjeta del login */
+.version-app {
+    font-size: .7rem;
+}
+
 /* Botones «Entrar con GitHub / Google» del login y del registro */
 .botones-oauth {
     display: grid;
