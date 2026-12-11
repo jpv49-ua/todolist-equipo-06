@@ -1,6 +1,10 @@
 package madstodolist.dto;
 
+import madstodolist.config.Mensajes;
+import madstodolist.config.WebConfig;
+
 import java.util.List;
+import java.util.Locale;
 
 // Una columna del tablero de reparto de un equipo: un miembro con sus tareas,
 // o la columna «Sin asignar» (usuarioId null) con las tareas que no tienen responsable
@@ -15,6 +19,8 @@ public class ColumnaReparto {
     private final List<TareaData> tareas;
     // Columna de un assignee de GitHub que no es del equipo (su usuario de GitHub)
     private String githubLogin;
+    // Idioma de sus textos («(tú)» y el resumen)
+    private Locale idioma = WebConfig.IDIOMA_POR_DEFECTO;
 
     private ColumnaReparto(Long usuarioId, String nombre, String nombreCorto, String iniciales,
                            int color, boolean tu, List<TareaData> tareas) {
@@ -28,20 +34,31 @@ public class ColumnaReparto {
     }
 
     public static ColumnaReparto deMiembro(UsuarioData miembro, boolean esElUsuarioLogeado, List<TareaData> tareas) {
+        return deMiembro(miembro, esElUsuarioLogeado, tareas, WebConfig.IDIOMA_POR_DEFECTO);
+    }
+
+    // Como la anterior, con los textos en el idioma indicado
+    public static ColumnaReparto deMiembro(UsuarioData miembro, boolean esElUsuarioLogeado, List<TareaData> tareas,
+                                           Locale idioma) {
         String nombre = miembro.getNombre() != null && !miembro.getNombre().isBlank()
                 ? miembro.getNombre().trim() : miembro.getEmail();
         return new ColumnaReparto(miembro.getId(), nombre,
                 AvatarMiembro.nombreCorto(miembro.getNombre(), miembro.getEmail()),
                 AvatarMiembro.iniciales(miembro.getNombre(), miembro.getEmail()),
-                AvatarMiembro.color(miembro.getId()), esElUsuarioLogeado, tareas);
+                AvatarMiembro.color(miembro.getId()), esElUsuarioLogeado, tareas).enIdioma(idioma);
     }
 
     // Un assignee de GitHub que no es del equipo, con las tareas en las que está
     public static ColumnaReparto deGitHub(String login, List<TareaData> tareas) {
+        return deGitHub(login, tareas, WebConfig.IDIOMA_POR_DEFECTO);
+    }
+
+    // Como la anterior, con los textos en el idioma indicado
+    public static ColumnaReparto deGitHub(String login, List<TareaData> tareas, Locale idioma) {
         ColumnaReparto columna = new ColumnaReparto(null, "@" + login, "@" + login,
                 login.substring(0, 1).toUpperCase(java.util.Locale.ROOT), -2, false, tareas);
         columna.githubLogin = login;
-        return columna;
+        return columna.enIdioma(idioma);
     }
 
     public String getGithubLogin() {
@@ -53,7 +70,18 @@ public class ColumnaReparto {
     }
 
     public static ColumnaReparto sinAsignar(List<TareaData> tareas) {
-        return new ColumnaReparto(null, "Sin asignar", "Sin asignar", "?", -1, false, tareas);
+        return sinAsignar(tareas, WebConfig.IDIOMA_POR_DEFECTO);
+    }
+
+    // Como la anterior, con el nombre en el idioma indicado
+    public static ColumnaReparto sinAsignar(List<TareaData> tareas, Locale idioma) {
+        String nombre = Mensajes.enIdioma(idioma, "responsables.sinAsignar");
+        return new ColumnaReparto(null, nombre, nombre, "?", -1, false, tareas).enIdioma(idioma);
+    }
+
+    private ColumnaReparto enIdioma(Locale idioma) {
+        this.idioma = idioma;
+        return this;
     }
 
     public Long getUsuarioId() {
@@ -66,7 +94,7 @@ public class ColumnaReparto {
 
     // Nombre con «(tú)» detrás si es el usuario logeado
     public String getEtiqueta() {
-        return tu ? nombre + " (tú)" : nombre;
+        return tu ? Mensajes.enIdioma(idioma, "columna.tu", nombre) : nombre;
     }
 
     public String getNombreCorto() {
@@ -99,7 +127,6 @@ public class ColumnaReparto {
 
     // «Luis Martínez: 1 tarea», para la etiqueta accesible del avatar
     public String getResumen() {
-        int n = tareas.size();
-        return getEtiqueta() + ": " + n + (n == 1 ? " tarea" : " tareas");
+        return Columnas.resumen(idioma, getEtiqueta(), tareas.size());
     }
 }

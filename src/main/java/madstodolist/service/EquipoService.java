@@ -1,5 +1,7 @@
 package madstodolist.service;
 
+import madstodolist.config.Mensajes;
+import madstodolist.config.WebConfig;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
@@ -17,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import static madstodolist.service.ExcepcionConCodigo.args;
@@ -126,6 +129,12 @@ public class EquipoService {
     // Aviso si el equipo tiene más tareas en progreso que su límite (null si no lo supera o no tiene)
     @Transactional(readOnly = true)
     public String avisoLimiteEnProgreso(Long id) {
+        return avisoLimiteEnProgreso(id, WebConfig.IDIOMA_POR_DEFECTO);
+    }
+
+    // Como la anterior, en el idioma indicado
+    @Transactional(readOnly = true)
+    public String avisoLimiteEnProgreso(Long id, Locale idioma) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
         if (equipo == null || equipo.getLimiteEnProgreso() == null) {
             return null;
@@ -134,7 +143,8 @@ public class EquipoService {
         if (enProgreso <= equipo.getLimiteEnProgreso()) {
             return null;
         }
-        return "El equipo ya tiene " + enProgreso + " tareas en progreso (límite " + equipo.getLimiteEnProgreso() + ")";
+        return Mensajes.enIdioma(idioma, "equipo.avisoLimite", String.valueOf(enProgreso),
+                String.valueOf(equipo.getLimiteEnProgreso()));
     }
 
     @Transactional
