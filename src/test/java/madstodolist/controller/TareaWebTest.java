@@ -730,11 +730,13 @@ public class TareaWebTest {
     @Test
     public void listaTareasMuestraLaPrioridadConSuColor() throws Exception {
         // GIVEN
-        // Un usuario con dos tareas en la BD, una de ellas con prioridad ALTA
-        // y la otra con la prioridad por defecto (MEDIA)
+        // Un usuario con tres tareas en la BD: una con prioridad ALTA, otra con MEDIA
+        // y otra sin prioridad (como empieza una tarea nueva)
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         tareaService.asignaPrioridad(ids.get("tareaId"), PrioridadTareaEnum.ALTA);
+        tareaService.asignaPrioridad(tareaService.nuevaTareaUsuario(usuarioId, "Pedir cita").getId(),
+                PrioridadTareaEnum.MEDIA);
 
         // Ver el comentario en el primer test
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
