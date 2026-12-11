@@ -230,7 +230,7 @@ La aplicación arranca con el perfil `dev` y usa una base de datos H2 en memoria
 Además hay:
 
 - **3 equipos**: *Proyecto Web*, con las categorías Backend y Frontend, los hitos *Prototipo* (cerrado) y *Primera versión* y un límite de 2 tareas en progreso, que ya alcanza; *App Móvil*, con la categoría Bugs y el hito *Beta*, con la fecha límite pasada para verlo con retraso; y *Marketing*, del que `user@ua` no es miembro.
-- **43 tareas**: personales de todos los usuarios y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con descripción, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto. *Crear la API de usuarios* (Proyecto Web) es de Luis y de Ana, para ver una tarea compartida en las dos columnas del reparto.
+- **43 tareas**: personales de todos los usuarios y de equipo, en los tres estados (*Por hacer*, *En progreso* y *Hecha*), algunas destacadas o con descripción, con las tres prioridades (10 *Alta*, 12 *Media* y 8 *Baja*) y 13 *Sin prioridad*, para ver las etiquetas de colores, y en cada equipo alguna sin asignar, para ver la columna «Sin asignar» de la vista de reparto. *Crear la API de usuarios* (Proyecto Web) es de Luis y de Ana, para ver una tarea compartida en las dos columnas del reparto.
 - **Categorías personales**: Personal, Trámites y Salud de `user@ua`; Universidad de `ana@ua`; Deporte de `luis@ua`; y Casa de `marta@ua`.
 
 Como ya existe un administrador, la casilla *Registrar como administrador* no aparece en `/registro`.
