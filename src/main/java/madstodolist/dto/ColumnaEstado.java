@@ -4,13 +4,13 @@ import madstodolist.model.EstadoTareaEnum;
 
 import java.util.List;
 
-// Una columna del tablero del equipo: las tareas que están en un estado
-public class ColumnaTablero {
+// Una columna de la vista de estados del equipo: las tareas que están en un estado
+public class ColumnaEstado {
 
     private final EstadoTareaEnum estado;
     private final List<TareaData> tareas;
 
-    public ColumnaTablero(EstadoTareaEnum estado, List<TareaData> tareas) {
+    public ColumnaEstado(EstadoTareaEnum estado, List<TareaData> tareas) {
         this.estado = estado;
         this.tareas = tareas;
     }

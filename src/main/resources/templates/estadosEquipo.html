@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Tablero del equipo')"></head>
+<head th:replace="fragments :: head (titulo='Estados del equipo')"></head>
 
 <body>
 
@@ -18,7 +18,7 @@
         <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">+ Nueva tarea</a>
     </div>
 
-    <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='tablero')"></nav>
+    <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='estados')"></nav>
     <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
 
     <div class="alert alert-warning alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(aviso)}">
@@ -31,7 +31,7 @@
     </div>
 
     <!-- Filtros: responsable, categoría, hito, destacadas y descartadas. Se combinan entre sí. -->
-    <form class="chips" method="get" aria-label="Filtrar el tablero" th:action="@{/equipos/{id}/tablero(id=${equipo.id})}">
+    <form class="chips" method="get" aria-label="Filtrar la vista de estados" th:action="@{/equipos/{id}/estados(id=${equipo.id})}">
         <label class="visually-hidden" for="filtroResponsable">Responsable</label>
         <select class="form-select chip-select" id="filtroResponsable" name="responsable" onchange="this.form.submit()"
                 th:classappend="${filtros.responsable != null} ? 'activo'">
@@ -63,7 +63,7 @@
 
     <div class="tablero-contenedor">
         <div class="tablero-reparto tablero-estados" id="tableroEstados">
-            <section class="columna-reparto columna-tablero" th:each="c : ${columnas}" th:data-estado="${c.estado}"
+            <section class="columna-reparto columna-estado" th:each="c : ${columnas}" th:data-estado="${c.estado}"
                      th:with="conLimite=${c.estado.name() == 'IN_PROGRESS' and limiteEnProgreso != null}"
                      th:classappend="${conLimite and enProgresoEquipo > limiteEnProgreso} ? 'columna-sobre-limite'"
                      th:aria-label="${c.resumen} + (${conLimite} ? ' (el equipo tiene ' + ${enProgresoEquipo} + ', límite ' + ${limiteEnProgreso} + ')' : '')">
@@ -83,7 +83,7 @@
                            <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
                         <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
                     </div>
-                    <div class="tarjeta-tablero-detalles">
+                    <div class="tarjeta-estado-detalles">
                         <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
                         <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
                         <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
@@ -111,7 +111,7 @@
                                 <form method="post"
                                       th:action="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
                                     <h6 class="dropdown-header">Mover a…</h6>
-                                    <th:block th:replace="fragments :: filtrosTablero"></th:block>
+                                    <th:block th:replace="fragments :: filtrosEstados"></th:block>
                                     <button class="dropdown-item" type="submit" name="estado" th:each="e : ${estados}"
                                             th:unless="${e == tarea.estado}" th:value="${e}">
                                         <span class="estado-tarea" th:classappend="'estado-' + ${e}" aria-hidden="true"></span>
@@ -122,7 +122,7 @@
                                 <form method="post" th:if="${#lists.size(c.tareas) > 1}"
                                       th:action="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
                                     <div class="dropdown-divider"></div>
-                                    <th:block th:replace="fragments :: filtrosTablero"></th:block>
+                                    <th:block th:replace="fragments :: filtrosEstados"></th:block>
                                     <input type="hidden" name="ordenar" value="true"/>
                                     <button class="dropdown-item" type="submit" name="despuesDe" th:unless="${it.first}"
                                             th:value="${it.index >= 2} ? ${c.tareas[it.index - 2].id} : ''">Subir</button>
@@ -139,12 +139,12 @@
         </div>
     </div>
 
-    <!-- Formulario que envía tablero.js al soltar una tarjeta en otra columna -->
+    <!-- Formulario que envía estados.js al soltar una tarjeta en otra columna -->
     <form id="formMover" method="post" hidden>
         <input type="hidden" name="estado" value=""/>
         <input type="hidden" name="ordenar" value="true"/>
         <input type="hidden" name="despuesDe" value=""/>
-        <th:block th:replace="fragments :: filtrosTablero"></th:block>
+        <th:block th:replace="fragments :: filtrosEstados"></th:block>
     </form>
 
     <!-- Aviso tras mover, con Deshacer: vuelve a poner el estado y el sitio de antes -->
@@ -152,7 +152,7 @@
         <span th:text="${mensaje}"></span>
         <form method="post" th:if="${deshacerTareaId != null}"
               th:action="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${deshacerTareaId})}">
-            <th:block th:replace="fragments :: filtrosTablero"></th:block>
+            <th:block th:replace="fragments :: filtrosEstados"></th:block>
             <input type="hidden" name="estado" th:value="${deshacerEstado}"/>
             <input type="hidden" name="ordenar" value="true"/>
             <input type="hidden" name="despuesDe" th:value="${deshacerDespuesDe}"/>
@@ -163,7 +163,7 @@
 </div>
 
 <div th:replace="fragments::javascript"/>
-<script th:src="@{/js/tablero.js}"></script>
+<script th:src="@{/js/estados.js}"></script>
 
 </body>
 </html>

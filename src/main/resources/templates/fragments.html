@@ -99,10 +99,10 @@
        th:aria-current="${activa == 'calendario'} ? 'page'">Calendario</a>
 </nav>
 
-<!-- Pestañas del detalle de un equipo: Miembros (detalle) y Reparto (tablero por miembro) -->
+<!-- Pestañas del detalle de un equipo: Miembros (detalle), Estados (kanban por estado), Reparto (kanban por miembro), Cronograma, Hitos y GitHub -->
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" aria-label="Vistas del equipo">
     <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}">Miembros</a>
-    <a class="pestana" role="tab" th:aria-selected="${activa == 'tablero'}" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}">Tablero</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'estados'}" th:href="@{/equipos/{id}/estados(id=${equipo.id})}">Estados</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}">Reparto</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'cronograma'}" th:href="@{/equipos/{id}/cronograma(id=${equipo.id})}">Cronograma</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Hitos</a>
@@ -157,8 +157,8 @@
     <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
 </th:block>
 
-<!-- Filtros del tablero que se conservan al mover una tarjeta -->
-<th:block th:fragment="filtrosTablero">
+<!-- Filtros de la vista de estados que se conservan al mover una tarjeta -->
+<th:block th:fragment="filtrosEstados">
     <input type="hidden" name="categoria" th:if="${filtros.categoria != null}" th:value="${filtros.categoria}"/>
     <input type="hidden" name="responsable" th:if="${filtros.responsable != null}" th:value="${filtros.responsable}"/>
     <input type="hidden" name="hito" th:if="${filtros.hito != null}" th:value="${filtros.hito}"/>

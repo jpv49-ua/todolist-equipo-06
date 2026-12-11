@@ -1634,8 +1634,8 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .hito-tarjeta.hito-cerrado { opacity: 0.75; }
 .hito-tarjeta .progress { height: 0.5rem; }
 
-/* Tablero del equipo por estado: las columnas se reparten el ancho, como en GitHub Projects */
-.tablero-estados .columna-tablero {
+/* Vista de estados del equipo (kanban por estado): las columnas se reparten el ancho, como en GitHub Projects */
+.tablero-estados .columna-estado {
     flex: 1 1 260px;
     min-width: 240px;
 }
@@ -1649,14 +1649,14 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     text-decoration: underline;
 }
 
-.tarjeta-tablero-detalles {
+.tarjeta-estado-detalles {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: .25rem;
 }
 
-.tarjeta-tablero-detalles:empty {
+.tarjeta-estado-detalles:empty {
     display: none;
 }
 
@@ -1825,7 +1825,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 }
 
 /* Columna «En progreso» con más tareas que el límite del equipo */
-.columna-tablero.columna-sobre-limite {
+.columna-estado.columna-sobre-limite {
     outline: 2px solid #f59e0b;
     outline-offset: -2px;
 }

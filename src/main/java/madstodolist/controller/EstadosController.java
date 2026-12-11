@@ -5,7 +5,7 @@ import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioNoMiembroEquipoException;
-import madstodolist.dto.ColumnaTablero;
+import madstodolist.dto.ColumnaEstado;
 import madstodolist.dto.Cronograma;
 import madstodolist.dto.HitoData;
 import madstodolist.dto.EquipoData;
@@ -28,11 +28,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-// Pestaña «Tablero» del equipo: un kanban con una columna por estado, como el tablero de
+// Pestaña «Estados» del equipo: un kanban con una columna por estado, como el tablero de
 // GitHub Projects. Arrastrar una tarjeta (o el menú «Mover a…») cambia su estado, con Deshacer.
 // Las descartadas solo salen con descartadas=true.
 @Controller
-public class TableroController {
+public class EstadosController {
 
     @Autowired
     TareaService tareaService;
@@ -52,8 +52,8 @@ public class TableroController {
     @Autowired
     ManagerUserSession managerUserSession;
 
-    // Filtros del tablero, que se conservan al mover una tarjeta
-    public static class FiltrosTablero {
+    // Filtros de la vista de estados, que se conservan al mover una tarjeta
+    public static class FiltrosEstados {
         private Long categoria;
         private Long responsable;
         private Long hito;
@@ -83,7 +83,7 @@ public class TableroController {
             if (hito != null) redirect.addAttribute("hito", hito);
             if (destacadas) redirect.addAttribute("destacadas", true);
             if (descartadas) redirect.addAttribute("descartadas", true);
-            return "redirect:/equipos/" + idEquipo + "/tablero";
+            return "redirect:/equipos/" + idEquipo + "/estados";
         }
     }
 
@@ -110,8 +110,8 @@ public class TableroController {
         return usuario;
     }
 
-    @GetMapping("/equipos/{id}/tablero")
-    public String tableroEquipo(@PathVariable("id") Long idEquipo, @ModelAttribute("filtros") FiltrosTablero filtros,
+    @GetMapping("/equipos/{id}/estados")
+    public String estadosEquipo(@PathVariable("id") Long idEquipo, @ModelAttribute("filtros") FiltrosEstados filtros,
                                 Model model) {
         comprobarMiembro(idEquipo, model);
 
@@ -120,12 +120,12 @@ public class TableroController {
                 .filter(filtros::deja)
                 .collect(Collectors.toList());
 
-        List<ColumnaTablero> columnas = new ArrayList<>();
+        List<ColumnaEstado> columnas = new ArrayList<>();
         for (EstadoTareaEnum estado : EstadoTareaEnum.values()) {
             if (estado == EstadoTareaEnum.DESCARTADA && !filtros.isDescartadas()) {
                 continue;
             }
-            columnas.add(new ColumnaTablero(estado, tareas.stream()
+            columnas.add(new ColumnaEstado(estado, tareas.stream()
                     .filter(t -> t.getEstado() == estado).collect(Collectors.toList())));
         }
 
@@ -142,11 +142,11 @@ public class TableroController {
         model.addAttribute("categoriaSeleccionada", filtros.getCategoria());
         model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
         model.addAttribute("hitoSeleccionado", filtros.getHito());
-        return "tableroEquipo";
+        return "estadosEquipo";
     }
 
-    // Mueve una tarjeta del tablero (arrastrándola, con el menú «Mover a…», con Subir y Bajar o
-    // con Deshacer) y vuelve al tablero con los mismos filtros. Sin ordenar, solo cambia el estado
+    // Mueve una tarjeta de la vista de estados (arrastrándola, con el menú «Mover a…», con Subir y Bajar o
+    // con Deshacer) y vuelve a la vista de estados con los mismos filtros. Sin ordenar, solo cambia el estado
     // (estado). Con ordenar=true, además la deja justo detrás de despuesDe (vacío: al principio de
     // la columna); sin estado, en la misma columna. Deja en el flash el estado y la tarea que tenía
     // delante, para Deshacer.
@@ -155,7 +155,7 @@ public class TableroController {
                              @RequestParam(required = false) EstadoTareaEnum estado,
                              @RequestParam(defaultValue = "false") boolean ordenar,
                              @RequestParam(required = false) Long despuesDe,
-                             @ModelAttribute FiltrosTablero filtros, RedirectAttributes redirect) {
+                             @ModelAttribute FiltrosEstados filtros, RedirectAttributes redirect) {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null || !idEquipo.equals(tarea.getEquipoId())) {
@@ -192,7 +192,7 @@ public class TableroController {
         return filtros.redirige(idEquipo, redirect);
     }
 
-    // La tarea que va justo delante en su columna del tablero (null si es la primera)
+    // La tarea que va justo delante en su columna de la vista de estados (null si es la primera)
     private Long anteriorEnSuColumna(Long idEquipo, TareaData tarea) {
         Long anterior = null;
         for (TareaData t : tareaService.allTareasEquipo(idEquipo)) {
@@ -208,12 +208,12 @@ public class TableroController {
 
     // Pestaña «Cronograma»: las tareas del equipo en una rejilla de semanas, desde el lunes de
     // la fecha «desde» (por defecto, de hace dos semanas). Con agrupar=responsable o agrupar=hito
-    // se agrupan; una tarea compartida sale con cada responsable. Mismos filtros que el tablero.
+    // se agrupan; una tarea compartida sale con cada responsable. Mismos filtros que la vista de estados.
     @GetMapping("/equipos/{id}/cronograma")
     public String cronogramaEquipo(@PathVariable("id") Long idEquipo,
                                    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate desde,
                                    @RequestParam(required = false) String agrupar,
-                                   @ModelAttribute("filtros") FiltrosTablero filtros, Model model) {
+                                   @ModelAttribute("filtros") FiltrosEstados filtros, Model model) {
         comprobarMiembro(idEquipo, model);
 
         List<TareaData> tareas = tareaService.allTareasEquipo(idEquipo, filtros.getCategoria(),
@@ -278,7 +278,7 @@ public class TableroController {
     }
 
     // URL del cronograma con otra fecha de inicio (null: la de por defecto) y los mismos filtros
-    private static String urlCronograma(String base, LocalDate desde, String agrupar, FiltrosTablero filtros) {
+    private static String urlCronograma(String base, LocalDate desde, String agrupar, FiltrosEstados filtros) {
         UriComponentsBuilder url = UriComponentsBuilder.fromPath(base);
         if (desde != null) url.queryParam("desde", desde);
         if (agrupar != null) url.queryParam("agrupar", agrupar);
