@@ -710,6 +710,7 @@ Al guardar o cancelar un formulario, o tras una acción de una lista, se vuelve 
   - Las tareas y las categorías de un equipo solo las ven y las gestionan sus miembros. Si el usuario logeado no es miembro, se devuelve 401; si el equipo, la tarea o la categoría no existen, 404.
   - En `/usuarios/{id}/categorias` el usuario logeado debe ser el dueño de las categorías, y para borrar una categoría (`/categorias/{id}/borrar`) tiene que ser suya o de un equipo del que es miembro. Si no, se devuelve 401.
 - El administrador es redirigido al listado de usuarios al hacer login. El resto de usuarios va a su lista de tareas. Lo mismo ocurre justo después de registrarse, porque el registro deja al usuario logeado.
+- Páginas de error propias en `templates/error`, sin mostrar el código: `401.html` (sin permiso), `404.html` (no existe), `4xx.html` (otras peticiones incorrectas) y `5xx.html` (fallo del servidor, «Algo ha ido mal», sin el mensaje ni la traza de la excepción). Las prueba `PaginasErrorTest` con un servidor real, porque MockMvc no pasa por ellas.
 
 ### Rutas principales
 
