@@ -173,4 +173,94 @@ public class VolverWebTest {
                         .param("volver", lista))
                 .andExpect(redirectedUrl(lista));
     }
+
+    // ---------- B. Equipos y categorías ----------
+
+    @Test
+    public void editarElEquipoDesdeSuPaginaVuelveASuPagina() throws Exception {
+        Long ana = addUsuario("ana@ua", "Ana García");
+        Long equipo = equipoService.crearEquipo("Proyecto", ana).getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana);
+        String pagina = "/equipos/" + equipo;
+
+        assertThat(mockMvc.perform(get(pagina)).andReturn().getResponse().getContentAsString())
+                .contains(pagina + "/editar?volver=" + pagina);
+        String html = mockMvc.perform(get(pagina + "/editar").param("volver", pagina))
+                .andReturn().getResponse().getContentAsString();
+        assertGuardaVolver(html, pagina);
+
+        mockMvc.perform(post(pagina + "/editar").param("nombre", "Proyecto Web").param("volver", pagina))
+                .andExpect(redirectedUrl(pagina));
+        // Sin volver, a la lista como siempre
+        mockMvc.perform(post(pagina + "/editar").param("nombre", "Proyecto Web"))
+                .andExpect(redirectedUrl("/equipos"));
+    }
+
+    @Test
+    public void unirseYSalirDesdeLaListaVuelvenALaLista() throws Exception {
+        Long ana = addUsuario("ana@ua", "Ana García");
+        Long luis = addUsuario("luis@ua", "Luis Pérez");
+        Long publico = equipoService.crearEquipo("Público", luis).getId();
+        Long privado = equipoService.crearEquipo("Privado", luis, "secreta").getId();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana);
+
+        String lista = mockMvc.perform(get("/equipos")).andReturn().getResponse().getContentAsString();
+        assertThat(lista).contains("name=\"volver\" value=\"/equipos\"")
+                .contains("/equipos/" + privado + "/unirse?volver=/equipos");
+
+        // Al unirse se entra en el equipo; al salir desde la lista, se queda en la lista
+        mockMvc.perform(post("/equipos/" + publico + "/unirse").param("volver", "/equipos"))
+                .andExpect(redirectedUrl("/equipos/" + publico));
+        mockMvc.perform(post("/equipos/" + publico + "/salir").param("volver", "/equipos"))
+                .andExpect(redirectedUrl("/equipos"));
+        // Desde la página del equipo, salir sigue volviendo a ella
+        mockMvc.perform(post("/equipos/" + publico + "/unirse"));
+        mockMvc.perform(post("/equipos/" + publico + "/salir"))
+                .andExpect(redirectedUrl("/equipos/" + publico));
+
+        // Formulario de un equipo privado abierto desde su página: Cancelar y Solicitar vuelven a ella
+        String pagina = "/equipos/" + privado;
+        String html = mockMvc.perform(get(pagina + "/unirse").param("volver", pagina))
+                .andReturn().getResponse().getContentAsString();
+        assertGuardaVolver(html, pagina);
+        mockMvc.perform(post(pagina + "/solicitar").param("volver", pagina))
+                .andExpect(redirectedUrl(pagina));
+    }
+
+    @Test
+    public void cancelarElBorradoDeUnEquipoVuelveDondeSePidio() throws Exception {
+        Long ana = addUsuario("ana@ua", "Ana García");
+        Long equipo = equipoService.crearEquipo("Proyecto", ana).getId();
+        tareaService.nuevaTareaEquipo(equipo, ana, "Crear la API");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana);
+
+        // Con tareas pide confirmación, que lleva el volver
+        mockMvc.perform(post("/equipos/" + equipo + "/eliminar").param("volver", "/equipos"))
+                .andExpect(redirectedUrl("/equipos/" + equipo + "/eliminar?volver=%2Fequipos"));
+        String html = mockMvc.perform(get("/equipos/" + equipo + "/eliminar").param("volver", "/equipos"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("href=\"/equipos\">Cancelar</a>");
+    }
+
+    @Test
+    public void misCategoriasVuelvenALaPaginaDesdeLaQueSeAbrieron() throws Exception {
+        Long ana = addUsuario("ana@ua", "Ana García");
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana);
+        String categorias = "/usuarios/" + ana + "/categorias";
+        String calendario = "/usuarios/" + ana + "/calendario";
+
+        // El menú la abre con volver a la página actual
+        assertThat(mockMvc.perform(get(calendario)).andReturn().getResponse().getContentAsString())
+                .contains(categorias + "?volver=" + calendario);
+
+        String html = mockMvc.perform(get(categorias).param("volver", calendario))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("href=\"" + calendario + "\"").contains("name=\"volver\" value=\"" + calendario + "\"");
+        // Al crear una categoría se sigue sabiendo adónde volver
+        mockMvc.perform(post(categorias).param("nombre", "Casa").param("color", "AZUL").param("volver", calendario))
+                .andExpect(redirectedUrl(categorias + "?volver=" + java.net.URLEncoder.encode(calendario, "UTF-8")));
+        // Sin volver, a la lista de tareas como siempre
+        assertThat(mockMvc.perform(get(categorias)).andReturn().getResponse().getContentAsString())
+                .contains("href=\"/usuarios/" + ana + "/tareas\"");
+    }
 }
