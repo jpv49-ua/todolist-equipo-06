@@ -65,6 +65,37 @@
         compruebaFechas();
     }
 
+    // ---------- Aviso de cambios sin guardar ----------
+    // Si en un formulario POST se ha escrito algo (un campo de texto, fecha, número o un textarea
+    // con un valor distinto del inicial) y se sale de la página sin enviarlo, el navegador pregunta
+    // antes («¿Salir del sitio?»). Al enviar el formulario no pregunta. Los desplegables, casillas y
+    // botones no cuentan: muchos formularios de una sola acción se envían solos al cambiarlos.
+    // Se excluye un formulario con data-sin-aviso (el login: no se pierde nada).
+    var CAMPOS_ESCRITOS = 'textarea, input:not([type]), input[type="text"], input[type="email"], '
+        + 'input[type="password"], input[type="date"], input[type="number"], input[type="url"]';
+    var enviando = false;
+    document.addEventListener('submit', function () {
+        enviando = true;
+    });
+    function hayCambiosSinGuardar() {
+        var formularios = document.querySelectorAll('form[method="post"]:not([data-sin-aviso])');
+        for (var i = 0; i < formularios.length; i++) {
+            var campos = formularios[i].querySelectorAll(CAMPOS_ESCRITOS);
+            for (var j = 0; j < campos.length; j++) {
+                if (!campos[j].disabled && !campos[j].readOnly && campos[j].value !== campos[j].defaultValue) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+    window.addEventListener('beforeunload', function (evento) {
+        if (!enviando && hayCambiosSinGuardar()) {
+            evento.preventDefault();
+            evento.returnValue = '';
+        }
+    });
+
     // ---------- Avisos de éxito que se cierran solos ----------
     // Los avisos verdes («Tarea guardada»…) se cierran a los 5 segundos. Si el ratón o el foco
     // están encima, se espera a que salgan, para dar tiempo a leerlos. No se cierran solos los de

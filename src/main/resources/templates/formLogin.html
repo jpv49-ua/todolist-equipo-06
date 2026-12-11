@@ -20,7 +20,7 @@
 
         <th:block th:replace="fragments :: botonesOAuth ('o con tu correo')"></th:block>
 
-        <form method="post" th:action="@{/login}" th:object="${loginData}">
+        <form method="post" th:action="@{/login}" th:object="${loginData}" data-sin-aviso>
             <div class="mb-3">
                 <label class="form-label" for="eMail">Usuario</label>
                 <input id="eMail" class="form-control" autofocus name="eMail" placeholder="Correo electrónico" type="text" th:field="*{eMail}" required/>
