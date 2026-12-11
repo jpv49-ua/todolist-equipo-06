@@ -57,4 +57,12 @@ public class InterfazJsWebTest {
                 .contains("aviso-deshacer")
                 .contains("bootstrap.Alert.getOrCreateInstance");
     }
+
+    // Al salir de un formulario con cambios sin guardar, el navegador pregunta antes
+    @Test
+    public void interfazJsAvisaDeLosCambiosSinGuardar() throws Exception {
+        assertThat(get200("/js/interfaz.js"))
+                .contains("beforeunload")
+                .contains("data-sin-aviso");
+    }
 }
