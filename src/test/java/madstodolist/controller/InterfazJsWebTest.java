@@ -23,13 +23,15 @@ public class InterfazJsWebTest {
 
     private String get200(String url) throws Exception {
         return mockMvc.perform(get(url)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
     }
 
     @Test
     public void lasPaginasCarganInterfazJs() throws Exception {
-        assertThat(get200("/login")).contains("src=\"/js/interfaz.js\"");
-        assertThat(get200("/registro")).contains("src=\"/js/interfaz.js\"");
+        // La URL lleva el hash del contenido para que el navegador no use una versión vieja
+        String script = "(?s).*src=\"/js/interfaz(-[0-9a-f]+)?\\.js\".*";
+        assertThat(get200("/login")).matches(script);
+        assertThat(get200("/registro")).matches(script);
     }
 
     @Test
