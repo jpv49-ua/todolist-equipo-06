@@ -90,9 +90,10 @@ public class TableroGitHubWebTest {
         this.mockMvc.perform(get(url))
                 .andExpect(content().string(containsString("action=\"" + url + "/tablero\"")));
 
+        // Vuelve a la sección del tablero, con el mensaje allí
         this.mockMvc.perform(post(url + "/tablero").param("url", URL))
-                .andExpect(redirectedUrl(url))
-                .andExpect(flash().attribute("mensaje", containsString("Tablero del equipo")));
+                .andExpect(redirectedUrl(url + "#tablero"))
+                .andExpect(flash().attribute("mensajeTablero", containsString("Tablero del equipo")));
 
         this.mockMvc.perform(get(url))
                 .andExpect(content().string(allOf(
@@ -107,11 +108,14 @@ public class TableroGitHubWebTest {
                         .param("campoEstado", "ESTADO").param("columnaTodo", "o-back")
                         .param("columnaProgreso", "o-prog").param("columnaHecha", "o-done")
                         .param("campoInicio", "").param("campoFin", "").param("campoPrioridad", ""))
-                .andExpect(redirectedUrl(url));
+                .andExpect(redirectedUrl(url + "#tablero"))
+                .andExpect(flash().attribute("mensajeTablero", "Campos guardados"));
         assertThat(sincronizacion.tablero(equipo).getColumnaTodo()).isEqualTo("o-back");
         assertThat(sincronizacion.tablero(equipo).getCampoInicio()).isNull();
 
-        this.mockMvc.perform(post(url + "/tablero/quitar")).andExpect(redirectedUrl(url));
+        this.mockMvc.perform(post(url + "/tablero/quitar"))
+                .andExpect(redirectedUrl(url + "#tablero"))
+                .andExpect(flash().attribute("mensajeTablero", containsString("Tablero quitado")));
         assertThat(equipoService.recuperarEquipo(equipo).getGithubProyecto()).isNull();
     }
 
@@ -121,7 +125,7 @@ public class TableroGitHubWebTest {
         when(api.proyecto(anyString(), eq(URL))).thenReturn(new ProyectoGitHub("P1", "Tablero del equipo", URL, List.of(
                 CampoGitHub.seleccion("PRIORIDAD", "Priority", Map.of("P0", "o-p0", "P1", "o-p1", "P2", "o-p2")))));
         String url = "/equipos/" + equipo + "/github";
-        this.mockMvc.perform(post(url + "/tablero").param("url", URL)).andExpect(redirectedUrl(url));
+        this.mockMvc.perform(post(url + "/tablero").param("url", URL)).andExpect(redirectedUrl(url + "#tablero"));
 
         this.mockMvc.perform(get(url))
                 .andExpect(content().string(allOf(
@@ -133,6 +137,28 @@ public class TableroGitHubWebTest {
     @Test
     public void unaUrlQueNoEsUnTableroDaError() throws Exception {
         this.mockMvc.perform(post("/equipos/" + equipo + "/github/tablero").param("url", "https://github.com/dueno/repo"))
-                .andExpect(flash().attribute("error", containsString("projects")));
+                .andExpect(redirectedUrl("/equipos/" + equipo + "/github#tablero"))
+                .andExpect(flash().attribute("errorTablero", containsString("projects")));
+    }
+
+    // Al guardar los campos, la confirmación sale junto al botón «Guardar», no arriba del todo
+    @Test
+    public void laConfirmacionDeGuardarSaleJuntoAlBoton() throws Exception {
+        String url = "/equipos/" + equipo + "/github";
+        this.mockMvc.perform(post(url + "/tablero").param("url", URL));
+
+        String html = this.mockMvc.perform(get(url).flashAttr("mensajeTablero", "Campos guardados"))
+                .andReturn().getResponse().getContentAsString();
+        int seccion = html.indexOf("id=\"tablero\"");
+        int guardar = html.indexOf(">Guardar</button>");
+        int mensaje = html.indexOf("Campos guardados");
+        assertThat(seccion).isPositive();
+        assertThat(mensaje).isGreaterThan(guardar).isLessThan(html.indexOf("/tablero/quitar"));
+        assertThat(html.substring(0, seccion)).doesNotContain("Campos guardados");
+
+        // Y el error, también en la sección
+        html = this.mockMvc.perform(get(url).flashAttr("errorTablero", "No se ha podido leer el tablero"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html.indexOf("No se ha podido leer el tablero")).isGreaterThan(html.indexOf("id=\"tablero\""));
     }
 }
