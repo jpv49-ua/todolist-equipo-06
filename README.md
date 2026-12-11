@@ -685,6 +685,18 @@ Por dentro (paquete `madstodolist.github`):
 `GET /equipos/{id}/reparto` (solo miembros: 401 si no lo es, 404 si el equipo no existe) monta las columnas del tablero con `ColumnaReparto`. `POST /equipos/{id}/tareas/{idTarea}/responsable` cambia el responsable de la columna `desde` por `usuarioId` con `TareaService.cambiaResponsable` (vacíos: *Sin asignar*) y vuelve al reparto con los mismos filtros. `.../responsables/anadir` y `.../responsables/quitar` añaden o quitan uno (`usuarioId`). Las tres dejan en el flash el mensaje, la tarea y sus responsables de antes (`deshacerResponsableIds`), que el botón *Deshacer* envía a `POST .../responsables` (`usuarioIds`) para ponerlos tal cual. El arrastre lo hace `static/js/reparto.js`, que envía un formulario normal; sin JavaScript sigue funcionando el menú *Mover a…*, que es un formulario por tarjeta.
 - La estrella es el fragmento `botonDestacada` de `fragments.html`: un formulario POST que envía el valor contrario al actual y, como campos ocultos, los filtros activos del listado, para volver a él igual.
 
+### Volver a la pantalla de origen
+
+Al guardar o cancelar un formulario, o tras una acción de una lista, se vuelve a la pantalla desde la que se abrió, con sus filtros: editar una tarea desde *Estados* vuelve a *Estados*, desde el *Cronograma* al cronograma y desde el *Calendario* al mismo mes.
+
+- `UrlActualAdvice` (`@ControllerAdvice`) pone en el modelo de todas las páginas `urlActual`: su ruta con la query (p.ej. `/equipos/1/estados?hito=2`), sin el `volver` de la propia página para no encadenarlos.
+- Los enlaces a un formulario añaden `volver=${urlActual}`. El GET guarda `Volver.seguro(volver, porDefecto)` en el modelo; la plantilla lo lleva en un campo oculto `volver` y su *Cancelar*/*Volver* apunta a él; el POST redirige con `Volver.redirige(volver, porDefecto)`. El destino por defecto es el de antes, así que sin `volver` todo funciona igual.
+- Las acciones POST de una lista (expulsar, hacer líder, solicitudes, roles, *Cogerla*, *Subir a GitHub*, salir de un equipo…) mandan `volver=${urlActual}` en un campo oculto.
+- `Volver.seguro` solo acepta rutas de la propia aplicación (empiezan por `/`, no por `//`, sin `\` ni caracteres de control); si no, usa el destino por defecto. Así nadie puede usar `volver` para mandar a otra web (redirección abierta).
+- Formularios: tareas personales y de equipo (nueva, editar y descripción), editar equipo, unirse a un equipo privado, confirmar el borrado de un equipo, roles y las listas de categorías (su *Volver* lleva a la página desde la que se abrieron, también desde el menú). Al unirse a un equipo se entra en él, y al borrarlo se va a la lista de equipos.
+- *Vincular GitHub* guarda el `volver` en la sesión (`OAuthController.ATRIBUTO_VOLVER_VINCULAR`), porque la vuelta de GitHub no lo trae: al terminar, bien o con error, se vuelve a la pestaña del equipo desde la que se pidió (por defecto, *Mi cuenta*).
+- Si falla la validación al crear o editar una tarea de equipo, o al guardar una descripción, se vuelve a pintar el formulario con el error, lo escrito y su `volver`, en lugar de redirigir y perderlo (como ya hacían las tareas personales).
+
 ### Autenticación y autorización
 
 - Al hacer login, `UsuarioService.login` comprueba el email, la contraseña y si el usuario está bloqueado. Con GitHub o Google, el usuario lo elige `UsuarioService.loginExterno` (ver [Iniciar sesión con GitHub y Google](#iniciar-sesión-con-github-y-google)). Si todo es correcto, `ManagerUserSession` guarda el id del usuario en la sesión HTTP.
