@@ -852,11 +852,11 @@ public class TareaWebTest {
         tareaService.asignaPrioridad(tareaId, null);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
-        // Al crear, Media sigue saliendo seleccionada; al editar una tarea sin prioridad, sale «Sin prioridad»
+        // Al crear sale seleccionada «Sin prioridad»; al editar una tarea sin prioridad, también
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(content().string(allOf(
-                        containsString("<option value=\"\">Sin prioridad</option>"),
-                        containsString("<option value=\"MEDIA\" selected=\"selected\">Media</option>"))));
+                        containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>"),
+                        containsString("<option value=\"MEDIA\">Media</option>"))));
         this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
                 .andExpect(content().string(
                         containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>")));

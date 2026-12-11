@@ -64,10 +64,7 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         model.addAttribute("prioridades", PrioridadTareaEnum.values());
-        // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
-        if (tareaData.getPrioridad() == null) {
-            tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
-        }
+        // Una tarea nueva sale «Sin prioridad» salvo que se elija una
         return "formNuevaTarea";
     }
 

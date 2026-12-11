@@ -476,10 +476,7 @@ public class EquipoController {
     public String formNuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                        @ModelAttribute TareaData tareaData,
                                        @RequestParam(value="volver", required=false) String volver, Model model) {
-        // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
-        if (tareaData.getPrioridad() == null) {
-            tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
-        }
+        // Una tarea nueva sale «Sin prioridad» salvo que se elija una
         return pintaFormNuevaTareaEquipo(idEquipo, volver, model);
     }
 
