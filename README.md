@@ -785,6 +785,7 @@ Los formularios para crear algo (tarea personal o de equipo, equipo y rol), el l
 `static/js/interfaz.js` (cargado en `fragments :: javascript`, así que está en todas las páginas) añade ayudas que no necesitan tocar cada plantilla:
 
 - **Ver la contraseña**: junto a cada campo de contraseña (login, registro, *Cambiar contraseña*, contraseñas de equipo) pone un botón con un ojo que la muestra u oculta (`aria-pressed`, «Mostrar contraseña» / «Ocultar contraseña»). Al enviar el formulario vuelve a ocultarla.
+- **Fechas coherentes**: en los formularios de tareas, el selector de la fecha de fin no deja elegir días anteriores a la de inicio (`min`, que ya viene puesto al editar). Si se cambia el inicio y la fecha de fin queda antes, el navegador lo avisa al enviar (`setCustomValidity`), sin borrar lo escrito. El servidor lo sigue comprobando.
 
 ## Enlaces
 
