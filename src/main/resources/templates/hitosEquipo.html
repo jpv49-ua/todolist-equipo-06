@@ -87,13 +87,13 @@
                             </form>
                             <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
                                   th:unless="${hito.githubMilestone != null}"
-                                  onsubmit="return confirm('¿Borrar el hito? Sus tareas no se borran: se quedan sin hito.');">
+                                  data-confirmar="¿Borrar el hito? Sus tareas no se borran: se quedan sin hito." data-confirmar-boton="Borrar hito">
                                 <button class="boton-icono peligro" type="submit" title="Borrar hito" aria-label="Borrar hito"><svg
                                         th:replace="fragments :: iconoBorrar"></svg></button>
                             </form>
                             <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
                                   th:if="${hito.githubMilestone != null}"
-                                  onsubmit="return confirm('¿Borrar el hito? También se borrará su milestone en GitHub, y sus issues se quedarán sin milestone. Las tareas no se borran: se quedan sin hito.');">
+                                  data-confirmar="¿Borrar el hito? También se borrará su milestone en GitHub, y sus issues se quedarán sin milestone. Las tareas no se borran: se quedan sin hito." data-confirmar-boton="Borrar hito">
                                 <button class="boton-icono peligro" type="submit" title="Borrar hito" aria-label="Borrar hito"><svg
                                         th:replace="fragments :: iconoBorrar"></svg></button>
                             </form>

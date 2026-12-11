@@ -107,13 +107,13 @@
                         <span th:unless="${miembro.id.equals(equipo.administradorId)}">
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/miembros/{idU}/lider(id=${equipo.id},idU=${miembro.id})}"
-                                  onsubmit="return confirm('¿Ceder el liderazgo? Dejarás de ser el líder del equipo.');">
+                                  data-confirmar="¿Ceder el liderazgo? Dejarás de ser el líder del equipo." data-confirmar-boton="Ceder liderazgo">
                                 <input type="hidden" name="volver" th:value="${urlActual}"/>
                                 <button class="btn btn-outline-primary btn-sm" type="submit">Hacer líder</button>
                             </form>
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/miembros/{idU}/expulsar(id=${equipo.id},idU=${miembro.id})}"
-                                  onsubmit="return confirm('¿Expulsar a esta persona del equipo? Dejará de ser responsable de sus tareas.');">
+                                  data-confirmar="¿Expulsar a esta persona del equipo? Dejará de ser responsable de sus tareas." data-confirmar-boton="Expulsar">
                                 <input type="hidden" name="volver" th:value="${urlActual}"/>
                                 <button class="btn btn-outline-danger btn-sm" type="submit">Expulsar</button>
                             </form>
@@ -192,7 +192,7 @@
 
                                 <form class="d-inline" method="post"
                                       th:action="@{/equipos/{id}/roles/{idRol}/borrar(id=${equipo.id},idRol=${rol.id})}"
-                                      onsubmit="return confirm('¿Borrar el rol? Los miembros que lo tengan lo perderán.');">
+                                      data-confirmar="¿Borrar el rol? Los miembros que lo tengan lo perderán." data-confirmar-boton="Borrar rol">
                                     <input type="hidden" name="volver" th:value="${urlActual}"/>
                                     <button class="boton-icono peligro" type="submit"
                                             title="Borrar rol" aria-label="Borrar rol"><svg th:replace="fragments :: iconoBorrar"></svg></button>
@@ -226,12 +226,12 @@
                 <div class="text-nowrap">
                     <form class="d-inline" method="post" th:if="${esMiembro}"
                           th:action="@{/equipos/{id}/salir(id=${equipo.id})}"
-                          onsubmit="return confirm('¿Seguro que quieres salir del equipo?');">
+                          data-confirmar="¿Seguro que quieres salir del equipo?" data-confirmar-boton="Salir del equipo">
                         <button class="btn btn-outline-danger btn-sm" type="submit">Salir del equipo</button>
                     </form>
                     <form class="d-inline" method="post" th:if="${esLider or usuario.admin}"
                           th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                          onsubmit="return confirm('¿Estás seguro/a de que quieres eliminar el equipo?');">
+                          data-confirmar="¿Estás seguro/a de que quieres eliminar el equipo?" data-confirmar-boton="Eliminar equipo">
                         <input type="hidden" name="volver" th:value="${urlActual}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"><svg th:replace="fragments :: iconoBorrar"></svg> Eliminar equipo</button>
                     </form>

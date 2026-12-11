@@ -417,6 +417,21 @@
 </th:block>
 
 <div th:fragment="javascript">
+    <!-- Ventana para confirmar una acción peligrosa (borrar, expulsar, salir…), en lugar de la ventana del navegador.
+         interfaz.js la abre para los formularios con data-confirmar y con confirmar(texto, boton) -->
+    <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="textoConfirmar" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <p class="mb-0" id="textoConfirmar"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="botonConfirmar">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/js/tema.js}"></script>
     <script th:src="@{/js/cargando.js}"></script>

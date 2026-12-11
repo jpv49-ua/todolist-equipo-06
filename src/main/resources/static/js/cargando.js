@@ -1,8 +1,8 @@
 // Indicador de carga en los botones: al enviar un formulario, el botón pulsado muestra un spinner
 // y se deshabilita hasta que llega la página nueva. Así se ve qué acción está en marcha y no se
 // envía dos veces.
-// - Se escucha en fase de burbuja para ir después de los onsubmit="return confirm(...)": si el
-//   envío se ha cancelado, no se toca el botón.
+// - Se escucha en fase de burbuja para ir después de la confirmación (data-confirmar, en
+//   interfaz.js): si el envío se ha cancelado, no se toca el botón.
 // - Los formularios con data-sin-cargando se dejan como están.
 // - Los envíos con form.submit() (selector de estado, atajo de deshacer) no lanzan el evento
 //   submit, así que no muestran spinner.

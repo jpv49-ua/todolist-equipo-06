@@ -123,6 +123,65 @@
         programa();
     });
 
+    // ---------- Confirmaciones ----------
+    // confirmar(texto, boton) abre la ventana #modalConfirmar (fragments :: javascript) y devuelve una
+    // promesa con true si se acepta. El foco empieza en Cancelar y Esc cancela. Sin la ventana (o sin
+    // Bootstrap) se usa el confirm() del navegador.
+    window.confirmar = function (texto, boton) {
+        var modal = document.getElementById('modalConfirmar');
+        if (!modal || !window.bootstrap) {
+            return Promise.resolve(window.confirm(texto));
+        }
+        return new Promise(function (resolver) {
+            var aceptado = false;
+            var aceptar = document.getElementById('botonConfirmar');
+            document.getElementById('textoConfirmar').textContent = texto;
+            aceptar.textContent = boton || 'Aceptar';
+            function alAceptar() {
+                aceptado = true;
+                bootstrap.Modal.getOrCreateInstance(modal).hide();
+            }
+            aceptar.addEventListener('click', alAceptar);
+            modal.addEventListener('shown.bs.modal', function () {
+                modal.querySelector('[data-bs-dismiss="modal"]').focus();
+            }, {once: true});
+            modal.addEventListener('hidden.bs.modal', function () {
+                aceptar.removeEventListener('click', alAceptar);
+                resolver(aceptado);
+            }, {once: true});
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        });
+    };
+
+    // Los formularios con data-confirmar piden confirmación antes de enviarse. Se escucha en captura
+    // para cortar el envío antes que cargando.js; al aceptar se vuelve a enviar con el mismo botón,
+    // ya marcado, y entonces sí sale el spinner.
+    document.addEventListener('submit', function (evento) {
+        var formulario = evento.target;
+        if (!formulario.hasAttribute('data-confirmar')) {
+            return;
+        }
+        if (formulario.dataset.confirmado) {
+            delete formulario.dataset.confirmado;
+            return;
+        }
+        evento.preventDefault();
+        evento.stopPropagation();
+        var boton = evento.submitter;
+        confirmar(formulario.getAttribute('data-confirmar'), formulario.getAttribute('data-confirmar-boton'))
+            .then(function (acepta) {
+                if (!acepta) {
+                    return;
+                }
+                formulario.dataset.confirmado = 'si';
+                if (formulario.requestSubmit) {
+                    formulario.requestSubmit(boton || undefined);
+                } else {
+                    formulario.submit();
+                }
+            });
+    }, true);
+
     // ---------- Atajos de teclado ----------
     // «n»: nueva tarea (o nuevo equipo), el primer [data-atajo="nueva"] visible; «/»: al buscador
     // ([data-atajo="buscar"]); «?»: la ayuda con todos (#modalAtajos). No actúan con Ctrl, ⌘ o Alt,

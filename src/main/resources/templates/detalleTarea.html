@@ -66,13 +66,16 @@
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción -->
 <script type="text/javascript">
     function del(urlBorrar, boton) {
-        if (confirm('¿Estás seguro/a de que quieres borrar la descripción?')) {
+        confirmar('¿Estás seguro/a de que quieres borrar la descripción?', 'Borrar descripción').then(function (acepta) {
+            if (!acepta) {
+                return;
+            }
             marcarCargando(boton, true);
             fetch(urlBorrar, {
                 method: 'DELETE'
             }).then((res) => location.reload())
               .catch(() => marcarCargando(boton, false));
-        }
+        });
     }
 </script>
 

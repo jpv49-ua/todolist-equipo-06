@@ -90,7 +90,7 @@
                            title="Editar equipo" aria-label="Editar equipo"><svg th:replace="fragments :: iconoEditar"></svg></a>
                         <form class="d-inline" method="post" th:if="${usuario.admin}"
                               th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                              onsubmit="return confirm('¿Estás seguro/a de que quieres eliminar el equipo?');">
+                              data-confirmar="¿Estás seguro/a de que quieres eliminar el equipo?" data-confirmar-boton="Eliminar equipo">
                             <input type="hidden" name="volver" th:value="${urlActual}"/>
                             <button class="btn btn-outline-danger btn-sm" type="submit"
                                     title="Eliminar equipo" aria-label="Eliminar equipo"><svg th:replace="fragments :: iconoBorrar"></svg></button>
