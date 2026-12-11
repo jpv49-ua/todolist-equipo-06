@@ -24,6 +24,7 @@ import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 @Controller
@@ -105,6 +106,7 @@ public class TareaController {
     public String listadoTareas(@PathVariable(value="id") Long idUsuario,
                                 @RequestParam(value="categoria", required=false) Long idCategoria,
                                 @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
                                 @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                 @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
                                 @RequestParam(value="orden", required=false) String orden,
@@ -116,7 +118,8 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         String ordenSeleccionado = OrdenTareas.elige(orden, session);
         List<TareaData> tareas = OrdenTareas.aplica(
-                tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas, estado, buscar),
+                soloVencidas(tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas,
+                        estado, buscar), soloVencidas),
                 ordenSeleccionado);
         model.addAttribute("ordenSeleccionado", ordenSeleccionado);
         model.addAttribute("usuario", usuario);
@@ -124,11 +127,12 @@ public class TareaController {
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         model.addAttribute("categoriaSeleccionada", idCategoria);
         model.addAttribute("soloDestacadas", soloDestacadas);
+        model.addAttribute("soloVencidas", soloVencidas);
         model.addAttribute("verCompletadas", verCompletadas);
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("buscar", buscar);
         model.addAttribute("urlQuitarBusqueda", urlListado("/usuarios/" + idUsuario + "/tareas",
-                idCategoria, soloDestacadas, verCompletadas, estado));
+                idCategoria, soloDestacadas, soloVencidas, verCompletadas, estado));
         // Si hay tareas personales borradas, se pueden recuperar con Deshacer o Ctrl+Z
         model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
@@ -308,6 +312,7 @@ public class TareaController {
     public String borrarTareaDesdeListado(@PathVariable(value="id") Long idTarea,
                                           @RequestParam(value="categoria", required=false) Long idCategoria,
                                           @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                          @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
                                           @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                           @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                           @RequestParam(value="buscar", required=false) String buscar,
@@ -321,7 +326,7 @@ public class TareaController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         redirect.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -330,6 +335,7 @@ public class TareaController {
     public String deshacerBorradoTarea(@PathVariable(value="id") Long idUsuario,
                                        @RequestParam(value="categoria", required=false) Long idCategoria,
                                        @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                       @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
                                        @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                        @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                        @RequestParam(value="buscar", required=false) String buscar,
@@ -347,7 +353,7 @@ public class TareaController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
@@ -356,6 +362,7 @@ public class TareaController {
     public String cambiaEstadoTarea(@PathVariable(value="id") Long idTarea, @RequestParam EstadoTareaEnum estado,
                                     @RequestParam(value="categoria", required=false) Long idCategoria,
                                     @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                    @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
                                     @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                     @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                     @RequestParam(value="buscar", required=false) String buscar,
@@ -369,7 +376,7 @@ public class TareaController {
 
         TareaData despues = tareaService.cambiaEstadoTarea(idTarea, estado, managerUserSession.usuarioLogeado());
         flash.addFlashAttribute("mensaje", mensajeCambioEstado(tarea, despues));
-        añadeFiltros(flash, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        añadeFiltros(flash, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
@@ -396,6 +403,7 @@ public class TareaController {
                                        @RequestParam boolean destacada,
                                        @RequestParam(value="categoria", required=false) Long idCategoria,
                                        @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                                       @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
                                        @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                        @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                        @RequestParam(value="buscar", required=false) String buscar,
@@ -408,12 +416,18 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         tareaService.cambiaDestacada(idTarea, destacada);
-        añadeFiltros(redirect, idCategoria, soloDestacadas, verCompletadas, filtroEstado, buscar);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
 
+    // Con el filtro «Solo vencidas», solo las tareas sin hacer con la fecha de fin pasada
+    static List<TareaData> soloVencidas(List<TareaData> tareas, boolean soloVencidas) {
+        return soloVencidas ? tareas.stream().filter(TareaData::isVencida).collect(Collectors.toList()) : tareas;
+    }
+
     // URL del listado con los filtros activos indicados (sin la búsqueda): la del enlace Quitar búsqueda
-    private String urlListado(String ruta, Long idCategoria, boolean soloDestacadas, boolean verCompletadas,
+    private String urlListado(String ruta, Long idCategoria, boolean soloDestacadas, boolean soloVencidas,
+                              boolean verCompletadas,
                               EstadoTareaEnum estado) {
         UriComponentsBuilder url = UriComponentsBuilder.fromPath(ruta);
         if (idCategoria != null) {
@@ -421,6 +435,9 @@ public class TareaController {
         }
         if (soloDestacadas) {
             url.queryParam("destacadas", true);
+        }
+        if (soloVencidas) {
+            url.queryParam("vencidas", true);
         }
         if (verCompletadas) {
             url.queryParam("completadas", true);
@@ -435,12 +452,15 @@ public class TareaController {
     // El filtro de estado llega de los formularios como filtroEstado (para no chocar con el
     // estado nuevo de la tarea) y vuelve al listado como estado, que es como lo lee el listado.
     private void añadeFiltros(RedirectAttributes redirect, Long idCategoria, boolean soloDestacadas,
-                              boolean verCompletadas, EstadoTareaEnum filtroEstado, String buscar) {
+                              boolean soloVencidas, boolean verCompletadas, EstadoTareaEnum filtroEstado, String buscar) {
         if (idCategoria != null) {
             redirect.addAttribute("categoria", idCategoria);
         }
         if (soloDestacadas) {
             redirect.addAttribute("destacadas", true);
+        }
+        if (soloVencidas) {
+            redirect.addAttribute("vencidas", true);
         }
         if (verCompletadas) {
             redirect.addAttribute("completadas", true);

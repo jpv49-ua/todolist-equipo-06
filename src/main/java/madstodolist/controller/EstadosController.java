@@ -58,6 +58,7 @@ public class EstadosController {
         private Long responsable;
         private Long hito;
         private boolean destacadas;
+        private boolean vencidas;
         private boolean descartadas;
 
         public Long getCategoria() { return categoria; }
@@ -68,13 +69,16 @@ public class EstadosController {
         public void setHito(Long hito) { this.hito = hito; }
         public boolean isDestacadas() { return destacadas; }
         public void setDestacadas(boolean destacadas) { this.destacadas = destacadas; }
+        public boolean isVencidas() { return vencidas; }
+        public void setVencidas(boolean vencidas) { this.vencidas = vencidas; }
         public boolean isDescartadas() { return descartadas; }
         public void setDescartadas(boolean descartadas) { this.descartadas = descartadas; }
 
         boolean deja(TareaData t) {
             return (responsable == null || t.getResponsableIds().contains(responsable))
                     && (hito == null || hito.equals(t.getHitoId()))
-                    && (descartadas || t.getEstado() != EstadoTareaEnum.DESCARTADA);
+                    && (descartadas || t.getEstado() != EstadoTareaEnum.DESCARTADA)
+                    && (!vencidas || t.isVencida());
         }
 
         String redirige(Long idEquipo, RedirectAttributes redirect) {
@@ -82,6 +86,7 @@ public class EstadosController {
             if (responsable != null) redirect.addAttribute("responsable", responsable);
             if (hito != null) redirect.addAttribute("hito", hito);
             if (destacadas) redirect.addAttribute("destacadas", true);
+            if (vencidas) redirect.addAttribute("vencidas", true);
             if (descartadas) redirect.addAttribute("descartadas", true);
             return "redirect:/equipos/" + idEquipo + "/estados";
         }
@@ -286,6 +291,7 @@ public class EstadosController {
         if (filtros.getCategoria() != null) url.queryParam("categoria", filtros.getCategoria());
         if (filtros.getHito() != null) url.queryParam("hito", filtros.getHito());
         if (filtros.isDestacadas()) url.queryParam("destacadas", true);
+        if (filtros.isVencidas()) url.queryParam("vencidas", true);
         if (filtros.isDescartadas()) url.queryParam("descartadas", true);
         return url.build().encode().toUriString();
     }

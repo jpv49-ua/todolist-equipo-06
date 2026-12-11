@@ -164,6 +164,7 @@
     <input type="hidden" name="responsable" th:if="${filtros.responsable != null}" th:value="${filtros.responsable}"/>
     <input type="hidden" name="hito" th:if="${filtros.hito != null}" th:value="${filtros.hito}"/>
     <input type="hidden" name="destacadas" value="true" th:if="${filtros.destacadas}"/>
+    <input type="hidden" name="vencidas" value="true" th:if="${filtros.vencidas}"/>
     <input type="hidden" name="descartadas" value="true" th:if="${filtros.descartadas}"/>
 </th:block>
 
@@ -372,6 +373,7 @@
 <th:block th:fragment="filtrosListado">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
     <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
+    <input type="hidden" name="vencidas" value="true" th:if="${soloVencidas}"/>
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
     <!-- El estado del filtro va como filtroEstado: estado es el estado nuevo de la tarea en su formulario -->
     <input type="hidden" name="filtroEstado" th:if="${estadoSeleccionado != null}" th:value="${estadoSeleccionado}"/>

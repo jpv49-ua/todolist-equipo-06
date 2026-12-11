@@ -54,6 +54,9 @@
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${filtros.destacadas}"/>
         <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
+        <input class="btn-check" type="checkbox" id="filtroVencidas" name="vencidas" value="true"
+               onchange="this.form.submit()" th:checked="${filtros.vencidas}"/>
+        <label class="chip" for="filtroVencidas">Solo vencidas</label>
         <input class="btn-check" type="checkbox" id="filtroDescartadas" name="descartadas" value="true"
                onchange="this.form.submit()" th:checked="${filtros.descartadas}"/>
         <label class="chip" for="filtroDescartadas">Mostrar descartadas</label>
