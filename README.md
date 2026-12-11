@@ -786,6 +786,7 @@ Los formularios para crear algo (tarea personal o de equipo, equipo y rol), el l
 
 - **Ver la contraseña**: junto a cada campo de contraseña (login, registro, *Cambiar contraseña*, contraseñas de equipo) pone un botón con un ojo que la muestra u oculta (`aria-pressed`, «Mostrar contraseña» / «Ocultar contraseña»). Al enviar el formulario vuelve a ocultarla.
 - **Fechas coherentes**: en los formularios de tareas, el selector de la fecha de fin no deja elegir días anteriores a la de inicio (`min`, que ya viene puesto al editar). Si se cambia el inicio y la fecha de fin queda antes, el navegador lo avisa al enviar (`setCustomValidity`), sin borrar lo escrito. El servidor lo sigue comprobando.
+- **Cambios sin guardar**: si en un formulario se ha escrito algo (texto, fechas, números o una descripción con un valor distinto del inicial) y se sale de la página sin guardarlo, el navegador pregunta antes (`beforeunload`). Al enviar el formulario no pregunta. Los desplegables y las casillas no cuentan, porque muchos formularios de una sola acción se envían solos al cambiarlos. Un formulario con `data-sin-aviso` queda fuera (el login).
 - **Avisos de éxito que se cierran solos**: los avisos verdes (`.alert-success.alert-dismissible`, como «Tarea guardada») se cierran a los 5 segundos, esperando si el ratón o el foco están encima. Los de error, el de *Deshacer* (que tiene su propio cierre en `deshacer.js`) y los que llevan un enlace o un botón se quedan hasta cerrarlos.
 
 ## Enlaces
