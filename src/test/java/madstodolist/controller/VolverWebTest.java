@@ -42,6 +42,12 @@ public class VolverWebTest {
     @Autowired
     private TareaService tareaService;
 
+    @Autowired
+    private madstodolist.service.RolEquipoService rolEquipoService;
+
+    @Autowired
+    private madstodolist.service.SolicitudEquipoService solicitudEquipoService;
+
     @MockBean
     private ManagerUserSession managerUserSession;
 
@@ -262,5 +268,58 @@ public class VolverWebTest {
         // Sin volver, a la lista de tareas como siempre
         assertThat(mockMvc.perform(get(categorias)).andReturn().getResponse().getContentAsString())
                 .contains("href=\"/usuarios/" + ana + "/tareas\"");
+    }
+
+    // ---------- C. Acciones de la pestaña Miembros, sin perder los filtros ----------
+
+    @Test
+    public void lasAccionesDeMiembrosVuelvenConLosFiltros() throws Exception {
+        Long ana = addUsuario("ana@ua", "Ana García");
+        Long luis = addUsuario("luis@ua", "Luis Pérez");
+        Long eva = addUsuario("eva@ua", "Eva Ruiz");
+        Long equipo = equipoService.crearEquipo("Proyecto", ana, "secreta").getId();
+        equipoService.añadirUsuarioAEquipo(equipo, luis);
+        Long tarea = tareaService.nuevaTareaEquipo(equipo, null, "Crear la API").getId();
+        Long rol = rolEquipoService.crearRol(equipo, "Backend").getId();
+        solicitudEquipoService.solicitarAcceso(equipo, eva);
+        when(managerUserSession.usuarioLogeado()).thenReturn(ana);
+        String miembros = "/equipos/" + equipo + "?buscar=api&completadas=true";
+
+        String html = mockMvc.perform(get("/equipos/" + equipo).param("buscar", "api").param("completadas", "true"))
+                .andReturn().getResponse().getContentAsString();
+        // Los formularios de las acciones (expulsar, líder, solicitudes, roles, Cogerla…) llevan la URL con los filtros
+        assertThat(html.split("name=\"volver\" value=\"" + miembros.replace("&", "&amp;") + "\"", -1).length - 1)
+                .isGreaterThanOrEqualTo(6);
+        assertThat(html).contains("/equipos/" + equipo + "/roles/nuevo?volver=/equipos/" + equipo + "?buscar")
+                .contains("/equipos/" + equipo + "/roles/" + rol + "/editar?volver=/equipos/" + equipo + "?buscar");
+
+        mockMvc.perform(post("/equipos/" + equipo + "/tareas/" + tarea + "/asignarme").param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+        mockMvc.perform(post("/equipos/" + equipo + "/roles/" + rol + "/asignar").param("usuarioId", luis.toString())
+                        .param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+        mockMvc.perform(post("/equipos/" + equipo + "/roles/" + rol + "/quitar").param("usuarioId", luis.toString())
+                        .param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+        mockMvc.perform(post("/equipos/" + equipo + "/miembros/" + luis + "/expulsar").param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+        Long solicitud = solicitudEquipoService.solicitudesPendientes(equipo).get(0).getId();
+        mockMvc.perform(post("/equipos/" + equipo + "/solicitudes/" + solicitud + "/rechazar").param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+
+        // Formularios de rol: Volver y guardar vuelven con los filtros
+        assertGuardaVolver(mockMvc.perform(get("/equipos/" + equipo + "/roles/nuevo").param("volver", miembros))
+                .andReturn().getResponse().getContentAsString(), miembros);
+        mockMvc.perform(post("/equipos/" + equipo + "/roles/nuevo").param("nombre", "Frontend").param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+        assertGuardaVolver(mockMvc.perform(get("/equipos/" + equipo + "/roles/" + rol + "/editar").param("volver", miembros))
+                .andReturn().getResponse().getContentAsString(), miembros);
+        mockMvc.perform(post("/equipos/" + equipo + "/roles/" + rol + "/editar").param("nombre", "API").param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+        mockMvc.perform(post("/equipos/" + equipo + "/roles/" + rol + "/borrar").param("volver", miembros))
+                .andExpect(redirectedUrl(miembros));
+        // Sin volver, al equipo como siempre
+        mockMvc.perform(post("/equipos/" + equipo + "/miembros/" + ana + "/lider"))
+                .andExpect(redirectedUrl("/equipos/" + equipo));
     }
 }
