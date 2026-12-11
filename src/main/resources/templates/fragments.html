@@ -37,6 +37,9 @@
      quede solo. -->
 <nav th:fragment="menu (usuario, logeado)" class="menu-lateral" aria-label="Menú principal"
      th:with="ruta=${#httpServletRequest.requestURI}">
+    <!-- Accesibilidad: primer enlace al tabular, lleva a la zona principal (el contenedor #contenido con role main)
+         para no recorrer el menú. Solo se ve con el foco -->
+    <a class="visually-hidden-focusable saltar-contenido" href="#contenido">Saltar al contenido</a>
     <a class="menu-logo" th:href="@{/about}">ToDoList</a>
     <span th:replace="fragments :: etiquetaEntorno"></span>
 

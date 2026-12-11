@@ -1858,3 +1858,21 @@ a.tarjeta-reparto-titulo:hover {
 #tablero {
     scroll-margin-top: 5rem;
 }
+
+/* «Saltar al contenido»: con el foco, sale arriba a la izquierda, encima del menú */
+.saltar-contenido:focus {
+    position: fixed;
+    top: .5rem;
+    left: .5rem;
+    z-index: 2000;
+    padding: .5rem 1rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-link-color);
+    border: 2px solid var(--bs-primary);
+    border-radius: .375rem;
+}
+
+/* La zona principal recibe el foco al saltar a ella: sin el contorno del foco */
+#contenido:focus {
+    outline: none;
+}

@@ -7,7 +7,7 @@
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="col d-flex align-items-center gap-2">
         <span th:replace="fragments :: avatarUsuario (persona=${usuarioRegistrado}, clases='avatar-menu')"></span>
