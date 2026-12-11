@@ -171,6 +171,11 @@ UPDATE public.tareas SET hito_id = 1 WHERE id = 10;
 UPDATE public.tareas SET hito_id = 2 WHERE id IN (11, 12, 13, 41);
 UPDATE public.tareas SET hito_id = 3 WHERE id IN (16, 17, 18);
 
+-- Prioridades: tareas de las tres y sin prioridad (las demás), para ver las etiquetas de colores
+UPDATE public.tareas SET prioridad = 'ALTA'  WHERE id IN (2, 3, 7, 12, 16, 20, 23, 27, 30, 33);
+UPDATE public.tareas SET prioridad = 'MEDIA' WHERE id IN (5, 8, 11, 13, 14, 17, 21, 24, 26, 31, 37, 41);
+UPDATE public.tareas SET prioridad = 'BAJA'  WHERE id IN (1, 6, 9, 15, 22, 28, 34, 38);
+
 -- Proyecto Web tiene un límite de 2 tareas en progreso (y ya tiene 2)
 UPDATE public.equipos SET limite_en_progreso = 2 WHERE id = 1;
 

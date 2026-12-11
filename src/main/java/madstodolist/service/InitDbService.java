@@ -152,6 +152,58 @@ public class InitDbService {
         tareaRepository.save(dni);
         validacion.getCategorias().add(backend);
         tareaRepository.save(validacion);
+
+        // Prioridades: tareas de las tres y sin prioridad (las demás), para ver las etiquetas
+        // de colores. Las mismas que en sql/datos-prueba-1.4.0.sql
+        prioridad(PrioridadTareaEnum.ALTA,
+                "Renovar DNI",
+                "Pedir cita con el dentista",
+                "Hacer la declaración de la renta",
+                "Preparar el examen de MADS",
+                "Crear la API de usuarios",
+                "Corregir el cierre al girar la pantalla",
+                "Preparar la campaña de lanzamiento",
+                "Revisar los usuarios bloqueados",
+                "Entregar la práctica de MADS",
+                "Preparar la presentación del TFG");
+        prioridad(PrioridadTareaEnum.MEDIA,
+                "Comprar regalo de cumpleaños",
+                "Llamar al fontanero",
+                "Devolver libros a la biblioteca",
+                "Maquetar la página de inicio",
+                "Añadir validación a los formularios",
+                "Configurar la integración continua",
+                "Las notificaciones llegan duplicadas",
+                "Escribir la nota de prensa",
+                "Preparar la copia de seguridad",
+                "Comprar los billetes de tren",
+                "Pedir las vacaciones",
+                "Escribir los tests de la API");
+        prioridad(PrioridadTareaEnum.BAJA,
+                "Lavar coche",
+                "Ir al gimnasio",
+                "Arreglar la bicicleta",
+                "Revisar la accesibilidad",
+                "Diseñar los carteles",
+                "Revisar el registro de nuevos usuarios",
+                "Apuntarse a pádel",
+                "Revisar el contrato de la luz");
+    }
+
+    // Pone la prioridad a las tareas con esos títulos (en los datos de prueba no se repiten)
+    private void prioridad(PrioridadTareaEnum prioridad, String... titulos) {
+        java.util.Set<String> buscados = java.util.Set.of(titulos);
+        int puestas = 0;
+        for (Tarea tarea : tareaRepository.findAll()) {
+            if (buscados.contains(tarea.getTitulo())) {
+                tarea.setPrioridad(prioridad);
+                tareaRepository.save(tarea);
+                puestas++;
+            }
+        }
+        if (puestas != titulos.length) {
+            throw new IllegalStateException("Datos de prueba: no se encuentran todas las tareas de prioridad " + prioridad);
+        }
     }
 
     private Usuario crearUsuario(String email, String nombre, String password, String fechaNacimiento) {
