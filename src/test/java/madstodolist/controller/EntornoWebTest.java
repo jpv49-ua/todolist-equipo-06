@@ -17,7 +17,8 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 
-// Etiqueta con el perfil y la base de datos en el menú, el login y el registro.
+// Etiqueta con el perfil y la base de datos en el menú, el login y el registro,
+// y versión de la aplicación (la del pom.xml) en el login y en Acerca de.
 // Se moquea EntornoInfo para simular los distintos perfiles.
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -71,5 +72,17 @@ public class EntornoWebTest {
                         containsString("Perfil: postgres-prod"),
                         containsString("Base de datos: PostgreSQL (postgres-prod:5432/mads)")
                 )));
+    }
+
+    @Test
+    public void elLoginYAcercaDeMuestranLaVersionDelPom() throws Exception {
+        simularPerfil("postgres-prod", "PostgreSQL (postgres-prod:5432/mads)", "postgres-prod · PostgreSQL", true);
+        when(entornoInfo.getVersion()).thenReturn("9.8.7");
+
+        // Aunque en producción no sale la etiqueta del entorno, la versión sí
+        for (String url : new String[]{"/login", "/about"}) {
+            this.mockMvc.perform(get(url))
+                    .andExpect(content().string(containsString("Versión 9.8.7")));
+        }
     }
 }

@@ -38,6 +38,11 @@ public class EntornoInfo {
         return getPerfil() + " · " + motor(urlBaseDatos);
     }
 
+    // Versión de la aplicación (pendiente)
+    public String getVersion() {
+        return "";
+    }
+
     public boolean isProduccion() {
         return Arrays.asList(environment.getActiveProfiles()).contains(PERFIL_PRODUCCION);
     }
