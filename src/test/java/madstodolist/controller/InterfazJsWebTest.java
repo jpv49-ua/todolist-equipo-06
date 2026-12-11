@@ -48,4 +48,13 @@ public class InterfazJsWebTest {
                 .contains("fechaInicio").contains("fechaFin")
                 .contains("setCustomValidity");
     }
+
+    // Los avisos de éxito se cierran solos; los de error, el de Deshacer y los que llevan un enlace o un botón, no
+    @Test
+    public void interfazJsCierraSoloLosAvisosDeExito() throws Exception {
+        assertThat(get200("/js/interfaz.js"))
+                .contains(".alert-success.alert-dismissible")
+                .contains("aviso-deshacer")
+                .contains("bootstrap.Alert.getOrCreateInstance");
+    }
 }
