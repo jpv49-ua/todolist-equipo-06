@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.controller.exception.UsuarioNoAdministradorException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.UsuarioNotFoundException;
@@ -34,6 +35,9 @@ public class UsuarioController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Mensajes mensajes;
 
     // Comprueba que el usuario logeado es el administrador y lo devuelve.
     // Si no hay usuario logeado o no es administrador se devuelve un 401,
@@ -112,11 +116,11 @@ public class UsuarioController {
             usuarioService.modificaUsuario(usuario.getId(), usuarioModificado);
         } catch (UsuarioServiceException e) {
             // Si los datos no son válidos, volvemos al formulario mostrando el error
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return "formEditarPerfil";
         }
 
-        flash.addFlashAttribute("mensaje", "Perfil modificado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("perfil.modificado"));
         return "redirect:/cuenta";
     }
 
@@ -143,7 +147,7 @@ public class UsuarioController {
 
         // La nueva contraseña y su repetición tienen que coincidir
         if (!Objects.equals(passwordData.getPasswordNueva(), passwordData.getPasswordNuevaRepetida())) {
-            model.addAttribute("error", "Las contraseñas nuevas no coinciden");
+            model.addAttribute("error", mensajes.texto("password.noCoinciden"));
             return "formCambiarPassword";
         }
 
@@ -152,12 +156,12 @@ public class UsuarioController {
                     passwordData.getPasswordActual(), passwordData.getPasswordNueva());
         } catch (UsuarioServiceException e) {
             // Si los datos no son válidos, volvemos al formulario mostrando el error
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return "formCambiarPassword";
         }
 
-        flash.addFlashAttribute("mensaje", usuario.isTienePassword()
-                ? "Contraseña modificada correctamente" : "Contraseña creada correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto(usuario.isTienePassword()
+                ? "password.modificada" : "password.creada"));
         return "redirect:/cuenta";
     }
 

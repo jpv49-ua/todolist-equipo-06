@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Lista de tareas')"></head>
+<head th:replace="fragments :: head (titulo=#{lista.titulo})"></head>
 
 <body>
 
@@ -11,36 +11,36 @@
 
     <div class="cabecera-pagina">
         <div>
-            <h1>Mis tareas</h1>
-            <p th:text="'Listado de tareas de ' + (${usuario.nombre} ?: ${usuario.email})"></p>
+            <h1 th:text="#{lista.encabezado}">Mis tareas</h1>
+            <p th:text="#{lista.subtitulo(${usuario.nombre} ?: ${usuario.email})}"></p>
         </div>
         <div class="cabecera-acciones">
             <nav th:replace="fragments :: selectorVista (urlLista=${'/usuarios/' + usuario.id + '/tareas'},
                  urlCalendario=${'/usuarios/' + usuario.id + '/calendario'}, activa='lista')"></nav>
-            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a>
         </div>
     </div>
 
     <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
         <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
     </div>
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <span th:text="${error}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
     </div>
 
     <!-- Filtros: categoría, solo destacadas y mostrar completadas. Se combinan entre sí:
          al cambiar cualquiera se envía el formulario con los tres. -->
-    <form class="chips" method="get" aria-label="Filtrar tareas" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+    <form class="chips" method="get" th:aria-label="#{lista.filtrar}" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
         <th:block th:replace="fragments :: cajaBuscar"></th:block>
         <div class="filtro-categoria">
             <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
                   th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
-            <label class="visually-hidden" for="filtroCategoria">Categoría</label>
+            <label class="visually-hidden" for="filtroCategoria" th:text="#{lista.categoria}">Categoría</label>
             <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
                     th:classappend="${categoriaSeleccionada != null} ? 'activo'">
-                <option value="">Todas las categorías</option>
+                <option value="" th:text="#{lista.todasCategorias}">Todas las categorías</option>
                 <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
                         th:selected="${categoria.id == categoriaSeleccionada}"></option>
             </select>
@@ -50,37 +50,38 @@
         <!-- Casillas con forma de chip: al marcarlas o desmarcarlas se envía el formulario -->
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
-        <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
+        <label class="chip icono-estrella" for="filtroDestacadas" th:text="#{lista.soloDestacadas}">Solo destacadas</label>
         <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
         <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
                onchange="this.form.submit()" th:checked="${verCompletadas}"/>
-        <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
-        <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
-        <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a>
+        <label class="chip" for="filtroCompletadas" th:text="#{lista.verCompletadas}">Mostrar completadas y descartadas</label>
+        <noscript><button class="btn btn-sm btn-outline-primary" type="submit" th:text="#{lista.botonFiltrar}">Filtrar</button></noscript>
+        <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}" th:text="#{menu.misCategorias}">Mis categorías</a>
     </form>
 
     <!-- Buscando sin resultados: el mensaje de la búsqueda tiene prioridad sobre los demás. El enlace
          vuelve al listado con el resto de filtros activos. -->
     <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas) and !#strings.isEmpty(buscar)}">
-        <span th:text="'No hay tareas que coincidan con «' + ${buscar} + '».'"></span>
-        <a th:href="@{${urlQuitarBusqueda}}">Quitar búsqueda</a>
+        <span th:text="#{lista.sinResultados(${buscar})}"></span>
+        <a th:href="@{${urlQuitarBusqueda}}" th:text="#{lista.quitarBusqueda}">Quitar búsqueda</a>
     </p>
 
     <!-- Con un filtro de estado, el mensaje dice el estado; si no, depende de si se ven las completadas -->
     <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas) and #strings.isEmpty(buscar)}"
-       th:text="${estadoSeleccionado != null} ? 'No hay tareas en estado «' + ${estadoSeleccionado.descripcion} + '».'
-                : (${verCompletadas} ? 'No hay tareas que mostrar.' : 'No hay tareas pendientes.')">No hay tareas que mostrar.</p>
+       th:with="nombreEstado=${estadoSeleccionado != null} ? #{${'enum.EstadoTareaEnum.' + estadoSeleccionado.name()}} : ''"
+       th:text="${estadoSeleccionado != null} ? #{lista.vacia.estado(${nombreEstado})}
+                : (${verCompletadas} ? #{lista.vacia.todas} : #{lista.vacia.pendientes})">No hay tareas que mostrar.</p>
 
     <table class="table tabla-tareas" th:unless="${#lists.isEmpty(tareas)}">
         <thead>
         <tr>
-            <th>Tarea</th>
-            <th>Categoría</th>
-            <th>Prioridad</th>
-            <th>Fechas</th>
-            <th>Descripción</th>
-            <th>Estado</th>
-            <th><span class="visually-hidden">Acciones</span></th>
+            <th th:text="#{lista.col.tarea}">Tarea</th>
+            <th th:text="#{lista.col.categoria}">Categoría</th>
+            <th th:text="#{lista.col.prioridad}">Prioridad</th>
+            <th th:text="#{lista.col.fechas}">Fechas</th>
+            <th th:text="#{lista.col.descripcion}">Descripción</th>
+            <th th:text="#{lista.col.estado}">Estado</th>
+            <th><span class="visually-hidden" th:text="#{lista.col.acciones}">Acciones</span></th>
         </tr>
         </thead>
         <tbody>
@@ -92,7 +93,7 @@
             <td class="celda-categoria">
                 <span class="d-inline-flex flex-wrap column-gap-2 small"><th:block
                         th:replace="fragments :: etiquetasCategorias (tarea=${tarea})"></th:block></span>
-                <span class="text-body-secondary small" th:if="${#lists.isEmpty(tarea.categorias)}">Sin categoría</span>
+                <span class="text-body-secondary small" th:if="${#lists.isEmpty(tarea.categorias)}" th:text="#{lista.sinCategoria}">Sin categoría</span>
             </td>
             <td class="celda-prioridad">
                 <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
@@ -103,15 +104,16 @@
             <td class="celda-descripcion small">
                 <!-- Sin descripción: solo se puede añadir -->
                 <a th:if="${#strings.isEmpty(tarea.descripcion)}" class="text-decoration-none"
-                   th:href="@{/tareas/{id}(id=${tarea.id})}">+ añadir descripción</a>
+                   th:href="@{/tareas/{id}(id=${tarea.id})}" th:text="#{lista.anyadirDescripcion}">+ añadir descripción</a>
                 <!-- Con descripción: se muestra su primera línea (la completa, en el detalle) y se puede editar o borrar -->
                 <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
                     <span class="text-body-secondary" th:text="${@markdown.primeraLinea(tarea.descripcion)}"></span>
                     <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id})}"
-                       title="Ver o editar la descripción" aria-label="Ver o editar la descripción"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                       th:title="#{lista.verDescripcion}" th:aria-label="#{lista.verDescripcion}"><svg th:replace="fragments :: iconoEditar"></svg></a>
                     <button class="boton-icono peligro" type="button"
-                            title="Borrar descripción" aria-label="Borrar descripción"
-                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', \'la descripción\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                            th:title="#{lista.borrarDescripcion}" th:aria-label="#{lista.borrarDescripcion}"
+                            th:data-confirmar="#{lista.confirmarBorrarDescripcion}"
+                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                 </th:block>
             </td>
             <td class="celda-estado">
@@ -120,21 +122,21 @@
                     <!-- Para volver al listado con los mismos filtros -->
                     <th:block th:replace="fragments :: filtrosListado"></th:block>
                     <select class="form-select form-select-sm" name="estado"
-                            aria-label="Estado de la tarea" onchange="this.form.submit()">
+                            th:aria-label="#{tarea.estado}" onchange="this.form.submit()">
                         <option th:each="estado : ${estados}"
-                                th:value="${estado}" th:text="${estado.descripcion}"
+                                th:value="${estado}" th:text="#{${'enum.EstadoTareaEnum.' + estado.name()}}"
                                 th:selected="${estado == tarea.estado}"></option>
                     </select>
                 </form>
             </td>
             <td class="tarea-acciones">
                 <a class="boton-icono" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
-                   title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                   th:title="#{tarea.editar}" th:aria-label="#{tarea.editar}"><svg th:replace="fragments :: iconoEditar"></svg></a>
                 <!-- Sin confirmación: el borrado se puede deshacer con el aviso o con Ctrl+Z / ⌘+Z -->
                 <form class="d-inline" method="post" th:action="@{/tareas/{id}/borrar(id=${tarea.id})}">
                     <th:block th:replace="fragments :: filtrosListado"></th:block>
                     <button class="boton-icono peligro" type="submit"
-                            title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                            th:title="#{tarea.borrar}" th:aria-label="#{tarea.borrar}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                 </form>
             </td>
         </tr>
@@ -142,7 +144,7 @@
     </table>
 
     <!-- En móvil la nueva tarea se crea con el botón + de la barra de abajo -->
-    <p class="d-lg-none"><a class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a></p>
+    <p class="d-lg-none"><a class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>
@@ -151,8 +153,9 @@
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción de una tarea -->
 <script type="text/javascript">
-    function del(urlBorrar, elemento, boton) {
-        if (confirm('¿Estás seguro/a de que quieres borrar ' + elemento + '?')) {
+    // El texto de la confirmación viene del botón (data-confirmar), en el idioma de la página
+    function del(urlBorrar, boton) {
+        if (confirm(boton.getAttribute('data-confirmar'))) {
             marcarCargando(boton, true);
             fetch(urlBorrar, {
                 method: 'DELETE'

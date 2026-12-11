@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.controller.exception.CategoriaNotFoundException;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
@@ -39,6 +40,9 @@ public class CategoriaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Mensajes mensajes;
 
     // Comprueba que hay un usuario logeado y lo devuelve (401 si no)
     private UsuarioData comprobarUsuarioLogeado() {
@@ -79,11 +83,11 @@ public class CategoriaController {
         UsuarioData usuario = comprobarUsuarioLogeado(idUsuario);
 
         model.addAttribute("usuario", usuario);
-        model.addAttribute("titulo", "Mis categorías");
+        model.addAttribute("titulo", mensajes.texto("menu.misCategorias"));
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         model.addAttribute("urlCrear", "/usuarios/" + idUsuario + "/categorias");
         model.addAttribute("urlVolver", "/usuarios/" + idUsuario + "/tareas");
-        model.addAttribute("textoVolver", "Volver a mis tareas");
+        model.addAttribute("textoVolver", mensajes.texto("categorias.volverATareas"));
         model.addAttribute("colores", ColorCategoriaEnum.values());
         return "listaCategorias";
     }
@@ -96,9 +100,9 @@ public class CategoriaController {
         comprobarUsuarioLogeado(idUsuario);
         try {
             categoriaService.nuevaCategoriaUsuario(idUsuario, nombre, color);
-            flash.addFlashAttribute("mensaje", "Categoría creada correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("categorias.creada"));
         } catch (CategoriaServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/usuarios/" + idUsuario + "/categorias";
     }
@@ -111,11 +115,11 @@ public class CategoriaController {
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
         model.addAttribute("usuario", usuario);
-        model.addAttribute("titulo", "Categorías del equipo " + equipo.getNombre());
+        model.addAttribute("titulo", mensajes.texto("categorias.deEquipo", equipo.getNombre()));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("urlCrear", "/equipos/" + idEquipo + "/categorias");
         model.addAttribute("urlVolver", "/equipos/" + idEquipo);
-        model.addAttribute("textoVolver", "Volver al equipo");
+        model.addAttribute("textoVolver", mensajes.texto("categorias.volverAlEquipo"));
         model.addAttribute("colores", ColorCategoriaEnum.values());
         return "listaCategorias";
     }
@@ -129,9 +133,9 @@ public class CategoriaController {
         comprobarMiembroDeEquipo(idEquipo, usuario);
         try {
             categoriaService.nuevaCategoriaEquipo(idEquipo, nombre, color);
-            flash.addFlashAttribute("mensaje", "Categoría creada correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("categorias.creada"));
         } catch (CategoriaServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo + "/categorias";
     }
@@ -155,7 +159,7 @@ public class CategoriaController {
         }
 
         categoriaService.borraCategoria(idCategoria);
-        flash.addFlashAttribute("mensaje", "Categoría borrada correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("categorias.borrada"));
         return "redirect:" + urlVolver;
     }
 }

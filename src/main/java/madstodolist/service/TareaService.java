@@ -34,6 +34,8 @@ import java.util.Locale;
 
 import java.util.stream.Collectors;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 
 @Service
 public class TareaService {
@@ -333,7 +335,7 @@ public class TareaService {
     public TareaData guardaDescripcion(Long idTarea, String descripcion) {
         logger.debug("Guardando la descripción de la tarea " + idTarea);
         if (descripcion == null || descripcion.trim().isEmpty()) {
-            throw new TareaServiceException("La descripción no puede estar vacía");
+            throw new TareaServiceException("tarea.error.descripcionVacia", args());
         }
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
@@ -391,13 +393,13 @@ public class TareaService {
             Usuario usuario = copia.getUsuarioId() == null ? null
                     : usuarioRepository.findById(copia.getUsuarioId()).orElse(null);
             if (usuario == null) {
-                throw new TareaServiceException("El usuario de la tarea " + copia.getTitulo() + " ya no existe");
+                throw new TareaServiceException("tarea.error.usuarioNoExiste", args(copia.getTitulo()));
             }
             tarea = new Tarea(usuario, copia.getTitulo());
         } else {
             Equipo equipo = equipoRepository.findById(copia.getEquipoId()).orElse(null);
             if (equipo == null) {
-                throw new TareaServiceException("El equipo de la tarea " + copia.getTitulo() + " ya no existe");
+                throw new TareaServiceException("tarea.error.equipoNoExiste", args(copia.getTitulo()));
             }
             tarea = new Tarea(equipo, copia.getTitulo());
             // Vuelve a su sitio del tablero
@@ -713,7 +715,7 @@ public class TareaService {
     // la usan antes de crear o modificar una tarea, para no dejarla a medias.
     public void compruebaFechas(LocalDate fechaInicio, LocalDate fechaFin) {
         if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
-            throw new TareaServiceException("La fecha de fin no puede ser anterior a la de inicio");
+            throw new TareaServiceException("tarea.error.fechas", args());
         }
     }
 
@@ -758,7 +760,7 @@ public class TareaService {
     // antes de crear o modificar una tarea, igual que compruebaFechas.
     public void compruebaRecurrencia(RecurrenciaTareaEnum recurrencia, LocalDate fechaInicio, LocalDate fechaFin) {
         if (recurrencia != null && fechaInicio == null && fechaFin == null) {
-            throw new TareaServiceException("Una tarea recurrente necesita una fecha de inicio o de fin");
+            throw new TareaServiceException("tarea.error.recurrenciaSinFechas", args());
         }
     }
 
