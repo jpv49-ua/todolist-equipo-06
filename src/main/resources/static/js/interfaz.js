@@ -64,4 +64,31 @@
         fin.addEventListener('change', compruebaFechas);
         compruebaFechas();
     }
+
+    // ---------- Avisos de éxito que se cierran solos ----------
+    // Los avisos verdes («Tarea guardada»…) se cierran a los 5 segundos. Si el ratón o el foco
+    // están encima, se espera a que salgan, para dar tiempo a leerlos. No se cierran solos los de
+    // error, el de Deshacer (deshacer.js tiene el suyo) ni los que llevan un enlace o un botón.
+    var ESPERA_AVISO = 5000;
+    document.querySelectorAll('.alert-success.alert-dismissible').forEach(function (aviso) {
+        if (aviso.classList.contains('aviso-deshacer')
+                || aviso.querySelector('a, button:not(.btn-close), form')) {
+            return;
+        }
+        var encima = false;
+        var temporizador;
+        function programa() {
+            clearTimeout(temporizador);
+            temporizador = setTimeout(function () {
+                if (!encima && window.bootstrap) {
+                    bootstrap.Alert.getOrCreateInstance(aviso).close();
+                }
+            }, ESPERA_AVISO);
+        }
+        aviso.addEventListener('mouseenter', function () { encima = true; clearTimeout(temporizador); });
+        aviso.addEventListener('mouseleave', function () { encima = false; programa(); });
+        aviso.addEventListener('focusin', function () { encima = true; clearTimeout(temporizador); });
+        aviso.addEventListener('focusout', function () { encima = false; programa(); });
+        programa();
+    });
 })();
