@@ -778,6 +778,8 @@ Al guardar o cancelar un formulario, o tras una acción de una lista, se vuelve 
 
 Las plantillas Thymeleaf están en `src/main/resources/templates`. `fragments.html` contiene los fragmentos comunes: la cabecera (que aplica el modo claro u oscuro guardado antes de pintar la página), la barra de menú de Bootstrap 5.3, el botón de modo claro/oscuro y los scripts. La interfaz usa Bootstrap 5.3.3 sin jQuery (`static/js/bootstrap.bundle.min.js`), cuyo modo oscuro se activa con el atributo `data-bs-theme` de `<html>`; `static/js/tema.js` gestiona el botón y `static/css/app.css` tiene los pocos ajustes propios. Los CSS y JS se sirven con un hash de su contenido en la URL (`spring.web.resources.chain.strategy.content` en `application.properties`), así que al cambiarlos el navegador descarga la versión nueva en vez de usar la de su caché. La barra cambia según haya o no un usuario logeado, y el enlace *Usuarios* solo se muestra al administrador. Los botones *Editar* y *Eliminar* de los equipos también son solo para el administrador. La estrella de las tareas destacadas usa los iconos `star` y `star-fill` de Bootstrap Icons (fragmentos `iconoEstrella` e `iconoEstrellaLlena`). `listaCategorias.html` se usa tanto para *Mis categorías* como para las categorías de un equipo: el controlador le pasa el título y las URL de crear y de volver.
 
+El título de la pestaña del navegador (`fragments :: head (titulo)`) lleva delante el nombre del equipo o de la tarea, para distinguir varias pestañas abiertas aunque se corten: «Proyecto Web · Estados», «Proyecto Web · Miembros», «Crear la API · Editar», «Lavar coche · Tarea»…
+
 ## Enlaces
 
 - [Tablero Trello](https://trello.com/b/fCOcYYIh/todolist-grupal-mads)
