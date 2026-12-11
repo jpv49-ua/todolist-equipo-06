@@ -711,7 +711,7 @@ public class TareaEquipoWebTest {
     //
 
     @Test
-    public void formNuevaTareaEquipoMuestraLasPrioridadesConMediaSeleccionada() throws Exception {
+    public void formNuevaTareaEquipoMuestraLasPrioridadesSinNingunaSeleccionada() throws Exception {
 
         // GIVEN
         // Un equipo con un miembro logeado
@@ -721,13 +721,14 @@ public class TareaEquipoWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
 
         // WHEN, THEN
-        // el formulario de nueva tarea tiene el selector de prioridad con MEDIA seleccionada.
+        // el formulario de nueva tarea tiene el selector de prioridad con «Sin prioridad» seleccionada.
         this.mockMvc.perform(get("/equipos/" + equipoId + "/tareas/nueva"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
                         containsString("name=\"prioridad\""),
                         containsString("<option value=\"BAJA\">Baja</option>"),
-                        containsString("<option value=\"MEDIA\" selected=\"selected\">Media</option>"),
+                        containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>"),
+                        containsString("<option value=\"MEDIA\">Media</option>"),
                         containsString("<option value=\"ALTA\">Alta</option>"))));
     }
 

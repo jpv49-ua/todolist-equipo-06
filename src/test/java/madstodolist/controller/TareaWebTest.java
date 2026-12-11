@@ -751,7 +751,7 @@ public class TareaWebTest {
     }
 
     @Test
-    public void getNuevaTareaMuestraLasPrioridadesConMediaSeleccionada() throws Exception {
+    public void getNuevaTareaMuestraLasPrioridadesSinNingunaSeleccionada() throws Exception {
         // GIVEN
         // Un usuario en la BD
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
@@ -761,12 +761,13 @@ public class TareaWebTest {
 
         // WHEN, THEN
         // el formulario de nueva tarea tiene un selector con las tres
-        // prioridades y MEDIA sale seleccionada.
+        // prioridades y sale seleccionada «Sin prioridad».
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(content().string(allOf(
                         containsString("name=\"prioridad\""),
                         containsString("<option value=\"BAJA\">Baja</option>"),
-                        containsString("<option value=\"MEDIA\" selected=\"selected\">Media</option>"),
+                        containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>"),
+                        containsString("<option value=\"MEDIA\">Media</option>"),
                         containsString("<option value=\"ALTA\">Alta</option>")
                 )));
     }
