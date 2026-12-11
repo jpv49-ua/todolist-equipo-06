@@ -5,6 +5,7 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.repository.HitoRepository;
+import madstodolist.repository.RolEquipoRepository;
 import madstodolist.model.EstadoSolicitudEnum;
 import madstodolist.model.Usuario;
 import madstodolist.repository.*;
@@ -42,6 +43,9 @@ public class EquipoService {
 
     @Autowired
     TareaRepository tareaRepository;
+
+    @Autowired
+    RolEquipoRepository rolEquipoRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -250,6 +254,7 @@ public class EquipoService {
 
     //Saca a un usuario del equipo, ya sea porque se va o porque lo expulsan.
     //El líder no puede salir sin ceder antes el liderazgo, y las tareas del equipo que tuviera asignadas quedan sin responsable, no se borran.
+    //También pierde sus roles del equipo: si vuelve a entrar, no los recupera.
     @Transactional
     public void eliminarUsuarioDeEquipo(Long equipoId, Long usuarioId) {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
@@ -272,6 +277,8 @@ public class EquipoService {
         // Sus tareas del equipo se quedan en el equipo, pero deja de ser uno de sus responsables
         tareaRepository.findByEquipoIdOrderByIdAsc(equipoId)
                 .forEach(tarea -> tarea.getResponsables().remove(usuario));
+        rolEquipoRepository.findByEquipoIdOrderByNombreAsc(equipoId)
+                .forEach(rol -> rol.removeUsuario(usuario));
 
         equipo.removeUsuario(usuario);
     }

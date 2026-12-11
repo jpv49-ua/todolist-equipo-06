@@ -96,6 +96,8 @@ public class RolEquipoService {
             // Se recorre aquí dentro: la colección es perezosa y fuera de la
             // transacción no se puede leer
             data.setMiembros(rol.getUsuarios().stream()
+                    // Solo los que siguen en el equipo (quien salió antes de quitarle los roles al salir)
+                    .filter(usuario -> rol.getEquipo().getUsuarios().contains(usuario))
                     .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
                     .sorted(Comparator.comparing(u -> u.getNombre() != null ? u.getNombre() : u.getEmail(),
                             String.CASE_INSENSITIVE_ORDER))
@@ -136,6 +138,9 @@ public class RolEquipoService {
         for (RolEquipo rol : rolEquipoRepository.findByEquipoIdOrderByNombreAsc(equipoId)) {
             RolEquipoData data = modelMapper.map(rol, RolEquipoData.class);
             for (Usuario usuario : rol.getUsuarios()) {
+                if (!rol.getEquipo().getUsuarios().contains(usuario)) {
+                    continue;
+                }
                 rolesPorMiembro.computeIfAbsent(usuario.getId(), id -> new ArrayList<>()).add(data);
             }
         }
