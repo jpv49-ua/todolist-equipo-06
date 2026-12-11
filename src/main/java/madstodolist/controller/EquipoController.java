@@ -692,7 +692,8 @@ public class EquipoController {
     @PostMapping("/equipos/{id}/tareas/{idTarea}/asignarme")
     public String asignarmeTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                        @PathVariable(value="idTarea") Long idTarea,
-                                       RedirectAttributes flash) {
+                                       @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
@@ -704,7 +705,7 @@ public class EquipoController {
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     // Un miembro marca o desmarca una tarea del equipo como destacada. La estrella es
@@ -1073,7 +1074,8 @@ public class EquipoController {
     @PostMapping("/equipos/{id}/miembros/{idUsuario}/expulsar")
     public String expulsarMiembro(@PathVariable(value="id") Long idEquipo,
                                   @PathVariable(value="idUsuario") Long idUsuario,
-                                  RedirectAttributes flash) {
+                                  @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
 
@@ -1083,14 +1085,15 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     // El líder cede el liderazgo a otro miembro
     @PostMapping("/equipos/{id}/miembros/{idUsuario}/lider")
     public String cederLiderazgo(@PathVariable(value="id") Long idEquipo,
                                  @PathVariable(value="idUsuario") Long idUsuario,
-                                 RedirectAttributes flash) {
+                                 @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
 
@@ -1100,12 +1103,13 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @PostMapping("/equipos/{id}/roles/nuevo")
     public String nuevoRol(@PathVariable(value="id") Long idEquipo,
-                           @RequestParam("nombre") String nombre, RedirectAttributes flash) {
+                           @RequestParam("nombre") String nombre, @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
 
@@ -1113,10 +1117,11 @@ public class EquipoController {
             rolEquipoService.crearRol(idEquipo, nombre);
         } catch (RolEquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            if (volver != null) flash.addAttribute("volver", volver);
             return "redirect:/equipos/" + idEquipo + "/roles/nuevo";
         }
         //flash.addFlashAttribute("mensaje", "Rol creado correctamente");
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @PostMapping("/equipos/{id}/roles/{idRol}/renombrar")
@@ -1138,20 +1143,22 @@ public class EquipoController {
 
     @PostMapping("/equipos/{id}/roles/{idRol}/borrar")
     public String borrarRol(@PathVariable(value="id") Long idEquipo,
-                            @PathVariable(value="idRol") Long idRol, RedirectAttributes flash) {
+                            @PathVariable(value="idRol") Long idRol, @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
         comprobarRolDelEquipo(idEquipo, idRol);
 
         rolEquipoService.eliminarRol(idRol);
         flash.addFlashAttribute("mensaje", "Rol borrado correctamente");
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @PostMapping("/equipos/{id}/roles/{idRol}/asignar")
     public String asignarRol(@PathVariable(value="id") Long idEquipo,
                              @PathVariable(value="idRol") Long idRol,
-                             @RequestParam("usuarioId") Long idUsuario, RedirectAttributes flash) {
+                             @RequestParam("usuarioId") Long idUsuario, @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
         comprobarRolDelEquipo(idEquipo, idRol);
@@ -1162,36 +1169,40 @@ public class EquipoController {
         } catch (RolEquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @PostMapping("/equipos/{id}/roles/{idRol}/quitar")
     public String quitarRol(@PathVariable(value="id") Long idEquipo,
                             @PathVariable(value="idRol") Long idRol,
-                            @RequestParam("usuarioId") Long idUsuario, RedirectAttributes flash) {
+                            @RequestParam("usuarioId") Long idUsuario, @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
         comprobarRolDelEquipo(idEquipo, idRol);
 
         rolEquipoService.quitarRol(idRol, idUsuario);
         flash.addFlashAttribute("mensaje", "Rol quitado correctamente");
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @GetMapping("/equipos/{id}/roles/nuevo")
-    public String formNuevoRol(@PathVariable(value="id") Long idEquipo, Model model) {
+    public String formNuevoRol(@PathVariable(value="id") Long idEquipo,
+                               @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarLiderDeEquipo(idEquipo, usuario);
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
         return "formNuevoRolEquipo";
     }
 
     @GetMapping("/equipos/{id}/roles/{idRol}/editar")
     public String formEditarRol(@PathVariable(value="id") Long idEquipo,
-                                @PathVariable(value="idRol") Long idRol, Model model) {
+                                @PathVariable(value="idRol") Long idRol,
+                                @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarLiderDeEquipo(idEquipo, usuario);
 
@@ -1204,13 +1215,15 @@ public class EquipoController {
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
         model.addAttribute("rol", rol);
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
         return "formEditarRolEquipo";
     }
 
     @PostMapping("/equipos/{id}/roles/{idRol}/editar")
     public String editarRol(@PathVariable(value="id") Long idEquipo,
                             @PathVariable(value="idRol") Long idRol,
-                            @RequestParam("nombre") String nombre, RedirectAttributes flash) {
+                            @RequestParam("nombre") String nombre, @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
         comprobarRolDelEquipo(idEquipo, idRol);
@@ -1219,10 +1232,11 @@ public class EquipoController {
             rolEquipoService.renombrarRol(idRol, nombre);
         } catch (RolEquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            if (volver != null) flash.addAttribute("volver", volver);
             return "redirect:/equipos/" + idEquipo + "/roles/" + idRol + "/editar";
         }
         flash.addFlashAttribute("mensaje", "Rol modificado correctamente");
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     // Un usuario pide al líder que le deje entrar en un equipo privado
@@ -1243,6 +1257,7 @@ public class EquipoController {
     @PostMapping("/equipos/{id}/solicitudes/{idSolicitud}/aceptar")
     public String aceptarSolicitud(@PathVariable(value="id") Long idEquipo,
                                    @PathVariable(value="idSolicitud") Long idSolicitud,
+                                   @RequestParam(value="volver", required=false) String volver,
                                    RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
@@ -1254,13 +1269,14 @@ public class EquipoController {
         } catch (SolicitudEquipoServiceException | EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @PostMapping("/equipos/{id}/solicitudes/{idSolicitud}/rechazar")
     public String rechazarSolicitud(@PathVariable(value="id") Long idEquipo,
                                     @PathVariable(value="idSolicitud") Long idSolicitud,
-                                    RedirectAttributes flash) {
+                                    @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarLiderDeEquipo(idEquipo, usuario);
         comprobarSolicitudDelEquipo(idEquipo, idSolicitud);
@@ -1271,7 +1287,7 @@ public class EquipoController {
         } catch (SolicitudEquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 }
 

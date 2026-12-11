@@ -143,6 +143,7 @@
     <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
     <form class="d-inline" method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
           th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+        <input type="hidden" name="volver" th:value="${urlActual}"/>
         <button class="btn btn-link btn-sm p-0 ms-1 align-baseline" type="submit"
                 th:title="'Crear una issue en ' + ${equipo.githubRepo} + ' con esta tarea'">Subir a GitHub</button>
     </form>

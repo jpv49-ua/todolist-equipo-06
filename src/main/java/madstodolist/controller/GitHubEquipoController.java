@@ -253,6 +253,7 @@ public class GitHubEquipoController {
     // «Subir a GitHub» una tarea del equipo que solo está en la app
     @PostMapping("/equipos/{id}/github/subir/{idTarea}")
     public String subir(@PathVariable("id") Long idEquipo, @PathVariable("idTarea") Long idTarea,
+                        @RequestParam(value="volver", required=false) String volver,
                         RedirectAttributes flash) {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         TareaData tarea = tareaService.findById(idTarea);
@@ -265,6 +266,6 @@ public class GitHubEquipoController {
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 }

@@ -285,10 +285,11 @@ public class VolverWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(ana);
         String miembros = "/equipos/" + equipo + "?buscar=api&completadas=true";
 
-        String html = mockMvc.perform(get("/equipos/" + equipo).param("buscar", "api").param("completadas", "true"))
+        // Los filtros van en la URL, como en el navegador
+        String html = mockMvc.perform(get(miembros))
                 .andReturn().getResponse().getContentAsString();
         // Los formularios de las acciones (expulsar, líder, solicitudes, roles, Cogerla…) llevan la URL con los filtros
-        assertThat(html.split("name=\"volver\" value=\"" + miembros.replace("&", "&amp;") + "\"", -1).length - 1)
+        assertThat(html.split(java.util.regex.Pattern.quote("name=\"volver\" value=\"" + miembros.replace("&", "&amp;") + "\""), -1).length - 1)
                 .isGreaterThanOrEqualTo(6);
         assertThat(html).contains("/equipos/" + equipo + "/roles/nuevo?volver=/equipos/" + equipo + "?buscar")
                 .contains("/equipos/" + equipo + "/roles/" + rol + "/editar?volver=/equipos/" + equipo + "?buscar");

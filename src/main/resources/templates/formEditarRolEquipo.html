@@ -25,6 +25,7 @@
                 <div class="card-body">
                     <form id="formRol" method="post"
                           th:action="@{/equipos/{id}/roles/{idRol}/editar(id=${equipo.id},idRol=${rol.id})}">
+                        <input type="hidden" name="volver" th:value="${volver}"/>
                         <div class="form-group mb-0">
                             <label class="form-label" for="nombre">¿Cómo se llama el rol?</label>
                             <input class="form-control" id="nombre" name="nombre" type="text"
@@ -40,7 +41,7 @@
             </div>
 
             <div class="mt-3">
-                <a class="btn btn-link ps-0" th:href="@{/equipos/{id}(id=${equipo.id})}">&larr; Volver al equipo</a>
+                <a class="btn btn-link ps-0" th:href="@{${volver}}">&larr; Volver</a>
             </div>
 
         </div>
