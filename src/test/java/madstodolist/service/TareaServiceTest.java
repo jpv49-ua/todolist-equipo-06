@@ -548,7 +548,7 @@ public class TareaServiceTest {
     //
 
     @Test
-    public void laTareaRecuperadaDelServicioTienePrioridadMedia() {
+    public void laTareaRecuperadaDelServicioNoTienePrioridad() {
         // GIVEN
         // Una tarea nueva en la BD,
         Long tareaId = addUsuarioTareasBD().get("tareaId");
@@ -558,8 +558,8 @@ public class TareaServiceTest {
         TareaData tarea = tareaService.findById(tareaId);
 
         // THEN
-        // el DTO incluye la prioridad por defecto.
-        assertThat(tarea.getPrioridad()).isEqualTo(PrioridadTareaEnum.MEDIA);
+        // el DTO no tiene prioridad: una tarea nueva empieza sin ella.
+        assertThat(tarea.getPrioridad()).isNull();
     }
 
     @Test
