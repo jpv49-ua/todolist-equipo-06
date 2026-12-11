@@ -1,0 +1,42 @@
+package madstodolist.controller;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// static/js/interfaz.js: ayudas de la interfaz en todas las páginas (ver la contraseña, la fecha de
+// fin no antes de la de inicio y los avisos de éxito que se cierran solos). MockMvc no ejecuta
+// JavaScript: aquí se comprueba que las páginas lo cargan y que el fichero tiene cada ayuda;
+// su comportamiento se prueba a mano en el navegador
+@SpringBootTest
+@AutoConfigureMockMvc
+public class InterfazJsWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    private String get200(String url) throws Exception {
+        return mockMvc.perform(get(url)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    public void lasPaginasCarganInterfazJs() throws Exception {
+        assertThat(get200("/login")).contains("src=\"/js/interfaz.js\"");
+        assertThat(get200("/registro")).contains("src=\"/js/interfaz.js\"");
+    }
+
+    @Test
+    public void interfazJsPermiteVerLaContrasena() throws Exception {
+        assertThat(get200("/js/interfaz.js"))
+                .contains("input[type=\"password\"]")
+                .contains("Mostrar contraseña").contains("Ocultar contraseña")
+                .contains("aria-pressed");
+    }
+}
