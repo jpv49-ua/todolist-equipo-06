@@ -27,11 +27,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-// Pestaña «Tablero» del equipo: un kanban con una columna por estado, como el tablero de GitHub
+// Pestaña «Estados» del equipo: un kanban con una columna por estado, como el tablero de GitHub
 @SpringBootTest
 @AutoConfigureMockMvc
 @Sql(scripts = "/clean-db.sql")
-public class TableroEquipoWebTest {
+public class EstadosEquipoWebTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -65,7 +65,7 @@ public class TableroEquipoWebTest {
         Long luis = addUsuario("luis@ua", "Luis Pérez");
         Long equipo = equipoService.crearEquipo("Proyecto").getId();
         Long porHacer, enProgreso, hecha, descartada;
-        String tablero;
+        String estados;
 
         Escenario() {
             equipoService.añadirUsuarioAEquipo(equipo, ana);
@@ -77,7 +77,7 @@ public class TableroEquipoWebTest {
             tareaService.cambiaEstadoTarea(enProgreso, EstadoTareaEnum.IN_PROGRESS);
             tareaService.cambiaEstadoTarea(hecha, EstadoTareaEnum.DONE);
             tareaService.cambiaEstadoTarea(descartada, EstadoTareaEnum.DESCARTADA);
-            tablero = "/equipos/" + equipo + "/tablero";
+            estados = "/equipos/" + equipo + "/estados";
             when(managerUserSession.usuarioLogeado()).thenReturn(ana);
         }
     }
@@ -91,14 +91,16 @@ public class TableroEquipoWebTest {
     }
 
     @Test
-    public void elTableroTieneUnaColumnaPorEstadoConSusTareas() throws Exception {
+    public void laVistaDeEstadosTieneUnaColumnaPorEstadoConSusTareas() throws Exception {
         Escenario e = new Escenario();
 
-        String html = this.mockMvc.perform(get(e.tablero))
+        String html = this.mockMvc.perform(get(e.estados))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(html).contains("href=\"" + e.tablero + "\"");
+        // La pestaña se llama «Estados» y la página, «Estados del equipo»
+        assertThat(html).contains("href=\"" + e.estados + "\"").contains(">Estados</a>")
+                .contains("Estados del equipo").doesNotContain(">Tablero</a>");
         assertThat(columna(html, EstadoTareaEnum.TODO)).contains("Crear la API").contains("Por hacer")
                 // Iniciales de sus dos responsables
                 .contains(">AG<").contains(">LP<");
@@ -107,17 +109,17 @@ public class TableroEquipoWebTest {
         // Las descartadas no salen salvo que se pidan
         assertThat(html).doesNotContain("Usar MongoDB").doesNotContain("data-estado=\"DESCARTADA\"");
 
-        html = this.mockMvc.perform(get(e.tablero).param("descartadas", "true"))
+        html = this.mockMvc.perform(get(e.estados).param("descartadas", "true"))
                 .andReturn().getResponse().getContentAsString();
         assertThat(columna(html, EstadoTareaEnum.DESCARTADA)).contains("Usar MongoDB");
     }
 
     @Test
-    public void soloLosMiembrosVenElTablero() throws Exception {
+    public void soloLosMiembrosVenLaVistaDeEstados() throws Exception {
         Escenario e = new Escenario();
         when(managerUserSession.usuarioLogeado()).thenReturn(addUsuario("pedro@ua", "Pedro"));
 
-        this.mockMvc.perform(get(e.tablero)).andExpect(status().isUnauthorized());
+        this.mockMvc.perform(get(e.estados)).andExpect(status().isUnauthorized());
         this.mockMvc.perform(post("/equipos/" + e.equipo + "/tareas/" + e.porHacer + "/mover")
                         .param("estado", "DONE"))
                 .andExpect(status().isUnauthorized());
@@ -131,14 +133,14 @@ public class TableroEquipoWebTest {
         this.mockMvc.perform(post("/equipos/" + e.equipo + "/tareas/" + e.porHacer + "/mover")
                         .param("estado", "IN_PROGRESS")
                         .param("hito", "7"))
-                .andExpect(redirectedUrl(e.tablero + "?hito=7"))
+                .andExpect(redirectedUrl(e.estados + "?hito=7"))
                 .andExpect(flash().attribute("mensaje", "«Crear la API» pasa a En progreso"))
                 .andExpect(flash().attribute("deshacerTareaId", e.porHacer))
                 .andExpect(flash().attribute("deshacerEstado", EstadoTareaEnum.TODO));
         assertThat(tareaService.findById(e.porHacer).getEstado()).isEqualTo(EstadoTareaEnum.IN_PROGRESS);
 
         // El aviso tiene el botón Deshacer, que vuelve a moverla a su estado anterior
-        this.mockMvc.perform(get(e.tablero)
+        this.mockMvc.perform(get(e.estados)
                         .flashAttr("mensaje", "«Crear la API» pasa a En progreso")
                         .flashAttr("deshacerTareaId", e.porHacer)
                         .flashAttr("deshacerEstado", EstadoTareaEnum.TODO))
@@ -152,7 +154,7 @@ public class TableroEquipoWebTest {
     public void cadaTarjetaTieneElMenuMoverAConLosOtrosEstados() throws Exception {
         Escenario e = new Escenario();
 
-        String html = this.mockMvc.perform(get(e.tablero)).andReturn().getResponse().getContentAsString();
+        String html = this.mockMvc.perform(get(e.estados)).andReturn().getResponse().getContentAsString();
         String tarjeta = columna(html, EstadoTareaEnum.TODO);
 
         assertThat(tarjeta).contains("Mover a…")
@@ -161,34 +163,34 @@ public class TableroEquipoWebTest {
     }
 
     @Test
-    public void elTableroFiltraPorResponsableCategoriaEHito() throws Exception {
+    public void laVistaDeEstadosFiltraPorResponsableCategoriaEHito() throws Exception {
         Escenario e = new Escenario();
         Long hito = hitoService.nuevoHito(e.equipo, "Versión 1.0", null, null).getId();
         tareaService.asignaHito(e.enProgreso, hito);
 
-        String html = this.mockMvc.perform(get(e.tablero).param("responsable", e.ana.toString()))
+        String html = this.mockMvc.perform(get(e.estados).param("responsable", e.ana.toString()))
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains("Crear la API").doesNotContain("Maquetar la portada");
 
-        html = this.mockMvc.perform(get(e.tablero).param("hito", hito.toString()))
+        html = this.mockMvc.perform(get(e.estados).param("hito", hito.toString()))
                 .andReturn().getResponse().getContentAsString();
         assertThat(html).contains("Maquetar la portada").doesNotContain("Crear la API")
                 .contains("name=\"responsable\"").contains("name=\"hito\"");
     }
 
     @Test
-    public void elTableroMuestraLasTarjetasEnSuOrdenYSePuedenReordenar() throws Exception {
+    public void laVistaDeEstadosMuestraLasTarjetasEnSuOrdenYSePuedenReordenar() throws Exception {
         Escenario e = new Escenario();
         Long segunda = tareaService.nuevaTareaEquipo(e.equipo, null, "Escribir los tests").getId();
         String mover = "/equipos/" + e.equipo + "/tareas/" + segunda + "/mover";
 
         // Al principio de la columna, como al soltarla encima de la primera
         this.mockMvc.perform(post(mover).param("estado", "TODO").param("ordenar", "true").param("despuesDe", ""))
-                .andExpect(redirectedUrl(e.tablero))
+                .andExpect(redirectedUrl(e.estados))
                 .andExpect(flash().attribute("deshacerEstado", EstadoTareaEnum.TODO))
                 .andExpect(flash().attribute("deshacerDespuesDe", e.porHacer));
 
-        String html = this.mockMvc.perform(get(e.tablero)).andReturn().getResponse().getContentAsString();
+        String html = this.mockMvc.perform(get(e.estados)).andReturn().getResponse().getContentAsString();
         String todo = columna(html, EstadoTareaEnum.TODO);
         assertThat(todo.indexOf("Escribir los tests")).isLessThan(todo.indexOf("Crear la API"));
         // El menú tiene Bajar (detrás de la siguiente) para hacerlo sin arrastrar
@@ -198,13 +200,13 @@ public class TableroEquipoWebTest {
         this.mockMvc.perform(post(mover).param("estado", "TODO").param("ordenar", "true")
                         .param("despuesDe", e.porHacer.toString()))
                 .andExpect(status().is3xxRedirection());
-        html = this.mockMvc.perform(get(e.tablero)).andReturn().getResponse().getContentAsString();
+        html = this.mockMvc.perform(get(e.estados)).andReturn().getResponse().getContentAsString();
         todo = columna(html, EstadoTareaEnum.TODO);
         assertThat(todo.indexOf("Crear la API")).isLessThan(todo.indexOf("Escribir los tests"));
     }
 
     //
-    // Tareas recurrentes en el tablero
+    // Tareas recurrentes en la vista de estados
     //
 
     // Hace semanal, con fecha de fin, la tarea por hacer del escenario (creada por Ana, de Ana y Luis)
@@ -221,13 +223,13 @@ public class TableroEquipoWebTest {
     }
 
     @Test
-    public void elTableroMuestraElIndicadorDeRecurrencia() throws Exception {
+    public void laVistaDeEstadosMuestraElIndicadorDeRecurrencia() throws Exception {
         // GIVEN la tarea por hacer es semanal
         Escenario e = new Escenario();
         haceSemanal(e);
 
         // WHEN, THEN su tarjeta muestra «↻ Semanal» con su explicación
-        String todo = columna(this.mockMvc.perform(get(e.tablero))
+        String todo = columna(this.mockMvc.perform(get(e.estados))
                 .andReturn().getResponse().getContentAsString(), EstadoTareaEnum.TODO);
         assertThat(todo).contains("↻ Semanal").contains("title=\"Se repite cada semana\"");
     }

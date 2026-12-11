@@ -143,7 +143,7 @@ public class GitHubEquipoWebTest {
         Long soloApp = tareaService.nuevaTareaEquipo(equipo, (Long) null, "De antes", ana).getId();
         conectaConUnaIssue();
 
-        this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(containsString("href=\"https://github.com/" + REPO + "/issues/1\"")));
         this.mockMvc.perform(get("/equipos/" + equipo))
                 .andExpect(content().string(allOf(
@@ -178,7 +178,7 @@ public class GitHubEquipoWebTest {
         Long sincronizada = conectaConUnaIssue();
         when(managerUserSession.usuarioLogeado()).thenReturn(eva);
 
-        this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("Vincula tu cuenta de GitHub"),
                         containsString("href=\"/cuenta/github/vincular\""))));
@@ -282,7 +282,7 @@ public class GitHubEquipoWebTest {
         Long idTarea = conectaConUnaIssue();
         jdbc.update("UPDATE tareas SET estado = 'DONE', github_cerrada_por_pr = 91 WHERE id = ?", idTarea);
 
-        this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("Hecha al mergear la"),
                         containsString("href=\"https://github.com/" + REPO + "/pull/91\""))));
