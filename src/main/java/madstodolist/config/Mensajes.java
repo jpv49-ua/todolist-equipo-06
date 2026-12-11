@@ -14,13 +14,12 @@ import java.util.ResourceBundle;
 @Component
 public class Mensajes {
 
-    // Los textos en español de las excepciones de los servicios (su getMessage()): siempre
-    // messages.properties, sea cual sea el idioma de la petición o del sistema. Con Locale.ROOT y
-    // sin idioma de respaldo no se busca ningún messages_xx.properties, ni siquiera el del
-    // sistema (en un servidor en inglés, Locale.getDefault() llevaría a messages_en.properties).
-    // Desde Java 9 los .properties se leen en UTF-8.
-    private static final ResourceBundle ESPANYOL = ResourceBundle.getBundle("messages", Locale.ROOT,
-            ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
+    // Sin idioma de respaldo: para un idioma se busca messages_<idioma>.properties y, si no existe
+    // (el español), messages.properties; nunca el fichero del idioma del sistema (en un servidor
+    // en inglés, Locale.getDefault() llevaría a messages_en.properties). Desde Java 9 los
+    // .properties se leen en UTF-8.
+    private static final ResourceBundle.Control SIN_RESPALDO =
+            ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES);
 
     private final MessageSource messageSource;
 
@@ -43,13 +42,20 @@ public class Mensajes {
         return e.getMessage();
     }
 
-    // El texto del código en español (messages.properties), formateado como lo hace Spring:
-    // sin argumentos, tal cual; con argumentos, con MessageFormat
+    // El texto del código en español (messages.properties): el getMessage() de las excepciones
+    // de los servicios, sea cual sea el idioma de la petición o del sistema
     public static String enEspanyol(String codigo, Object... argumentos) {
-        String patron = ESPANYOL.getString(codigo);
+        return enIdioma(WebConfig.IDIOMA_POR_DEFECTO, codigo, argumentos);
+    }
+
+    // El texto del código en un idioma dado, sin pasar por Spring, formateado como lo hace Spring:
+    // sin argumentos, tal cual; con argumentos, con MessageFormat
+    public static String enIdioma(Locale idioma, String codigo, Object... argumentos) {
+        Locale soloIdioma = new Locale(idioma.getLanguage());
+        String patron = ResourceBundle.getBundle("messages", soloIdioma, SIN_RESPALDO).getString(codigo);
         if (argumentos == null || argumentos.length == 0) {
             return patron;
         }
-        return new MessageFormat(patron, WebConfig.IDIOMA_POR_DEFECTO).format(argumentos);
+        return new MessageFormat(patron, soloIdioma).format(argumentos);
     }
 }

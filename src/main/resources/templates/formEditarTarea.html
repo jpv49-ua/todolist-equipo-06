@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Editar tarea')"></head>
+<head th:replace="fragments :: head (titulo=#{editar.titulo})"></head>
 
 <body>
 
@@ -9,7 +9,7 @@
 
 <div class="container-fluid mt-3">
 
-    <h2 th:text="'Modificación de la tarea ' + ${tarea.getId()}"></h2>
+    <h2 th:text="#{editar.encabezado(${tarea.getId().toString()})}"></h2>
 
     <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
         <div class="col-6">
@@ -17,22 +17,22 @@
             <span th:text="${error}"></span>
         </div>
         <div class="mb-3">
-            <label for="titulo">Título de la tarea:</label>
+            <label for="titulo" th:text="#{form.tituloTarea}">Título de la tarea:</label>
             <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
         </div>
         <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
         <div class="mb-3">
-            <label for="prioridad">Prioridad:</label>
+            <label for="prioridad" th:text="#{form.prioridad}">Prioridad:</label>
             <select class="form-select" id="prioridad" name="prioridad">
-                <option value="" th:selected="${tareaData.prioridad == null}">Sin prioridad</option>
+                <option value="" th:selected="${tareaData.prioridad == null}" th:text="#{form.sinPrioridad}">Sin prioridad</option>
                 <option th:each="prioridad : ${prioridades}" th:value="${prioridad}" th:selected="${prioridad == tareaData.prioridad}"
-                        th:text="${prioridad.descripcion}"></option>
+                        th:text="#{${'enum.PrioridadTareaEnum.' + prioridad.name()}}"></option>
             </select>
         </div>
         <div th:replace="fragments :: camposFechas"></div>
         <div th:replace="fragments :: campoDescripcion"></div>
-        <button class="btn btn-outline-primary" type="submit">Modificar tarea</button>
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
+        <button class="btn btn-outline-primary" type="submit" th:text="#{editar.modificar}">Modificar tarea</button>
+        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}" th:text="#{comun.cancelar}">Cancelar</a>
         </div>
     </form>
 </div>

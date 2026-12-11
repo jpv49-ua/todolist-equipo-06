@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Detalle de tarea')"></head>
+<head th:replace="fragments :: head (titulo=#{detalle.titulo})"></head>
 
 <body>
 
@@ -11,7 +11,7 @@
 
     <div class="row mt-3">
         <div class="col">
-            <h2 th:text="'Tarea: ' + ${tarea.titulo}"></h2>
+            <h2 th:text="#{detalle.encabezado(${tarea.titulo})}"></h2>
             <p class="mb-0"><span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span></p>
             <p class="mb-0"><span th:replace="fragments :: autoriaTarea (tarea=${tarea})"></span></p>
         </div>
@@ -19,13 +19,14 @@
 
     <div class="row mt-3">
         <div class="col">
-            <h4>Descripción</h4>
-            <p th:if="${#strings.isEmpty(tarea.descripcion)}">La tarea no tiene descripción.</p>
+            <h4 th:text="#{detalle.descripcion}">Descripción</h4>
+            <p th:if="${#strings.isEmpty(tarea.descripcion)}" th:text="#{detalle.sinDescripcion}">La tarea no tiene descripción.</p>
             <div th:unless="${#strings.isEmpty(tarea.descripcion)}">
                 <!-- Markdown convertido a HTML: el HTML que traiga el texto se escapa (ver Markdown.java) -->
                 <div id="descripcion" class="descripcion-tarea" th:utext="${@markdown.html(tarea.descripcion)}"></div>
                 <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
-                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg> Borrar descripción</button>
+                        th:data-confirmar="#{lista.confirmarBorrarDescripcion}"
+                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg> <th:block th:text="#{lista.borrarDescripcion}">Borrar descripción</th:block></button>
             </div>
         </div>
     </div>
@@ -35,13 +36,13 @@
             <form method="post" th:action="@{/tareas/{id}/descripcion(id=${tarea.id})}" th:object="${tareaData}">
                 <div class="mb-3">
                     <label for="descripcion-texto"
-                           th:text="${#strings.isEmpty(tarea.descripcion)} ? 'Añadir descripción:' : 'Modificar descripción:'"></label>
+                           th:text="${#strings.isEmpty(tarea.descripcion)} ? #{detalle.anyadir} : #{detalle.modificar}"></label>
                     <textarea class="form-control font-monospace" id="descripcion-texto" name="descripcion" required
                               th:text="*{descripcion}" rows="10"></textarea>
-                    <div class="form-text">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
+                    <div class="form-text" th:text="#{descripcion.ayudaMarkdown}">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
                 </div>
-                <button class="btn btn-outline-primary" type="submit">Guardar descripción</button>
-                <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Volver a las tareas</a>
+                <button class="btn btn-outline-primary" type="submit" th:text="#{detalle.guardar}">Guardar descripción</button>
+                <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}" th:text="#{detalle.volver}">Volver a las tareas</a>
             </form>
         </div>
     </div>
@@ -50,11 +51,11 @@
         <div class="col">
             <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
                 <span th:text="${mensaje}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
             </div>
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
             </div>
         </div>
     </div>
@@ -65,7 +66,8 @@
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción -->
 <script type="text/javascript">
     function del(urlBorrar, boton) {
-        if (confirm('¿Estás seguro/a de que quieres borrar la descripción?')) {
+        // El texto de la confirmación viene del botón (data-confirmar), en el idioma de la página
+        if (confirm(boton.getAttribute('data-confirmar'))) {
             marcarCargando(boton, true);
             fetch(urlBorrar, {
                 method: 'DELETE'

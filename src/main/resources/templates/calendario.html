@@ -4,7 +4,7 @@
 <!-- Calendario mensual de tareas, personal o de un equipo. El controlador pasa:
      calendario (CalendarioMes), titulo, subtitulo, urlCalendario (para cambiar de mes),
      urlLista (vista de lista) y urlTareas (prefijo del enlace a cada tarea: urlTareas + id + /editar). -->
-<head th:replace="fragments :: head (titulo='Calendario')"></head>
+<head th:replace="fragments :: head (titulo=#{calendario.titulo})"></head>
 
 <body>
 
@@ -22,11 +22,11 @@
 
     <!-- Navegación entre meses, como en Google Calendar: Hoy, anterior, siguiente y el mes -->
     <div class="calendario-navegacion">
-        <a class="btn btn-outline-secondary btn-sm" th:href="@{${urlCalendario}}">Hoy</a>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{${urlCalendario}}" th:text="#{calendario.hoy}">Hoy</a>
         <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesAnterior})}"
-           title="Mes anterior" aria-label="Mes anterior">&lsaquo;</a>
+           th:title="#{calendario.mesAnterior}" th:aria-label="#{calendario.mesAnterior}">&lsaquo;</a>
         <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesSiguiente})}"
-           title="Mes siguiente" aria-label="Mes siguiente">&rsaquo;</a>
+           th:title="#{calendario.mesSiguiente}" th:aria-label="#{calendario.mesSiguiente}">&rsaquo;</a>
         <h2 class="calendario-titulo" th:text="${calendario.titulo}">Mes</h2>
     </div>
 
@@ -34,13 +34,13 @@
         <table class="calendario">
             <thead>
             <tr>
-                <th scope="col"><abbr title="Lunes">Lun</abbr></th>
-                <th scope="col"><abbr title="Martes">Mar</abbr></th>
-                <th scope="col"><abbr title="Miércoles">Mié</abbr></th>
-                <th scope="col"><abbr title="Jueves">Jue</abbr></th>
-                <th scope="col"><abbr title="Viernes">Vie</abbr></th>
-                <th scope="col"><abbr title="Sábado">Sáb</abbr></th>
-                <th scope="col"><abbr title="Domingo">Dom</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.lunes}" th:text="#{calendario.lun}">Lun</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.martes}" th:text="#{calendario.mar}">Mar</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.miercoles}" th:text="#{calendario.mie}">Mié</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.jueves}" th:text="#{calendario.jue}">Jue</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.viernes}" th:text="#{calendario.vie}">Vie</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.sabado}" th:text="#{calendario.sab}">Sáb</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.domingo}" th:text="#{calendario.dom}">Dom</abbr></th>
             </tr>
             </thead>
             <tbody>
@@ -59,8 +59,7 @@
         </table>
     </div>
 
-    <p class="text-body-secondary small mt-2">Solo salen las tareas con fecha de inicio o de fin; una tarea
-        con las dos ocupa todos los días entre ellas.</p>
+    <p class="text-body-secondary small mt-2" th:text="#{calendario.nota}">Solo salen las tareas con fecha de inicio o de fin.</p>
 </div>
 
 <div th:replace="fragments::javascript"/>

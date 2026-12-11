@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
@@ -16,6 +17,7 @@ import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -53,6 +55,9 @@ public class EquipoController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Mensajes mensajes;
 
     @Autowired
     PapeleraTareas papeleraTareas;
@@ -718,7 +723,7 @@ public class EquipoController {
 
         TareaData antes = tareaService.findById(idTarea);
         TareaData despues = tareaService.cambiaEstadoTarea(idTarea, estado, usuario.getId());
-        String repeticion = TareaController.mensajeSiguienteRepeticion(antes, despues);
+        String repeticion = TareaController.mensajeSiguienteRepeticion(antes, despues, mensajes);
         if (repeticion != null) {
             redirect.addFlashAttribute("mensaje", repeticion);
         }
@@ -746,7 +751,7 @@ public class EquipoController {
         List<TareaData> tareas = tareaService.tareasEquipoEnPeriodo(idEquipo,
                 CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
         model.addAttribute("usuario", usuario);
-        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas));
+        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas, LocaleContextHolder.getLocale()));
         model.addAttribute("titulo", "Calendario del equipo");
         model.addAttribute("subtitulo", "Tareas del equipo " + equipo.getNombre());
         model.addAttribute("urlCalendario", "/equipos/" + idEquipo + "/calendario");
