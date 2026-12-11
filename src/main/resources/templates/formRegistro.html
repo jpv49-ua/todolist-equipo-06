@@ -1,12 +1,13 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
 <head th:replace="fragments :: head (titulo='Registro')"></head>
 
 <body>
 
-<!-- Botón de modo claro/oscuro (esta página no tiene barra de menú) -->
-<div class="position-fixed top-0 end-0 m-2">
+<!-- Botón de modo claro/oscuro y selector de idioma (esta página no tiene barra de menú) -->
+<div class="position-fixed top-0 end-0 m-2 d-flex align-items-center gap-2">
+    <nav th:replace="fragments :: selectorIdioma ('')"></nav>
     <button th:replace="fragments :: botonTema ('btn btn-outline-secondary')"></button>
 </div>
 <main class="pagina-acceso">

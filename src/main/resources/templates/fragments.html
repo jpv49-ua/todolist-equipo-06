@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
 <head th:fragment="head (titulo)">
     <meta charset="UTF-8"/>
@@ -59,6 +59,7 @@
         <!-- Botón de modo claro/oscuro y desplegable con el nombre del usuario (o su email si no tiene nombre) -->
         <div class="menu-pie">
             <button th:replace="fragments :: botonTema ('menu-boton-tema')"></button>
+            <nav th:replace="fragments :: selectorIdioma ('menu-selector-idioma')"></nav>
             <div class="dropdown dropup menu-usuario">
                 <span th:replace="this :: avatarUsuario (persona=${usuario}, clases='avatar-menu')"></span>
                 <a class="menu-usuario-nombre dropdown-toggle" href="#" id="menuUsuario" role="button"
@@ -85,6 +86,7 @@
     <!-- Menú sin usuario logeado -->
     <div th:unless="${logeado}" class="menu-pie">
         <button th:replace="fragments :: botonTema ('menu-boton-tema')"></button>
+        <nav th:replace="fragments :: selectorIdioma ('menu-selector-idioma')"></nav>
         <a class="menu-enlace" th:href="@{/login}">Login</a>
         <a class="menu-enlace" th:href="@{/registro}">Registro</a>
     </div>
@@ -417,6 +419,18 @@
     </svg>
     <span class="texto-tema" aria-hidden="true">Cambiar tema</span>
 </button>
+
+<!-- Selector de idioma «ES · EN», junto al botón de tema. Cada enlace va a /idioma/{codigo}
+     (IdiomaController), que guarda la cookie y vuelve a la página. El idioma activo lleva
+     aria-current; los nombres de los idiomas van siempre en su propio idioma. -->
+<nav th:fragment="selectorIdioma (clases)" class="selector-idioma" th:classappend="${clases}"
+     th:aria-label="#{idioma.selector}">
+    <a th:href="@{/idioma/es}" lang="es" hreflang="es" title="Español"
+       th:aria-current="${#locale.language != 'en'} ? 'true'">ES</a>
+    <span aria-hidden="true">·</span>
+    <a th:href="@{/idioma/en}" lang="en" hreflang="en" title="English"
+       th:aria-current="${#locale.language == 'en'} ? 'true'">EN</a>
+</nav>
 
 <!-- Iconos para los botones de editar y borrar (Bootstrap Icons, licencia MIT) -->
 <svg th:fragment="iconoEditar" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
