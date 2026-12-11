@@ -74,7 +74,9 @@
     <div class="tablero-contenedor">
         <div class="tablero-reparto" id="tableroReparto">
             <!-- Las columnas de los @usuario de GitHub que no son del equipo (columna-ajena) no reciben tareas -->
+            <!-- id miembro-<id>: el enlace «N tareas pendientes» de Miembros lleva a la columna de esa persona -->
             <section class="columna-reparto" data-usuario-id="" th:attrappend="data-usuario-id=${c.usuarioId}" th:each="c : ${columnas}"
+                     th:id="${c.usuarioId != null and !c.deGitHub} ? 'miembro-' + ${c.usuarioId}"
                      th:attr="data-github-login=${c.githubLogin}"
                      th:classappend="${c.sinAsignar} ? 'columna-sin-asignar' : (${c.deGitHub} ? 'columna-ajena' : '')" th:aria-label="${c.resumen}">
                 <h2 class="columna-reparto-cabecera">

@@ -14,11 +14,6 @@
             <div class="d-flex justify-content-between align-items-start">
                 <h2 class="mb-0" th:text="'Equipo ' + ${equipo.nombre}"></h2>
                 <div class="cabecera-acciones">
-                    <!-- th:replace se aplica antes que th:if, por eso la condición va en un th:block -->
-                    <th:block th:if="${esMiembro}">
-                        <nav th:replace="fragments :: selectorVista (urlLista=${'/equipos/' + equipo.id},
-                             urlCalendario=${'/equipos/' + equipo.id + '/calendario'}, activa='lista')"></nav>
-                    </th:block>
                     <form class="d-inline" method="post"
                           th:unless="${esMiembro or solicitudPendiente or (equipo.privado and !usuario.admin)}"
                           th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
@@ -65,49 +60,8 @@
                     <div class="text-nowrap">
                         <a class="btn btn-outline-primary btn-sm me-2" th:if="${esLider}"
                            th:href="@{/equipos/{id}/roles/nuevo(id=${equipo.id},volver=${urlActual})}">+ Nuevo rol</a>
-                        <a class="btn btn-outline-primary btn-sm" th:if="${esMiembro}"
-                           th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
                     </div>
                 </div>
-
-            <!-- Filtros: búsqueda, categoría, solo destacadas y mostrar completadas (igual que en el listado de
-                 tareas personales). Se combinan entre sí: al cambiar cualquiera se envía el formulario. -->
-            <form class="chips" method="get" aria-label="Filtrar tareas del equipo" th:if="${esMiembro}"
-                  th:action="@{/equipos/{id}(id=${equipo.id})}">
-                <th:block th:replace="fragments :: cajaBuscar"></th:block>
-                <div class="filtro-categoria">
-                    <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
-                          th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
-                    <label class="visually-hidden" for="filtroCategoria">Categoría</label>
-                    <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
-                            th:classappend="${categoriaSeleccionada != null} ? 'activo'">
-                        <option value="">Todas las categorías</option>
-                        <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
-                                th:selected="${categoria.id == categoriaSeleccionada}"></option>
-                    </select>
-                </div>
-                <th:block th:replace="fragments :: desplegableEstado"></th:block>
-                <th:block th:replace="fragments :: desplegableHito"></th:block>
-                <th:block th:replace="fragments :: desplegableOrden"></th:block>
-                <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
-                       onchange="this.form.submit()" th:checked="${soloDestacadas}"/>
-                <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
-                <input class="btn-check" type="checkbox" id="filtroVencidas" name="vencidas" value="true"
-                       onchange="this.form.submit()" th:checked="${soloVencidas}"/>
-                <label class="chip" for="filtroVencidas">Solo vencidas</label>
-                <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
-                <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
-                       onchange="this.form.submit()" th:checked="${verCompletadas}"/>
-                <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
-                <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
-                <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id},volver=${urlActual})}">Categorías del equipo</a>
-            </form>
-
-            <!-- Buscando sin resultados: el enlace vuelve al equipo con el resto de filtros activos -->
-            <p class="text-body-secondary" th:if="${esMiembro and #lists.isEmpty(tareas) and !#strings.isEmpty(buscar)}">
-                <span th:text="'No hay tareas que coincidan con «' + ${buscar} + '».'"></span>
-                <a th:href="@{${urlQuitarBusqueda}}">Quitar búsqueda</a>
-            </p>
 
             <p th:if="${#lists.isEmpty(miembros)}">Este equipo todavía no tiene miembros.</p>
 
@@ -117,7 +71,7 @@
                     <tr>
                         <th style="min-width: 11rem;">Nombre</th>
                         <th style="min-width: 9rem;">Email</th>
-                        <th th:if="${esMiembro}" style="min-width: 18rem;">Tareas</th>
+                        <th th:if="${esMiembro}" style="min-width: 10rem;">Tareas</th>
                         <th th:if="${esLider}" style="min-width: 12rem;">Acciones</th>
                     </tr>
                     </thead>
@@ -131,9 +85,6 @@
                                 <span th:if="${miembro.id.equals(usuario.id)}" class="text-muted">(tú)</span>
                                 <span class="badge text-bg-primary ms-1"
                                       th:if="${miembro.id.equals(equipo.administradorId)}">Líder</span>
-                                <span class="badge text-bg-secondary ms-1"
-                                      th:if="${esMiembro and tareasPorMiembro.containsKey(miembro.id)}"
-                                      th:text="${#lists.size(tareasPorMiembro.get(miembro.id))}"></span>
 
                                 <span class="d-block mt-1"
                                       th:if="${esMiembro and rolesPorMiembro.containsKey(miembro.id)}">
@@ -145,11 +96,12 @@
                         </span>
                         </td>
                         <td th:text="${miembro.email}"></td>
-                        <td th:if="${esMiembro}">
-                            <span class="text-muted"
-                                  th:unless="${tareasPorMiembro.containsKey(miembro.id)}">Sin tareas</span>
-                            <ul th:if="${tareasPorMiembro.containsKey(miembro.id)}"
-                                th:replace="fragments :: tareasDeFila (tareasFila=${tareasPorMiembro.get(miembro.id)}, conQuien=${'' + miembro.id})"></ul>
+                        <!-- Cuántas tareas pendientes tiene, con un enlace a su columna del Reparto -->
+                        <td th:if="${esMiembro}" th:with="n=${pendientesPorMiembro.get(miembro.id)}">
+                            <a th:if="${n != null}"
+                               th:href="@{/equipos/{id}/reparto(id=${equipo.id})} + '#miembro-' + ${miembro.id}"
+                               th:text="${n} + (${n == 1} ? ' tarea pendiente' : ' tareas pendientes')"></a>
+                            <span class="text-muted" th:if="${n == null}">Sin tareas pendientes</span>
                         </td>
                         <td th:if="${esLider}" class="text-nowrap">
                         <span th:unless="${miembro.id.equals(equipo.administradorId)}">
@@ -168,25 +120,6 @@
                         </span>
                             <span class="text-muted" th:if="${miembro.id.equals(equipo.administradorId)}">—</span>
                         </td>
-                    </tr>
-                    <!-- Assignees de GitHub que no son del equipo: sus tareas, como @usuario -->
-                    <tr th:if="${esMiembro}" th:each="ajeno : ${tareasPorAjeno}">
-                        <td>
-                        <span class="d-inline-flex align-items-center gap-2">
-                            <span class="avatar avatar-github" aria-hidden="true"
-                                  th:text="${#strings.toUpperCase(#strings.substring(ajeno.key, 0, 1))}"></span>
-                            <span>
-                                <a th:href="|https://github.com/${ajeno.key}|" th:text="|@${ajeno.key}|" target="_blank" rel="noopener"></a>
-                                <span class="badge text-bg-secondary ms-1" th:text="${#lists.size(ajeno.value)}"></span>
-                                <span class="d-block small text-body-secondary">No está en el equipo: asignada en GitHub</span>
-                            </span>
-                        </span>
-                        </td>
-                        <td class="text-muted">—</td>
-                        <td>
-                            <ul th:replace="fragments :: tareasDeFila (tareasFila=${ajeno.value}, conQuien=${'@' + ajeno.key})"></ul>
-                        </td>
-                        <td th:if="${esLider}" class="text-muted">—</td>
                     </tr>
                     </tbody>
                 </table>
@@ -287,59 +220,6 @@
                 </ul>
             </div>
 
-            <div th:if="${esMiembro}">
-                <hr class="my-4"/>
-
-                <h5 class="mb-3">
-                    Tareas sin asignar
-                    <span class="badge text-bg-warning ms-1"
-                          th:if="${!#lists.isEmpty(tareasSinAsignar)}"
-                          th:text="${#lists.size(tareasSinAsignar)}"></span>
-                </h5>
-
-                <!-- Con un filtro de estado, el mensaje dice el estado -->
-                <p class="text-muted" th:if="${#lists.isEmpty(tareasSinAsignar)}"
-                   th:text="${estadoSeleccionado != null}
-                            ? 'No hay tareas sin asignar en estado «' + ${estadoSeleccionado.descripcion} + '».'
-                            : 'No hay tareas pendientes de asignar.'">
-                    No hay tareas pendientes de asignar.</p>
-
-                <ul class="list-group" th:unless="${#lists.isEmpty(tareasSinAsignar)}">
-                    <li class="list-group-item d-flex justify-content-between align-items-center"
-                        th:each="tarea: ${tareasSinAsignar}">
-                        <span class="me-2" style="overflow-wrap: break-word;">
-                            <span th:replace="fragments :: avatarSinAsignar (clases='avatar-pequeno')"></span>
-                            <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
-                            <span th:text="${tarea.titulo}"></span>
-                            <th:block th:replace="fragments :: githubTarea (tarea=${tarea}, equipo=${equipo})"></th:block>
-                            <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
-                            <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
-                            <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
-                            <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
-                                  th:style="'background-color: ' + ${categoria.color.hex}"
-                                  th:text="${categoria.nombre}"></span>
-                        </span>
-                        <span class="flex-shrink-0 text-nowrap">
-                            <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
-                            <form class="d-inline" method="post"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/asignarme(id=${equipo.id},idTarea=${tarea.id})}">
-                                <input type="hidden" name="volver" th:value="${urlActual}"/>
-                                <button class="btn btn-outline-success btn-sm" type="submit">Cogerla</button>
-                            </form>
-                            <a class="boton-icono"
-                               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"
-                               title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
-                            <form class="d-inline" method="post"
-                                  th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
-                                <th:block th:replace="fragments :: filtrosListado"></th:block>
-                                <button class="boton-icono peligro" type="submit"
-                                        title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
-                            </form>
-                        </span>
-                    </li>
-                </ul>
-            </div>
-
             <hr class="mt-4"/>
             <div class="d-flex justify-content-between align-items-center">
                 <a class="btn btn-link ps-0" th:href="@{/equipos}">&larr; Volver al listado</a>
@@ -363,9 +243,6 @@
 
 <div th:replace="fragments::javascript"/>
 
-<th:block th:if="${esMiembro}">
-    <th:block th:replace="fragments :: deshacerBorrado (url=@{/equipos/{id}/tareas/deshacer-borrado(id=${equipo.id})})"></th:block>
-</th:block>
 
 </body>
 </html>

@@ -107,17 +107,6 @@ public class TareaResponsablesWebTest {
     }
 
     @Test
-    public void elDetalleDelEquipoMuestraLaTareaEnCadaResponsable() throws Exception {
-        Escenario e = new Escenario();
-
-        String html = this.mockMvc.perform(get("/equipos/" + e.equipo))
-                .andReturn().getResponse().getContentAsString();
-        // Una vez en Ana y otra en Luis, diciendo con quién la comparte
-        assertThat(veces(html, ">Crear la API<")).isEqualTo(2);
-        assertThat(html).contains("con Luis Pérez").contains("con Ana García");
-    }
-
-    @Test
     public void asignarmeUnaTareaMeAnadeSinQuitarALosDemas() throws Exception {
         Escenario e = new Escenario();
         when(managerUserSession.usuarioLogeado()).thenReturn(e.marta);

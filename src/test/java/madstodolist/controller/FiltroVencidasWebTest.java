@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Filtro «Solo vencidas» (vencidas=true): solo las tareas sin hacer con la fecha de fin pasada,
-// en la lista personal, en Miembros y en Estados. Se conserva al cambiar una tarea desde la lista
+// en la lista personal y en Estados. Se conserva al cambiar una tarea desde la lista
 @SpringBootTest
 @AutoConfigureMockMvc
 @Sql(scripts = "/clean-db.sql")
@@ -85,7 +85,7 @@ public class FiltroVencidasWebTest {
     }
 
     @Test
-    public void miembrosYEstadosFiltranLasVencidas() throws Exception {
+    public void estadosFiltraLasVencidas() throws Exception {
         logeaAna();
         Long equipo = equipoService.crearEquipo("Proyecto Web", ana).getId();
         Long vencida = tareaService.nuevaTareaEquipo(equipo, ana, "Desplegar la web").getId();
@@ -97,11 +97,6 @@ public class FiltroVencidasWebTest {
         tareaService.asignaFechas(hecha, hoy.minusDays(9), hoy.minusDays(2));
         tareaService.cambiaEstadoTarea(hecha, EstadoTareaEnum.DONE);
         String e = "/equipos/" + equipo;
-
-        assertThat(html(e)).contains("Solo vencidas");
-        assertThat(html(e + "?vencidas=true")).contains("Desplegar la web").doesNotContain("Escribir los tests");
-        mockMvc.perform(post(e + "/tareas/" + vencida + "/estado").param("estado", "IN_PROGRESS").param("vencidas", "true"))
-                .andExpect(redirectedUrl(e + "?vencidas=true"));
 
         assertThat(html(e + "/estados")).contains("Solo vencidas");
         assertThat(html(e + "/estados?vencidas=true")).contains("Desplegar la web")

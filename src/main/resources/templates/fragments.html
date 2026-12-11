@@ -140,18 +140,6 @@
     <a th:href="|${equipo.githubUrl}/pull/${tarea.githubCerradaPorPr}|" th:text="|PR #${tarea.githubCerradaPorPr}|"
        target="_blank" rel="noopener">PR</a></small>
 
-<!-- En un equipo conectado, la issue de la tarea o el botón para subirla a GitHub -->
-<th:block th:fragment="githubTarea (tarea, equipo)">
-    <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
-    <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
-    <form class="d-inline" method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
-          th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
-        <input type="hidden" name="volver" th:value="${urlActual}"/>
-        <button class="btn btn-link btn-sm p-0 ms-1 align-baseline" type="submit"
-                th:title="'Crear una issue en ' + ${equipo.githubRepo} + ' con esta tarea'">Subir a GitHub</button>
-    </form>
-</th:block>
-
 <!-- Filtros del reparto que se conservan al reasignar una tarea -->
 <th:block th:fragment="filtrosReparto">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
@@ -177,6 +165,8 @@
 <th:block th:fragment="deshacerBorrado (url)">
     <form id="formDeshacerBorrado" method="post" th:action="${url}" th:if="${hayTareasBorradas}" hidden>
         <th:block th:replace="fragments :: filtrosListado"></th:block>
+        <!-- Para volver a la pantalla desde la que se deshace (Estados); el listado personal no lo usa -->
+        <input type="hidden" name="volver" th:value="${urlActual}"/>
     </form>
     <div class="aviso-reparto aviso-deshacer" role="status" th:if="${!#strings.isEmpty(tareaBorrada) and hayTareasBorradas}">
         <span th:text="'Tarea «' + ${tareaBorrada} + '» borrada'"></span>
@@ -186,18 +176,6 @@
     </div>
     <script th:src="@{/js/deshacer.js}"></script>
 </th:block>
-
-<!-- Selector de estado de una tarea: envía el cambio a la url recibida y conserva los filtros del listado -->
-<form th:fragment="selectorEstado (tarea, url)" method="post" th:action="${url}"
-      class="estado-tarea" th:classappend="'estado-' + ${tarea.estado?.name()}">
-    <th:block th:replace="fragments :: filtrosListado"></th:block>
-    <select class="form-select form-select-sm" name="estado"
-            aria-label="Estado de la tarea" onchange="this.form.submit()">
-        <option th:each="estado : ${estados}"
-                th:value="${estado}" th:text="${estado.descripcion}"
-                th:selected="${estado == tarea.estado}"></option>
-    </select>
-</form>
 
 <!-- Campos de fecha de inicio y de fin de los formularios de tareas (personales y de equipo).
      Va dentro de un formulario con th:object="${tareaData}"; las dos fechas son opcionales. -->
@@ -480,43 +458,5 @@
       th:classappend="${persona.claseColor} + ' ' + (${clases} ?: '')"
       th:title="${persona.nombre} ?: ${persona.email}"
       th:text="${persona.iniciales}"></span>
-
-<!-- Avatar neutro para las tareas que todavía no tiene nadie -->
-<span th:fragment="avatarSinAsignar (clases)" class="avatar avatar-sin-asignar"
-      th:classappend="${clases} ?: ''" title="Sin asignar">?</span>
-
-<!-- Tareas de una fila de la ficha del equipo (un miembro o un @usuario de GitHub que no es del
-     equipo). conQuien: el id del miembro, o @usuario, para decir con quién más es la tarea. -->
-    <ul th:fragment="tareasDeFila (tareasFila, conQuien)" class="list-unstyled mb-0">
-        <li class="d-flex align-items-start justify-content-between py-1 border-bottom"
-            th:each="tarea, iter: ${tareasFila}"
-            th:classappend="${iter.last} ? 'border-bottom-0'">
-            <span class="me-2" style="overflow-wrap: break-word;">
-                <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
-                <span th:text="${tarea.titulo}"></span>
-                <th:block th:replace="fragments :: githubTarea (tarea=${tarea}, equipo=${equipo})"></th:block>
-                <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
-                <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
-                <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
-                <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
-          th:style="'background-color: ' + ${categoria.color.hex}"
-          th:text="${categoria.nombre}"></span>
-                <!-- Si es compartida, con quién -->
-                <th:block th:with="otros=${conQuien == null} ? '' : (${conQuien.startsWith('@')} ? ${tarea.otrosResponsablesDeGitHub(conQuien.substring(1))} : ${tarea.otrosResponsables(T(java.lang.Long).valueOf(conQuien))})"><small class="text-body-secondary ms-1" th:unless="${#strings.isEmpty(otros)}" th:text="'con ' + ${otros}"></small></th:block>
-            </span>
-            <span class="flex-shrink-0 text-nowrap">
-            <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
-            <a class="boton-icono"
-               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"
-               title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
-                <form class="d-inline" method="post"
-                      th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
-                    <th:block th:replace="fragments :: filtrosListado"></th:block>
-                    <button class="boton-icono peligro" type="submit"
-                            title="Borrar tarea" aria-label="Borrar tarea"><svg th:replace="fragments :: iconoBorrar"></svg></button>
-                </form>
-            </span>
-        </li>
-    </ul>
 
 </html>

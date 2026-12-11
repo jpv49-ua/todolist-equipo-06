@@ -52,6 +52,9 @@ public class EstadosController {
     @Autowired
     ManagerUserSession managerUserSession;
 
+    @Autowired
+    madstodolist.authentication.PapeleraTareas papeleraTareas;
+
     // Filtros de la vista de estados, que se conservan al mover una tarjeta
     public static class FiltrosEstados {
         private Long categoria;
@@ -147,6 +150,8 @@ public class EstadosController {
         model.addAttribute("categoriaSeleccionada", filtros.getCategoria());
         model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
         model.addAttribute("hitoSeleccionado", filtros.getHito());
+        // Si hay tareas del equipo borradas, se pueden recuperar con Deshacer o Ctrl+Z
+        model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
         return "estadosEquipo";
     }
 

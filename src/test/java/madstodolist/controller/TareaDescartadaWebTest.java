@@ -80,7 +80,7 @@ public class TareaDescartadaWebTest {
     }
 
     @Test
-    public void elDetalleDelEquipoOcultaLasDescartadas() throws Exception {
+    public void estadosDelEquipoOcultaLasDescartadas() throws Exception {
         Long usuarioId = addUsuarioBD();
         Long equipoId = equipoService.crearEquipo("Proyecto").getId();
         equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
@@ -88,11 +88,11 @@ public class TareaDescartadaWebTest {
         tareaService.cambiaEstadoTarea(tareaId, EstadoTareaEnum.DESCARTADA);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
-        this.mockMvc.perform(get("/equipos/" + equipoId))
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/estados"))
                 .andExpect(content().string(allOf(
                         not(containsString("Migrar a Kotlin")),
-                        containsString("Mostrar completadas y descartadas"))));
-        this.mockMvc.perform(get("/equipos/" + equipoId).param("completadas", "true"))
+                        containsString("Mostrar descartadas"))));
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/estados").param("descartadas", "true"))
                 .andExpect(content().string(containsString("Migrar a Kotlin")));
     }
 }

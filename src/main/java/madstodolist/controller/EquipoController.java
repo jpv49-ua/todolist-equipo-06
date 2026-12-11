@@ -24,14 +24,12 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.util.UriComponentsBuilder;
 import madstodolist.controller.exception.UsuarioNoLiderEquipoException;
 import madstodolist.dto.RolEquipoData;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Map;
-import javax.servlet.http.HttpSession;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -198,17 +196,11 @@ public class EquipoController {
         return "listaEquipos";
     }
 
+    // Pestaña Miembros: las personas del equipo, sus roles, las solicitudes y las acciones del líder.
+    // No lista tareas (están en Estados, Reparto y Cronograma): de cada miembro dice cuántas tiene
+    // pendientes, con un enlace a su columna del Reparto
     @GetMapping("/equipos/{id}")
-    public String detalleEquipo(@PathVariable(value="id") Long idEquipo,
-                                @RequestParam(value="categoria", required=false) Long idCategoria,
-                                @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
-                                @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
-                                @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
-                                @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
-                                @RequestParam(value="hito", required=false) Long idHito,
-                                @RequestParam(value="orden", required=false) String orden,
-                                @RequestParam(value="buscar", required=false) String buscar,
-                                Model model, HttpSession session) {
+    public String detalleEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
 
         EquipoData equipo;
@@ -243,41 +235,14 @@ public class EquipoController {
             model.addAttribute("solicitudes", solicitudEquipoService.solicitudesPendientes(idEquipo));
         }
 
-        // Las tareas del equipo solo las ven sus miembros
         if (esMiembro) {
-            // Filtradas por categoría, si se ha elegido una, solo las destacadas si se pide,
-            // sin las completadas salvo que se pida verlas, por estado, por hito y por el texto buscado
-            String ordenSeleccionado = OrdenTareas.elige(orden, session);
-            List<TareaData> tareas = OrdenTareas.aplica(
-                    TareaController.soloVencidas(filtraPorHito(tareaService.allTareasEquipo(idEquipo, idCategoria,
-                            soloDestacadas, verCompletadas, estado, buscar), idHito), soloVencidas),
-                    ordenSeleccionado);
-            model.addAttribute("tareas", tareas);
-            model.addAttribute("ordenSeleccionado", ordenSeleccionado);
-            model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
-            model.addAttribute("categoriaSeleccionada", idCategoria);
-            model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
-            model.addAttribute("hitoSeleccionado", idHito);
-            model.addAttribute("soloDestacadas", soloDestacadas);
-            model.addAttribute("soloVencidas", soloVencidas);
-            model.addAttribute("verCompletadas", verCompletadas);
-            model.addAttribute("estadoSeleccionado", estado);
-            model.addAttribute("buscar", buscar);
-            model.addAttribute("urlQuitarBusqueda", urlListado("/equipos/" + idEquipo,
-                    idCategoria, soloDestacadas, soloVencidas, verCompletadas, estado, idHito));
-            model.addAttribute("estados", EstadoTareaEnum.values());
-            // Si hay tareas del equipo borradas, se pueden recuperar con Deshacer o Ctrl+Z
-            model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
-
-            // Agrupadas por responsable (una tarea compartida sale en cada uno), dejando fuera
-            // las que no tienen
-            model.addAttribute("tareasPorMiembro", porResponsable(tareas));
-            // Y por cada assignee de GitHub que no es del equipo
-            model.addAttribute("tareasPorAjeno", porResponsableDeGitHub(tareas));
-
-            model.addAttribute("tareasSinAsignar", tareas.stream()
-                    .filter(TareaData::isSinAsignar)
-                    .collect(Collectors.toList()));
+            // Tareas pendientes (ni hechas ni descartadas) de cada miembro; una compartida cuenta en cada uno
+            List<TareaData> pendientes = tareaService.allTareasEquipo(idEquipo).stream()
+                    .filter(t -> t.getEstado() != EstadoTareaEnum.DONE && t.getEstado() != EstadoTareaEnum.DESCARTADA)
+                    .collect(Collectors.toList());
+            Map<Long, Integer> pendientesPorMiembro = new HashMap<>();
+            porResponsable(pendientes).forEach((id, lista) -> pendientesPorMiembro.put(id, lista.size()));
+            model.addAttribute("pendientesPorMiembro", pendientesPorMiembro);
 
             // Roles del equipo y qué roles tiene cada miembro
             model.addAttribute("roles", rolEquipoService.rolesEquipo(idEquipo));
@@ -499,7 +464,7 @@ public class EquipoController {
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
         // Adónde volver al crearla o al cancelar: la vista desde la que se abrió (ver Volver)
-        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo + "/estados"));
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
@@ -541,7 +506,7 @@ public class EquipoController {
             return pintaFormNuevaTareaEquipo(idEquipo, volver, model);
         }
         flash.addFlashAttribute("mensaje", "Tarea añadida al equipo correctamente");
-        return Volver.redirige(volver, "/equipos/" + idEquipo);
+        return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
     @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
@@ -560,7 +525,7 @@ public class EquipoController {
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
         // Adónde volver al guardar o al cancelar: la vista desde la que se abrió (ver Volver)
-        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo + "/estados"));
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
@@ -607,21 +572,15 @@ public class EquipoController {
             return pintaFormEditarTareaEquipo(idEquipo, tarea, volver, model);
         }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
-        return Volver.redirige(volver, "/equipos/" + idEquipo);
+        return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
-    // Borra una tarea del equipo. Solo puede hacerlo un miembro del equipo. Vuelve al detalle,
-    // con los mismos filtros, mostrando el aviso para deshacer el borrado.
+    // Borra una tarea del equipo. Solo puede hacerlo un miembro del equipo. Vuelve a volver (la vista de
+    // Estados desde la que se borró, con sus filtros) o, sin él, a Estados, mostrando el aviso para deshacer.
     @PostMapping("/equipos/{id}/tareas/{idTarea}/borrar")
     public String borrarTareaDeEquipo(@PathVariable(value="id") Long idEquipo,
                                       @PathVariable(value="idTarea") Long idTarea,
-                                      @RequestParam(value="categoria", required=false) Long idCategoria,
-                                      @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
-                                      @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
-                                      @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
-                                      @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
-                                      @RequestParam(value="hito", required=false) Long idHito,
-                                      @RequestParam(value="buscar", required=false) String buscar,
+                                      @RequestParam(value="volver", required=false) String volver,
                                       RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -629,21 +588,14 @@ public class EquipoController {
 
         papeleraTareas.guarda(tareaService.borraTarea(idTarea));
         flash.addFlashAttribute("tareaBorrada", tarea.getTitulo());
-        añadeFiltros(flash, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, idHito, buscar);
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
     // Deshace el último borrado de una tarea de este equipo (botón Deshacer o Ctrl+Z / ⌘+Z).
     // Solo puede hacerlo un miembro del equipo.
     @PostMapping("/equipos/{id}/tareas/deshacer-borrado")
     public String deshacerBorradoTareaEquipo(@PathVariable(value="id") Long idEquipo,
-                                             @RequestParam(value="categoria", required=false) Long idCategoria,
-                                             @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
-                                             @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
-                                             @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
-                                             @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
-                                             @RequestParam(value="hito", required=false) Long idHito,
-                                             @RequestParam(value="buscar", required=false) String buscar,
+                                             @RequestParam(value="volver", required=false) String volver,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -659,34 +611,7 @@ public class EquipoController {
                 redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
             }
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, idHito, buscar);
-        return "redirect:/equipos/" + idEquipo;
-    }
-
-    // URL del detalle con los filtros activos indicados (sin la búsqueda): la del enlace Quitar búsqueda
-    private String urlListado(String ruta, Long idCategoria, boolean soloDestacadas, boolean soloVencidas,
-                              boolean verCompletadas,
-                              EstadoTareaEnum estado, Long idHito) {
-        UriComponentsBuilder url = UriComponentsBuilder.fromPath(ruta);
-        if (idHito != null) {
-            url.queryParam("hito", idHito);
-        }
-        if (idCategoria != null) {
-            url.queryParam("categoria", idCategoria);
-        }
-        if (soloDestacadas) {
-            url.queryParam("destacadas", true);
-        }
-        if (soloVencidas) {
-            url.queryParam("vencidas", true);
-        }
-        if (verCompletadas) {
-            url.queryParam("completadas", true);
-        }
-        if (estado != null) {
-            url.queryParam("estado", estado);
-        }
-        return url.toUriString();
+        return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
     // Añade a la redirección los filtros activos del detalle, para volver a él tal como estaba.
@@ -734,7 +659,7 @@ public class EquipoController {
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return Volver.redirige(volver, "/equipos/" + idEquipo);
+        return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
     // Un miembro marca o desmarca una tarea del equipo como destacada. La estrella es
@@ -812,7 +737,7 @@ public class EquipoController {
         model.addAttribute("titulo", "Calendario del equipo");
         model.addAttribute("subtitulo", "Tareas del equipo " + equipo.getNombre());
         model.addAttribute("urlCalendario", "/equipos/" + idEquipo + "/calendario");
-        model.addAttribute("urlLista", "/equipos/" + idEquipo);
+        model.addAttribute("urlLista", "/equipos/" + idEquipo + "/estados");
         // Al pulsar una tarea se abre su formulario de edición: /equipos/{id}/tareas/{idTarea}/editar
         model.addAttribute("urlTareas", "/equipos/" + idEquipo + "/tareas/");
         return "calendario";

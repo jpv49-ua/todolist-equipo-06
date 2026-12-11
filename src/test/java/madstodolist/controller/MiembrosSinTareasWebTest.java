@@ -73,7 +73,7 @@ public class MiembrosSinTareasWebTest {
 
     private String html(String url) throws Exception {
         return HtmlUtils.htmlUnescape(mockMvc.perform(get(url)).andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString());
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     @Test
@@ -103,16 +103,17 @@ public class MiembrosSinTareasWebTest {
                 .contains("action=\"/equipos/" + equipo + "/tareas/" + tarea + "/borrar\"");
         assertThat(html("/equipos/" + equipo + "/calendario")).contains("href=\"" + estados + "\"");
 
-        // Borrar desde Estados vuelve a Estados con el aviso para deshacer
-        mockMvc.perform(post("/equipos/" + equipo + "/tareas/" + tarea + "/borrar").param("volver", estados))
+        // Borrar desde Estados vuelve a Estados con el aviso para deshacer (la papelera va en la sesión)
+        org.springframework.mock.web.MockHttpSession sesion = new org.springframework.mock.web.MockHttpSession();
+        mockMvc.perform(post("/equipos/" + equipo + "/tareas/" + tarea + "/borrar").param("volver", estados).session(sesion))
                 .andExpect(redirectedUrl(estados))
                 .andExpect(flash().attribute("tareaBorrada", "Crear la API"));
-        String trasBorrar = HtmlUtils.htmlUnescape(mockMvc.perform(get(estados).flashAttr("tareaBorrada", "Crear la API"))
-                .andReturn().getResponse().getContentAsString());
+        String trasBorrar = HtmlUtils.htmlUnescape(mockMvc.perform(get(estados).flashAttr("tareaBorrada", "Crear la API").session(sesion))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8));
         assertThat(trasBorrar).contains("Tarea «Crear la API» borrada").contains("id=\"formDeshacerBorrado\"")
                 .contains("action=\"/equipos/" + equipo + "/tareas/deshacer-borrado\"");
 
-        mockMvc.perform(post("/equipos/" + equipo + "/tareas/deshacer-borrado").param("volver", estados))
+        mockMvc.perform(post("/equipos/" + equipo + "/tareas/deshacer-borrado").param("volver", estados).session(sesion))
                 .andExpect(redirectedUrl(estados));
         assertThat(html(estados)).contains("Crear la API");
     }

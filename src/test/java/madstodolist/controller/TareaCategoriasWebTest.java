@@ -116,7 +116,7 @@ public class TareaCategoriasWebTest {
                         .param("categoriaIds", backend.toString(), frontend.toString()))
                 .andExpect(status().is3xxRedirection());
 
-        this.mockMvc.perform(get("/equipos/" + equipoId))
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/estados"))
                 .andExpect(content().string(allOf(containsString(">Backend<"), containsString(">Frontend<"))));
         this.mockMvc.perform(get("/equipos/" + equipoId + "/reparto"))
                 .andExpect(content().string(allOf(containsString(">Backend<"), containsString(">Frontend<"))));

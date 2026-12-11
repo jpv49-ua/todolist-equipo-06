@@ -15,7 +15,11 @@
             <h1 th:text="'Equipo ' + ${equipo.nombre}"></h1>
             <p th:text="${numTareas} + (${numTareas == 1} ? ' tarea' : ' tareas')"></p>
         </div>
-        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
+        <div class="cabecera-acciones">
+            <nav th:replace="fragments :: selectorVista (urlLista=${'/equipos/' + equipo.id + '/estados'},
+                 urlCalendario=${'/equipos/' + equipo.id + '/calendario'}, activa='lista')"></nav>
+            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
+        </div>
     </div>
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='estados')"></nav>
@@ -61,6 +65,7 @@
                onchange="this.form.submit()" th:checked="${filtros.descartadas}"/>
         <label class="chip" for="filtroDescartadas">Mostrar descartadas</label>
         <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
+        <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id},volver=${urlActual})}">Categorías del equipo</a>
         <span class="pista-reparto d-none d-lg-inline">Arrastra las tareas para cambiar su estado o su orden</span>
     </form>
 
@@ -132,6 +137,19 @@
                                     <button class="dropdown-item" type="submit" name="despuesDe" th:unless="${it.last}"
                                             th:value="${it.last} ? '' : ${c.tareas[it.index + 1].id}">Bajar</button>
                                 </form>
+                                <div class="dropdown-divider"></div>
+                                <!-- En un equipo conectado, crear la issue de una tarea que aún no la tiene -->
+                                <form method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
+                                      th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <input type="hidden" name="volver" th:value="${urlActual}"/>
+                                    <button class="dropdown-item" type="submit">Subir a GitHub</button>
+                                </form>
+                                <!-- Borrar: se vuelve aquí con el aviso para deshacerlo (o Ctrl+Z) -->
+                                <form method="post"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <input type="hidden" name="volver" th:value="${urlActual}"/>
+                                    <button class="dropdown-item text-danger" type="submit">Borrar</button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -167,6 +185,7 @@
 
 <div th:replace="fragments::javascript"/>
 <script th:src="@{/js/estados.js}"></script>
+<th:block th:replace="fragments :: deshacerBorrado (url=@{/equipos/{id}/tareas/deshacer-borrado(id=${equipo.id})})"></th:block>
 
 </body>
 </html>

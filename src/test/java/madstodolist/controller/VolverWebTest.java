@@ -110,8 +110,6 @@ public class VolverWebTest {
                 .contains("/equipos/" + e.equipo + "/tareas/nueva?volver=/equipos/" + e.equipo + "/reparto");
         assertThat(e.html("/equipos/" + e.equipo + "/cronograma"))
                 .contains("/equipos/" + e.equipo + "/tareas/nueva?volver=/equipos/" + e.equipo + "/cronograma");
-        assertThat(e.html("/equipos/" + e.equipo))
-                .contains("/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar?volver=/equipos/" + e.equipo);
         assertThat(e.html("/equipos/" + e.equipo + "/calendario"))
                 .contains("/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar?volver=/equipos/" + e.equipo + "/calendario");
     }
@@ -128,9 +126,9 @@ public class VolverWebTest {
                 .andExpect(redirectedUrl(volver));
         // Sin volver, o con uno de fuera, al equipo como siempre
         mockMvc.perform(post(url).param("titulo", "Crear la API REST").param("volver", DE_FUERA))
-                .andExpect(redirectedUrl("/equipos/" + e.equipo));
+                .andExpect(redirectedUrl("/equipos/" + e.equipo + "/estados"));
         mockMvc.perform(post(url).param("titulo", "Crear la API REST"))
-                .andExpect(redirectedUrl("/equipos/" + e.equipo));
+                .andExpect(redirectedUrl("/equipos/" + e.equipo + "/estados"));
     }
 
     @Test
@@ -144,7 +142,7 @@ public class VolverWebTest {
         mockMvc.perform(post(url).param("titulo", "Escribir los tests").param("volver", volver))
                 .andExpect(redirectedUrl(volver));
         mockMvc.perform(post(url).param("titulo", "Escribir más tests").param("volver", DE_FUERA))
-                .andExpect(redirectedUrl("/equipos/" + e.equipo));
+                .andExpect(redirectedUrl("/equipos/" + e.equipo + "/estados"));
     }
 
     @Test

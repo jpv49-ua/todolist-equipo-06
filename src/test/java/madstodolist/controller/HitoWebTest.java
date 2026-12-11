@@ -175,11 +175,11 @@ public class HitoWebTest {
     public void elDetalleYElRepartoMuestranElHitoYFiltranPorEl() throws Exception {
         Escenario e = new Escenario();
 
-        this.mockMvc.perform(get("/equipos/" + e.equipo))
+        this.mockMvc.perform(get("/equipos/" + e.equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("class=\"etiqueta-hito\""),
                         containsString("Revisar la accesibilidad"))));
-        this.mockMvc.perform(get("/equipos/" + e.equipo).param("hito", e.hito.toString()))
+        this.mockMvc.perform(get("/equipos/" + e.equipo + "/estados").param("hito", e.hito.toString()))
                 .andExpect(content().string(allOf(
                         containsString("Crear la API"),
                         not(containsString("Revisar la accesibilidad")))));
