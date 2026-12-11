@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Nuevo equipo')"></head>
+<head th:replace="fragments :: head (titulo=#{equipoForm.nuevo})"></head>
 
 <body>
 
@@ -9,41 +9,41 @@
 
 <div class="container-fluid mt-3">
 
-    <h2>Nuevo equipo</h2>
+    <h2 th:text="#{equipoForm.nuevo}">Nuevo equipo</h2>
 
     <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
 
     <form method="post" th:action="@{/equipos/nuevo}" th:object="${equipoData}">
         <div class="col-6">
         <div class="mb-3">
-            <label for="nombre">Nombre del equipo:</label>
+            <label for="nombre" th:text="#{equipoForm.nombre}">Nombre del equipo:</label>
             <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text"/>
         </div>
             <div class="mb-3">
-                <label class="form-label">Acceso al equipo:</label>
+                <label class="form-label" th:text="#{equipoForm.acceso}">Acceso al equipo:</label>
                 <div class="form-check">
                     <input class="form-check-input" type="radio" id="publico"
                            name="privado" value="false" th:checked="${!equipoData.privado}">
                     <label class="form-check-label" for="publico">
-                        Público <span class="text-body-secondary">— cualquiera puede unirse</span>
+                        <th:block th:text="#{equipoForm.publico}">Público</th:block> <span class="text-body-secondary" th:text="#{equipoForm.publicoAyuda}">— cualquiera puede unirse</span>
                     </label>
                 </div>
                 <div class="form-check">
                     <input class="form-check-input" type="radio" id="privado"
                            name="privado" value="true" th:checked="${equipoData.privado}">
                     <label class="form-check-label" for="privado">
-                        Privado <span class="text-body-secondary">— hace falta una contraseña</span>
+                        <th:block th:text="#{equipoForm.privado}">Privado</th:block> <span class="text-body-secondary" th:text="#{equipoForm.privadoAyuda}">— hace falta una contraseña</span>
                     </label>
                 </div>
             </div>
 
             <div class="mb-3" id="bloquePassword">
-                <label for="password">Contraseña del equipo:</label>
+                <label for="password" th:text="#{equipoForm.password}">Contraseña del equipo:</label>
                 <input class="form-control" id="password" name="password" type="password"
                        autocomplete="new-password"/>
             </div>
-        <button class="btn btn-outline-primary" type="submit">Crear equipo</button>
-        <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
+        <button class="btn btn-outline-primary" type="submit" th:text="#{equipoForm.crear}">Crear equipo</button>
+        <a class="btn btn-link" th:href="@{/equipos}" th:text="#{comun.cancelar}">Cancelar</a>
         </div>
     </form>
 </div>

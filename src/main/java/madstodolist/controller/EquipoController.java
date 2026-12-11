@@ -301,10 +301,10 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             model.addAttribute("usuario", usuario);
             model.addAttribute("logeado", true);
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return "formNuevoEquipo";
         }
-        flash.addFlashAttribute("mensaje", "Equipo creado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.creado"));
         return "redirect:/equipos";
     }
 
@@ -337,14 +337,14 @@ public class EquipoController {
         try {
             equipoService.unirseAEquipo(idEquipo, usuario.getId(), password);
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
             // Solo se vuelve al formulario si tiene sentido reintentar la contraseña
             if (esPrivadoYSigueFuera(idEquipo, usuario.getId())) {
                 return "redirect:/equipos/" + idEquipo + "/unirse";
             }
             return "redirect:/equipos/" + idEquipo;
         }
-        flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.unido"));
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -354,9 +354,9 @@ public class EquipoController {
 
         try {
             equipoService.eliminarUsuarioDeEquipo(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Has salido del equipo correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("equipo.salido"));
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }
@@ -403,10 +403,10 @@ public class EquipoController {
             model.addAttribute("usuario", usuario);
             model.addAttribute("logeado", true);
             model.addAttribute("equipoData", equipoData);
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return "formEditarEquipo";
         }
-        flash.addFlashAttribute("mensaje", "Equipo modificado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.modificado"));
         return "redirect:/equipos";
     }
 
@@ -455,7 +455,7 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             throw new EquipoNotFoundException();
         }
-        flash.addFlashAttribute("mensaje", "Equipo eliminado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.eliminado"));
         return "redirect:/equipos";
     }
 
@@ -1054,9 +1054,9 @@ public class EquipoController {
 
         try {
             equipoService.eliminarUsuarioDeEquipo(idEquipo, idUsuario);
-            flash.addFlashAttribute("mensaje", "Miembro expulsado del equipo");
+            flash.addFlashAttribute("mensaje", mensajes.texto("equipo.expulsado"));
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }
@@ -1071,9 +1071,9 @@ public class EquipoController {
 
         try {
             equipoService.cambiarAdministrador(idEquipo, idUsuario);
-            flash.addFlashAttribute("mensaje", "Liderazgo cedido correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("equipo.liderazgoCedido"));
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }
@@ -1087,7 +1087,7 @@ public class EquipoController {
         try {
             rolEquipoService.crearRol(idEquipo, nombre);
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
             return "redirect:/equipos/" + idEquipo + "/roles/nuevo";
         }
         //flash.addFlashAttribute("mensaje", "Rol creado correctamente");
@@ -1104,9 +1104,9 @@ public class EquipoController {
 
         try {
             rolEquipoService.renombrarRol(idRol, nombre);
-            flash.addFlashAttribute("mensaje", "Rol modificado correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("rol.modificado"));
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }
@@ -1119,7 +1119,7 @@ public class EquipoController {
         comprobarRolDelEquipo(idEquipo, idRol);
 
         rolEquipoService.eliminarRol(idRol);
-        flash.addFlashAttribute("mensaje", "Rol borrado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("rol.borrado"));
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -1133,9 +1133,9 @@ public class EquipoController {
 
         try {
             rolEquipoService.asignarRol(idRol, idUsuario);
-            flash.addFlashAttribute("mensaje", "Rol asignado correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("rol.asignado"));
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }
@@ -1149,7 +1149,7 @@ public class EquipoController {
         comprobarRolDelEquipo(idEquipo, idRol);
 
         rolEquipoService.quitarRol(idRol, idUsuario);
-        flash.addFlashAttribute("mensaje", "Rol quitado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("rol.quitado"));
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -1193,10 +1193,10 @@ public class EquipoController {
         try {
             rolEquipoService.renombrarRol(idRol, nombre);
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
             return "redirect:/equipos/" + idEquipo + "/roles/" + idRol + "/editar";
         }
-        flash.addFlashAttribute("mensaje", "Rol modificado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("rol.modificado"));
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -1207,9 +1207,9 @@ public class EquipoController {
 
         try {
             solicitudEquipoService.solicitarAcceso(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Solicitud enviada al líder del equipo");
+            flash.addFlashAttribute("mensaje", mensajes.texto("solicitud.enviada"));
         } catch (SolicitudEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos";
     }
@@ -1224,9 +1224,9 @@ public class EquipoController {
 
         try {
             solicitudEquipoService.aceptarSolicitud(idSolicitud);
-            flash.addFlashAttribute("mensaje", "Solicitud aceptada, ya es miembro del equipo");
+            flash.addFlashAttribute("mensaje", mensajes.texto("solicitud.aceptada"));
         } catch (SolicitudEquipoServiceException | EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }
@@ -1241,9 +1241,9 @@ public class EquipoController {
 
         try {
             solicitudEquipoService.rechazarSolicitud(idSolicitud);
-            flash.addFlashAttribute("mensaje", "Solicitud rechazada");
+            flash.addFlashAttribute("mensaje", mensajes.texto("solicitud.rechazada"));
         } catch (SolicitudEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }

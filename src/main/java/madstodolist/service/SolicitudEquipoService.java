@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 @Service
 public class SolicitudEquipoService {
 
@@ -41,23 +43,22 @@ public class SolicitudEquipoService {
     public SolicitudEquipoData solicitarAcceso(Long idEquipo, Long idUsuario) {
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
         if (equipo == null) {
-            throw new SolicitudEquipoServiceException("Equipo " + idEquipo + " no existe");
+            throw new SolicitudEquipoServiceException("equipo.error.noExiste", args(idEquipo));
         }
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
-            throw new SolicitudEquipoServiceException("Usuario " + idUsuario + " no existe");
+            throw new SolicitudEquipoServiceException("equipo.error.usuarioNoExiste", args(idUsuario));
         }
         if (equipo.getPassword() == null || equipo.getPassword().isEmpty()) {
-            throw new SolicitudEquipoServiceException("El equipo " + idEquipo
-                    + " es público, no hace falta solicitar acceso");
+            throw new SolicitudEquipoServiceException("solicitud.error.equipoPublico", args(idEquipo));
         }
         if (equipo.getUsuarios().stream().anyMatch(u -> u.getId().equals(idUsuario))) {
-            throw new SolicitudEquipoServiceException("Ya perteneces a este equipo");
+            throw new SolicitudEquipoServiceException("solicitud.error.yaMiembro", args());
         }
         if (solicitudEquipoRepository
                 .findByEquipoIdAndUsuarioIdAndEstado(idEquipo, idUsuario, EstadoSolicitudEnum.PENDIENTE)
                 .isPresent()) {
-            throw new SolicitudEquipoServiceException("Ya tienes una solicitud pendiente en este equipo");
+            throw new SolicitudEquipoServiceException("solicitud.error.yaPendiente", args());
         }
         SolicitudEquipo solicitud = new SolicitudEquipo(equipo, usuario);
         solicitudEquipoRepository.save(solicitud);
@@ -113,10 +114,10 @@ public class SolicitudEquipoService {
     private SolicitudEquipo recuperarPendiente(Long idSolicitud) {
         SolicitudEquipo solicitud = solicitudEquipoRepository.findById(idSolicitud).orElse(null);
         if (solicitud == null) {
-            throw new SolicitudEquipoServiceException("Solicitud " + idSolicitud + " no existe");
+            throw new SolicitudEquipoServiceException("solicitud.error.noExiste", args(idSolicitud));
         }
         if (solicitud.getEstado() != EstadoSolicitudEnum.PENDIENTE) {
-            throw new SolicitudEquipoServiceException("La solicitud " + idSolicitud + " ya está resuelta");
+            throw new SolicitudEquipoServiceException("solicitud.error.yaResuelta", args(idSolicitud));
         }
         return solicitud;
     }

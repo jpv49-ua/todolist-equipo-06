@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Unirse al equipo')"></head>
+<head th:replace="fragments :: head (titulo=#{unirse.titulo})"></head>
 
 <body>
 
@@ -9,30 +9,30 @@
 
 <div class="container-fluid mt-3">
 
-    <h2>Unirse a <span th:text="${equipo.nombre}"></span></h2>
+    <h2 th:text="#{unirse.encabezado(${equipo.nombre})}"></h2>
 
     <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
 
-    <p class="text-body-secondary">Este equipo es privado. Pide la contraseña a su líder.</p>
+    <p class="text-body-secondary" th:text="#{unirse.privado}">Este equipo es privado. Pide la contraseña a su líder.</p>
 
     <form method="post" th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
         <div class="col-6">
             <div class="mb-3">
-                <label for="password">Contraseña del equipo:</label>
+                <label for="password" th:text="#{equipoForm.password}">Contraseña del equipo:</label>
                 <input class="form-control" id="password" name="password" type="password"
                        required autocomplete="off" autofocus/>
             </div>
-            <button class="btn btn-outline-primary" type="submit">Unirme</button>
-            <a class="btn btn-link" th:href="@{/equipos}">Cancelar</a>
+            <button class="btn btn-outline-primary" type="submit" th:text="#{unirse.boton}">Unirme</button>
+            <a class="btn btn-link" th:href="@{/equipos}" th:text="#{comun.cancelar}">Cancelar</a>
         </div>
     </form>
 
     <hr class="col-6 my-4">
 
     <div class="col-6">
-        <p class="mb-2">¿No la tienes? Pídele al líder que te deje entrar.</p>
+        <p class="mb-2" th:text="#{unirse.noLaTienes}">¿No la tienes? Pídele al líder que te deje entrar.</p>
         <form method="post" th:action="@{/equipos/{id}/solicitar(id=${equipo.id})}">
-            <button class="btn btn-outline-secondary" type="submit">Solicitar acceso</button>
+            <button class="btn btn-outline-secondary" type="submit" th:text="#{unirse.solicitar}">Solicitar acceso</button>
         </form>
     </div>
 </div>
