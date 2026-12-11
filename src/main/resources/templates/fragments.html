@@ -301,14 +301,19 @@
 
 <!-- Fechas de una tarea en los listados, en formato dd/MM/yyyy: «inicio → fin», «Desde inicio»,
      «Hasta fin» o nada si no tiene ninguna; y, detrás, cada cuánto se repite si es recurrente
-     (una tarea recurrente siempre tiene alguna fecha) -->
-<th:block th:fragment="fechasTarea (tarea)"><span class="fechas-tarea small text-body-secondary"
+     (una tarea recurrente siempre tiene alguna fecha). Si está sin hacer y su fecha de fin ya
+     pasó, en rojo y con «Vencida»; si vence hoy, en naranja y con «Vence hoy». La etiqueta es
+     texto, no solo color, para que se entienda sin distinguir colores -->
+<th:block th:fragment="fechasTarea (tarea)"><span
+      th:class="'fechas-tarea small ' + (${tarea.vencida} ? 'text-danger' : (${tarea.venceHoy} ? 'text-warning-emphasis' : 'text-body-secondary'))"
       th:if="${tarea.fechaInicio != null or tarea.fechaFin != null}"
       th:text="${tarea.fechaInicio != null and tarea.fechaFin != null}
                 ? ${#temporals.format(tarea.fechaInicio, 'dd/MM/yyyy') + ' → ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')}
                 : (${tarea.fechaInicio != null}
                    ? ${'Desde ' + #temporals.format(tarea.fechaInicio, 'dd/MM/yyyy')}
                    : ${'Hasta ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')})"></span><span
+      class="badge text-bg-danger ms-1" th:if="${tarea.vencida}">Vencida</span><span
+      class="badge text-bg-warning ms-1" th:if="${tarea.venceHoy}">Vence hoy</span><span
       th:replace="fragments :: recurrenciaTarea (tarea=${tarea})"></span></th:block>
 
 <!-- Indicador de tarea recurrente («↻ Semanal»), con la explicación para el lector de pantalla
