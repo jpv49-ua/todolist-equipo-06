@@ -1851,3 +1851,9 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .enlace-issue:hover {
     text-decoration: underline;
 }
+
+/* Pestaña GitHub: al volver a la sección del tablero (#tablero) tras guardar, que su título no quede
+   debajo de la barra superior del móvil */
+#tablero {
+    scroll-margin-top: 5rem;
+}

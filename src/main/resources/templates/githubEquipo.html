@@ -78,8 +78,15 @@
             </section>
 
             <!-- Tablero de GitHub Projects (opcional) -->
-            <section class="card card-body mt-3" th:if="${equipo.githubRepo != null}">
+            <section class="card card-body mt-3" id="tablero" th:if="${equipo.githubRepo != null}"
+                     th:with="junto=${tablero != null and proyecto != null}">
                 <h2 class="h5">Tablero de GitHub Projects</h2>
+                <!-- Mensajes de las acciones del tablero, en su sección (ver volverAlTablero). Con el formulario
+                     de campos a la vista, salen junto a su botón «Guardar» -->
+                <th:block th:unless="${junto}">
+                    <p class="text-success" role="status" th:if="${!#strings.isEmpty(mensajeTablero)}" th:text="'✓ ' + ${mensajeTablero}"></p>
+                    <p class="text-danger" role="alert" th:if="${!#strings.isEmpty(errorTablero)}" th:text="${errorTablero}"></p>
+                </th:block>
 
                 <th:block th:if="${tablero == null}">
                     <p>Opcional. Con un tablero, el estado de cada tarea es la columna de su tarjeta (en lugar de la
@@ -169,7 +176,13 @@
                         </div>
                         <p class="form-text">Al cambiar el campo del estado o de la prioridad, guarda para elegir sus opciones.
                             Las demás columnas del tablero (como <em>Backlog</em>) cuentan como «Por hacer».</p>
-                        <button class="btn btn-primary" type="submit">Guardar</button>
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <button class="btn btn-primary" type="submit">Guardar</button>
+                            <span class="text-success" role="status" th:if="${!#strings.isEmpty(mensajeTablero)}"
+                                  th:text="'✓ ' + ${mensajeTablero}"></span>
+                            <span class="text-danger" role="alert" th:if="${!#strings.isEmpty(errorTablero)}"
+                                  th:text="${errorTablero}"></span>
+                        </div>
                     </form>
 
                     <form method="post" th:action="@{/equipos/{id}/github/tablero/quitar(id=${equipo.id})}">
