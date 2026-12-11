@@ -21,7 +21,6 @@ import madstodolist.repository.EquipoRepository;
 import madstodolist.model.Categoria;
 import madstodolist.repository.CategoriaRepository;
 
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
@@ -30,7 +29,6 @@ import java.util.Comparator;
 import java.util.Set;
 import java.util.HashSet;
 import java.util.Collection;
-import java.util.Locale;
 
 import java.util.stream.Collectors;
 
@@ -669,16 +667,9 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
-    // Pasa el texto a minúsculas y le quita las tildes y demás marcas diacríticas
-    // (NFD separa "ó" en "o" + tilde, y \p{M} quita la tilde), para comparar "Camión" con "camion".
-    // Un texto null (una tarea sin descripción) se trata como vacío.
+    // Minúsculas y sin tildes (ver Textos.normaliza)
     private static String normaliza(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
+        return Textos.normaliza(texto);
     }
 
     // Marca la tarea como destacada o le quita la marca. Recibe el valor nuevo

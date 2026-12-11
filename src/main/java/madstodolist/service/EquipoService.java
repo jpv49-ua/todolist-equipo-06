@@ -195,6 +195,19 @@ public class EquipoService {
                 .collect(Collectors.toList());
     }
 
+    // Los equipos cuyo nombre contiene el texto, sin distinguir mayúsculas ni tildes,
+    // ordenados por nombre. Sin texto (null o en blanco), todos
+    @Transactional(readOnly = true)
+    public List<EquipoData> buscarEquipos(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return findAllOrdenadoPorNombre();
+        }
+        String buscado = Textos.normaliza(texto.trim());
+        return findAllOrdenadoPorNombre().stream()
+                .filter(equipo -> Textos.normaliza(equipo.getNombre()).contains(buscado))
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public void añadirUsuarioAEquipo(Long id, Long id1) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);

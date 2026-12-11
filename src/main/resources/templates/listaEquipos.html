@@ -29,19 +29,37 @@
         </div>
     </div>
 
+    <!-- Buscador: por nombre (sin distinguir mayúsculas ni tildes) y solo los míos -->
+    <form class="row g-2 align-items-center mt-3" method="get" th:action="@{/equipos}" role="search">
+        <div class="col-sm-6 col-lg-4">
+            <label class="visually-hidden" for="buscarEquipo">Buscar equipo</label>
+            <input class="form-control" type="search" id="buscarEquipo" name="buscar" th:value="${buscar}"
+                   placeholder="Buscar equipo"/>
+        </div>
+        <div class="col-auto">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="mios" name="mios" value="true"
+                       th:checked="${mios}" onchange="this.form.submit()"/>
+                <label class="form-check-label" for="mios">Solo mis equipos</label>
+            </div>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-primary" type="submit">Buscar</button>
+            <a class="btn btn-link" th:if="${filtrando}" th:href="@{/equipos}">Quitar filtros</a>
+        </div>
+    </form>
     <div class="row mt-3">
         <div class="col">
-            <table class="table table-striped">
+            <p class="text-body-secondary" th:if="${filtrando and #lists.isEmpty(equipos)}">Ningún equipo coincide con la búsqueda.</p>
+            <table class="table table-striped" th:unless="${#lists.isEmpty(equipos)}">
                 <thead>
                 <tr>
-                    <th>Id</th>
                     <th>Nombre</th>
                     <th>Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="equipo: ${equipos}">
-                    <td th:text="${equipo.id}"></td>
                     <td>
                         <a th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="${equipo.nombre}"></a>
                         <span class="badge bg-secondary ms-1" th:if="${equipo.privado}">Privado</span>

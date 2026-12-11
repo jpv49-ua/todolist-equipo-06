@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.Objects;
 import java.util.HashMap;
 import java.util.Optional;
@@ -170,17 +171,27 @@ public class EquipoController {
         }
     }
 
+    // Con buscar, solo los equipos cuyo nombre lo contiene (sin distinguir mayúsculas ni tildes);
+    // con mios=true, solo los del usuario
     @GetMapping("/equipos")
-    public String listadoEquipos(Model model) {
+    public String listadoEquipos(@RequestParam(value = "buscar", required = false) String buscar,
+                                 @RequestParam(value = "mios", defaultValue = "false") boolean mios,
+                                 Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
-        List<EquipoData> equipos = equipoService.findAllOrdenadoPorNombre();
+        Set<Long> idsEquiposUsuario = equipoService.equiposUsuario(usuario.getId()).stream()
+                .map(EquipoData::getId)
+                .collect(Collectors.toSet());
+        List<EquipoData> equipos = equipoService.buscarEquipos(buscar).stream()
+                .filter(equipo -> !mios || idsEquiposUsuario.contains(equipo.getId()))
+                .collect(Collectors.toList());
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipos", equipos);
-        model.addAttribute("idsEquiposUsuario", equipoService.equiposUsuario(usuario.getId()).stream()
-                .map(EquipoData::getId)
-                .collect(Collectors.toSet()));
+        model.addAttribute("buscar", buscar == null ? "" : buscar.trim());
+        model.addAttribute("mios", mios);
+        model.addAttribute("filtrando", mios || (buscar != null && !buscar.isBlank()));
+        model.addAttribute("idsEquiposUsuario", idsEquiposUsuario);
         model.addAttribute("idsEquiposSolicitados",
                 solicitudEquipoService.equiposSolicitadosPor(usuario.getId()));
 
