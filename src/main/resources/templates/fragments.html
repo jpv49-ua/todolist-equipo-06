@@ -204,7 +204,9 @@
     </div>
     <div class="col mb-3">
         <label for="fechaFin">Fecha de fin:</label>
-        <input class="form-control" type="date" th:field="*{fechaFin}"/>
+        <!-- min: el selector no deja elegir días anteriores al inicio (interfaz.js lo cambia al cambiar
+             el inicio); el servidor lo comprueba igualmente -->
+        <input class="form-control" type="date" th:field="*{fechaFin}" th:min="${tareaData.fechaInicio}"/>
     </div>
     <!-- Una tarea recurrente necesita al menos una de las dos fechas -->
     <div class="col mb-3">

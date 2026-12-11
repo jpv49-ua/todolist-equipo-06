@@ -46,4 +46,22 @@
     }
 
     document.querySelectorAll('input[type="password"]').forEach(botonVerContrasena);
+
+    // ---------- Fecha de fin no antes de la de inicio ----------
+    // En los formularios de tareas (fragments :: camposFechas), el selector de la fecha de fin no
+    // deja elegir días anteriores a la de inicio (min). Si al cambiar el inicio la fecha de fin
+    // queda antes, el navegador lo avisa al enviar (setCustomValidity). El servidor lo comprueba
+    // igualmente.
+    var inicio = document.getElementById('fechaInicio');
+    var fin = document.getElementById('fechaFin');
+    if (inicio && fin && fin.type === 'date') {
+        var compruebaFechas = function () {
+            fin.min = inicio.value || '';
+            var mal = inicio.value && fin.value && fin.value < inicio.value;
+            fin.setCustomValidity(mal ? 'La fecha de fin no puede ser anterior a la de inicio' : '');
+        };
+        inicio.addEventListener('change', compruebaFechas);
+        fin.addEventListener('change', compruebaFechas);
+        compruebaFechas();
+    }
 })();
