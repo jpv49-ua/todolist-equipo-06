@@ -731,7 +731,7 @@ Al guardar o cancelar un formulario, o tras una acción de una lista, se vuelve 
 | `GET/POST /usuarios/{id}/categorias` | Listar y crear las categorías del usuario |
 | `GET/POST /equipos/{id}/categorias` | Listar y crear las categorías del equipo (solo miembros) |
 | `POST /categorias/{id}/borrar` | Borrar una categoría (sus tareas se quedan sin categoría) |
-| `GET /registrados` | Listado de usuarios (solo administrador) |
+| `GET /registrados` | Listado de usuarios (solo administrador). `buscar` filtra por nombre o email, sin distinguir mayúsculas ni tildes (`UsuarioService.buscarUsuarios`, con `Textos.normaliza`) |
 | `GET /registrados/{id}` | Descripción de un usuario (solo administrador) |
 | `POST /registrados/{id}/bloquear`, `POST /registrados/{id}/habilitar` | Bloquear o habilitar a un usuario (solo administrador) |
 | `GET /cuenta` | Datos del usuario logeado |
