@@ -26,7 +26,7 @@
      en qué entorno se está. No se muestra en producción (perfil postgres-prod). -->
 <span th:fragment="etiquetaEntorno" th:unless="${@entornoInfo.produccion}"
       class="etiqueta-entorno badge"
-      th:title="'Perfil: ' + ${@entornoInfo.perfil} + ' · Base de datos: ' + ${@entornoInfo.baseDatos}"
+      th:title="#{entorno.titulo(${@entornoInfo.perfil}, ${@entornoInfo.baseDatos})}"
       th:text="${@entornoInfo.etiqueta}"></span>
 
 <!-- Menú principal. En escritorio (>= lg) es una columna fija a la izquierda; en móvil, una barra
@@ -35,7 +35,7 @@
      después del menú (.menu-lateral ~ .container-fluid), así que las páginas no cambian.
      Los iconos de los enlaces los pone app.css (clases icono-*) para que el texto del enlace
      quede solo. -->
-<nav th:fragment="menu (usuario, logeado)" class="menu-lateral" aria-label="Menú principal"
+<nav th:fragment="menu (usuario, logeado)" class="menu-lateral" th:aria-label="#{menu.principal}"
      th:with="ruta=${#httpServletRequest.requestURI}">
     <a class="menu-logo" th:href="@{/about}">ToDoList</a>
     <span th:replace="fragments :: etiquetaEntorno"></span>
@@ -48,12 +48,12 @@
                        rutaCalendario=${'/usuarios/' + usuario.id + '/calendario'},
                        enDestacadas=${ruta == rutaTareas and param.destacadas != null and param.destacadas[0] == 'true'}">
         <ul class="menu-enlaces">
-            <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a></li>
-            <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}">Destacadas</a></li>
-            <li><a class="menu-enlace icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}">Calendario</a></li>
-            <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a></li>
-            <li><a class="menu-enlace icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Mis categorías</a></li>
-            <li th:if="${usuario.admin}"><a class="menu-enlace icono-usuarios" th:aria-current="${#strings.startsWith(ruta, '/registrados')} ? 'page'" th:href="@{/registrados}">Usuarios</a></li>
+            <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a></li>
+            <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}" th:text="#{menu.destacadas}">Destacadas</a></li>
+            <li><a class="menu-enlace icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}" th:text="#{menu.calendario}">Calendario</a></li>
+            <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a></li>
+            <li><a class="menu-enlace icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}" th:text="#{menu.misCategorias}">Mis categorías</a></li>
+            <li th:if="${usuario.admin}"><a class="menu-enlace icono-usuarios" th:aria-current="${#strings.startsWith(ruta, '/registrados')} ? 'page'" th:href="@{/registrados}" th:text="#{menu.usuarios}">Usuarios</a></li>
         </ul>
 
         <!-- Botón de modo claro/oscuro y desplegable con el nombre del usuario (o su email si no tiene nombre) -->
@@ -66,20 +66,20 @@
                    data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
                    th:text="${nombreUsuario}"></a>
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
-                    <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
-                    <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
+                    <a class="dropdown-item" th:href="@{/cuenta}" th:text="#{menu.cuenta}">Cuenta</a>
+                    <a class="dropdown-item" th:href="@{/logout}" th:text="#{menu.cerrarSesion(${nombreUsuario})}"></a>
                 </div>
             </div>
         </div>
 
         <!-- Barra de pestañas inferior (solo en móvil) -->
-        <nav class="barra-inferior d-lg-none" aria-label="Accesos rápidos">
-            <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
-            <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a>
+        <nav class="barra-inferior d-lg-none" th:aria-label="#{menu.accesosRapidos}">
+            <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a>
+            <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
             <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
-               title="Nueva tarea"><span class="visually-hidden">Nueva tarea</span></a>
-            <a class="icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Categorías</a>
-            <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}">Cuenta</a>
+               th:title="#{menu.nuevaTarea}"><span class="visually-hidden" th:text="#{menu.nuevaTarea}">Nueva tarea</span></a>
+            <a class="icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}" th:text="#{menu.categorias}">Categorías</a>
+            <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}" th:text="#{menu.cuenta}">Cuenta</a>
         </nav>
     </th:block>
 
@@ -87,8 +87,8 @@
     <div th:unless="${logeado}" class="menu-pie">
         <button th:replace="fragments :: botonTema ('menu-boton-tema')"></button>
         <nav th:replace="fragments :: selectorIdioma ('menu-selector-idioma')"></nav>
-        <a class="menu-enlace" th:href="@{/login}">Login</a>
-        <a class="menu-enlace" th:href="@{/registro}">Registro</a>
+        <a class="menu-enlace" th:href="@{/login}" th:text="#{menu.login}">Login</a>
+        <a class="menu-enlace" th:href="@{/registro}" th:text="#{menu.registro}">Registro</a>
     </div>
 </nav>
 
@@ -392,7 +392,7 @@
                     <path fill="#FBBC05" d="M3.88 10.78A5.54 5.54 0 0 1 3.58 9c0-.62.11-1.22.29-1.78L.96 4.96A9.008 9.008 0 0 0 0 9c0 1.45.35 2.82.96 4.04l2.92-2.26z"/>
                     <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.84-2.2c-.76.53-1.78.9-3.12.9-2.38 0-4.4-1.57-5.12-3.74L.97 13.04C2.45 15.98 5.48 18 9 18z"/>
                 </svg>
-                <span th:text="|Entrar con ${proveedor.nombre}|">Entrar con GitHub</span>
+                <span th:text="#{oauth.entrarCon(${proveedor.nombre})}">Entrar con GitHub</span>
             </a>
         </div>
         <div class="separador-acceso" th:text="${separador}">o</div>
@@ -406,9 +406,11 @@
 </div>
 
 <!-- Botón para cambiar entre modo claro y oscuro. Muestra una luna en modo claro y un sol en modo oscuro
-     (iconos de Bootstrap Icons, licencia MIT); tema.js cambia el tema y la etiqueta al pulsarlo. -->
+     (iconos de Bootstrap Icons, licencia MIT); tema.js cambia el tema y la etiqueta al pulsarlo, con
+     los textos de los atributos data-texto-oscuro y data-texto-claro (en el idioma de la página). -->
 <button th:fragment="botonTema (clases)" id="boton-tema" type="button" th:class="${clases} + ' boton-tema'"
-        aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+        th:aria-label="#{tema.aOscuro}" th:title="#{tema.aOscuro}"
+        th:data-texto-oscuro="#{tema.aOscuro}" th:data-texto-claro="#{tema.aClaro}">
     <svg class="icono-luna" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="currentColor"
          viewBox="0 0 16 16" aria-hidden="true">
         <path d="M6 .278a.77.77 0 0 1 .08.858 7.2 7.2 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277q.792-.001 1.533-.16a.79.79 0 0 1 .81.316.73.73 0 0 1-.031.893A8.35 8.35 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.75.75 0 0 1 6 .278"/>
@@ -417,7 +419,7 @@
          viewBox="0 0 16 16" aria-hidden="true">
         <path d="M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M8 0a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 0m0 13a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-1 0v-2A.5.5 0 0 1 8 13m8-5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2a.5.5 0 0 1 .5.5M3 8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1 0-1h2A.5.5 0 0 1 3 8m10.657-5.657a.5.5 0 0 1 0 .707l-1.414 1.415a.5.5 0 1 1-.707-.708l1.414-1.414a.5.5 0 0 1 .707 0m-9.193 9.193a.5.5 0 0 1 0 .707L3.05 13.657a.5.5 0 0 1-.707-.707l1.414-1.414a.5.5 0 0 1 .707 0m9.193 2.121a.5.5 0 0 1-.707 0l-1.414-1.414a.5.5 0 0 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .707M4.464 4.465a.5.5 0 0 1-.707 0L2.343 3.05a.5.5 0 1 1 .707-.707l1.414 1.414a.5.5 0 0 1 0 .708"/>
     </svg>
-    <span class="texto-tema" aria-hidden="true">Cambiar tema</span>
+    <span class="texto-tema" aria-hidden="true" th:text="#{tema.cambiar}">Cambiar tema</span>
 </button>
 
 <!-- Selector de idioma «ES · EN», junto al botón de tema. Cada enlace va a /idioma/{codigo}

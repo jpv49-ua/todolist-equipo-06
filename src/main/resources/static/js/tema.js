@@ -8,7 +8,9 @@
     var html = document.documentElement;
 
     function actualizarEtiqueta() {
-        var texto = html.getAttribute('data-bs-theme') === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+        // Los textos vienen del botón (data-texto-claro / data-texto-oscuro), en el idioma de la página
+        var texto = html.getAttribute('data-bs-theme') === 'dark'
+            ? boton.getAttribute('data-texto-claro') : boton.getAttribute('data-texto-oscuro');
         boton.setAttribute('aria-label', texto);
         boton.setAttribute('title', texto);
     }

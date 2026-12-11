@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Acceso no permitido')"></head>
+<head th:replace="fragments :: head (titulo=#{error.401.titulo})"></head>
 
 <body>
 
 <div class="container text-center mt-5">
-    <h2>No tienes permiso para ver esta página</h2>
-    <p class="lead mt-3">Inicia sesión con una cuenta que tenga acceso o vuelve al inicio.</p>
-    <a class="btn btn-outline-primary" th:href="@{/login}">Iniciar sesión</a>
-    <a class="btn btn-link" th:href="@{/}">Volver al inicio</a>
+    <h2 th:text="#{error.401.encabezado}">No tienes permiso para ver esta página</h2>
+    <p class="lead mt-3" th:text="#{error.401.texto}">Inicia sesión con una cuenta que tenga acceso o vuelve al inicio.</p>
+    <a class="btn btn-outline-primary" th:href="@{/login}" th:text="#{error.iniciarSesion}">Iniciar sesión</a>
+    <a class="btn btn-link" th:href="@{/}" th:text="#{error.volverInicio}">Volver al inicio</a>
 </div>
 
 </body>

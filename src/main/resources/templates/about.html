@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Acerca de')"></head>
+<head th:replace="fragments :: head (titulo=#{about.titulo})"></head>
 
 <body>
 
@@ -10,11 +10,11 @@
 <div class="container-fluid mt-3">
     <h1>ToDoList-equipo-06</h1>
     <ul>
-        <li>Desarrollada por Nuria, Jose Antonio, Jesús, Zakaria</li>
-        <li>Versión 1.4.0-SNAPSHOT</li>
-        <li>Fecha de release: 18-11-2026</li>
-        <li th:text="'Perfil: ' + ${@entornoInfo.perfil}"></li>
-        <li th:text="'Base de datos: ' + ${@entornoInfo.baseDatos}"></li>
+        <li th:text="#{about.desarrollada}">Desarrollada por Nuria, Jose Antonio, Jesús, Zakaria</li>
+        <li th:text="#{about.version('1.4.0-SNAPSHOT')}">Versión 1.4.0-SNAPSHOT</li>
+        <li th:text="#{about.fechaRelease('18-11-2026')}">Fecha de release: 18-11-2026</li>
+        <li th:text="#{about.perfil(${@entornoInfo.perfil})}"></li>
+        <li th:text="#{about.baseDatos(${@entornoInfo.baseDatos})}"></li>
     </ul>
 </div>
 

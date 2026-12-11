@@ -7,6 +7,7 @@ import madstodolist.github.TokensGitHubException;
 import madstodolist.github.TokensGitHub;
 import madstodolist.github.TokenGitHub;
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.dto.UsuarioData;
 import madstodolist.oauth.CuentaExterna;
 import madstodolist.oauth.OAuthException;
@@ -58,6 +59,9 @@ public class OAuthController {
     @Autowired
     TokensGitHub tokensGitHub;
 
+    @Autowired
+    Mensajes mensajes;
+
     // La vinculación con GitHub para sincronizar vuelve por el mismo callback que el login;
     // se distingue porque su state empieza por este prefijo
     static final String PREFIJO_VINCULAR = "v.";
@@ -100,7 +104,7 @@ public class OAuthController {
             throw new UsuarioNoLogeadoException();
         }
         tokensGitHub.borra(idUsuario);
-        flash.addFlashAttribute("mensaje", "GitHub desvinculado: ya no se sincronizará nada a tu nombre");
+        flash.addFlashAttribute("mensaje", mensajes.texto("oauth.desvinculado"));
         return "redirect:/cuenta";
     }
 
@@ -111,21 +115,20 @@ public class OAuthController {
         session.removeAttribute(ATRIBUTO_STATE_VINCULAR);
         Long idUsuario = managerUserSession.usuarioLogeado();
         if (idUsuario == null) {
-            return volverAlLogin(flash, "Inicia sesión para vincular GitHub");
+            return volverAlLogin(flash, mensajes.texto("oauth.iniciaSesionParaVincular"));
         }
         if (error != null || code == null) {
-            flash.addFlashAttribute("error", "No se ha vinculado GitHub");
+            flash.addFlashAttribute("error", mensajes.texto("oauth.noVinculado"));
             return "redirect:/cuenta";
         }
         if (!iguales(stateEsperado, state)) {
-            flash.addFlashAttribute("error", "La vinculación con GitHub ha caducado o no es válida. Inténtalo de nuevo");
+            flash.addFlashAttribute("error", mensajes.texto("oauth.vinculacionCaducada"));
             return "redirect:/cuenta";
         }
         try {
             TokenGitHub token = gitHubOAuth.obtenTokenVinculacion(code, redirectUri("github"));
             tokensGitHub.guarda(idUsuario, token);
-            flash.addFlashAttribute("mensaje", "GitHub vinculado: lo que cambies en los equipos sincronizados "
-                    + "saldrá en GitHub a nombre de @" + token.getLogin());
+            flash.addFlashAttribute("mensaje", mensajes.texto("oauth.vinculado", token.getLogin()));
         } catch (OAuthException | TokensGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
@@ -160,11 +163,10 @@ public class OAuthController {
 
         if (error != null || code == null) {
             // p.ej. access_denied si el usuario pulsa «Cancelar» en GitHub o Google
-            return volverAlLogin(flash, "No se ha iniciado sesión con " + proveedor.getNombre());
+            return volverAlLogin(flash, mensajes.texto("oauth.noIniciado", proveedor.getNombre()));
         }
         if (!iguales(stateEsperado, state)) {
-            return volverAlLogin(flash, "El inicio de sesión con " + proveedor.getNombre()
-                    + " ha caducado o no es válido. Inténtalo de nuevo");
+            return volverAlLogin(flash, mensajes.texto("oauth.caducado", proveedor.getNombre()));
         }
 
         UsuarioData usuario;
@@ -172,12 +174,14 @@ public class OAuthController {
             CuentaExterna cuenta = proveedor.obtenCuenta(code, redirectUri(id));
             usuario = usuarioService.loginExterno(proveedor.getProveedorLogin(),
                     cuenta.getGithubLogin(), cuenta.getEmail(), cuenta.getNombre());
-        } catch (OAuthException | UsuarioServiceException e) {
+        } catch (OAuthException e) {
             return volverAlLogin(flash, e.getMessage());
+        } catch (UsuarioServiceException e) {
+            return volverAlLogin(flash, mensajes.error(e));
         }
 
         if (usuario.isBloqueado())
-            return volverAlLogin(flash, "El usuario está bloqueado, contacta con el administrador");
+            return volverAlLogin(flash, mensajes.texto("login.error.bloqueado"));
 
         // Nuevo identificador de sesión al entrar, para que no se pueda reutilizar el de antes
         request.changeSessionId();
