@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -902,9 +903,9 @@ public class TareaEquipoWebTest {
                         .param("titulo", "Sacar la basura")
                         .param("fechaInicio", "2026-12-15")
                         .param("fechaFin", "2026-12-01"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/nueva"))
-                .andExpect(flash().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
+                // se vuelve a pintar el formulario con el error y con lo que se había escrito
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
 
         // y la tarea no se ha creado
         assertThat(tareaService.allTareasEquipo(equipoId)).isEmpty();
@@ -985,9 +986,9 @@ public class TareaEquipoWebTest {
                         .param("responsableIds", anaId.toString())
                         .param("fechaInicio", "2026-12-10")
                         .param("fechaFin", "2026-12-05"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
-                .andExpect(flash().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
+                // se vuelve a pintar el formulario con el error y con lo que se había escrito
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("error", "La fecha de fin no puede ser anterior a la de inicio"));
 
         // THEN la tarea no ha cambiado
         TareaData tarea = tareaService.findById(tareaId);
@@ -1081,9 +1082,9 @@ public class TareaEquipoWebTest {
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/nueva")
                         .param("titulo", "Sacar la basura")
                         .param("recurrencia", "DIARIA"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/nueva"))
-                .andExpect(flash().attribute("error", "Una tarea recurrente necesita una fecha de inicio o de fin"));
+                // se vuelve a pintar el formulario con el error y con lo que se había escrito
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("error", "Una tarea recurrente necesita una fecha de inicio o de fin"));
 
         // y la tarea no se ha creado
         assertThat(tareaService.allTareasEquipo(equipoId)).isEmpty();
@@ -1140,9 +1141,9 @@ public class TareaEquipoWebTest {
                         .param("responsableIds", anaId.toString())
                         .param("fechaFin", "")
                         .param("recurrencia", "SEMANAL"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/equipos/" + equipoId + "/tareas/" + tareaId + "/editar"))
-                .andExpect(flash().attribute("error", "Una tarea recurrente necesita una fecha de inicio o de fin"));
+                // se vuelve a pintar el formulario con el error y con lo que se había escrito
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("error", "Una tarea recurrente necesita una fecha de inicio o de fin"));
 
         // THEN la tarea no ha cambiado: ni el título, ni la fecha, ni la recurrencia
         TareaData tarea = tareaService.findById(tareaId);

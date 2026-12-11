@@ -323,4 +323,36 @@ public class VolverWebTest {
         mockMvc.perform(post("/equipos/" + equipo + "/miembros/" + ana + "/lider"))
                 .andExpect(redirectedUrl("/equipos/" + equipo));
     }
+
+    // ---------- E. Si falla la validación, no se pierde lo escrito ----------
+
+    @Test
+    public void siFallaLaValidacionSeVuelveAlFormularioConLoEscritoYSuVolver() throws Exception {
+        Escenario e = new Escenario();
+        String volver = "/equipos/" + e.equipo + "/estados?destacadas=true";
+
+        for (String url : new String[]{"/equipos/" + e.equipo + "/tareas/nueva",
+                "/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar"}) {
+            String html = mockMvc.perform(post(url).param("titulo", "Desplegar en producción")
+                            .param("descripcion", "Con Docker").param("fechaInicio", "2026-12-20")
+                            .param("fechaFin", "2026-12-10").param("volver", volver))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(html).as(url).contains("La fecha de fin no puede ser anterior a la de inicio")
+                    .contains("value=\"Desplegar en producción\"").contains("Con Docker")
+                    .contains("value=\"2026-12-20\"");
+            assertGuardaVolver(html, volver);
+        }
+        // La tarea no ha cambiado
+        assertThat(tareaService.findById(e.tareaEquipo).getTitulo()).isEqualTo("Crear la API");
+
+        // Descripción personal vacía: se queda en la página con el error y su volver
+        String lista = "/usuarios/" + e.ana + "/tareas?estado=TODO";
+        String html = mockMvc.perform(post("/tareas/" + e.tareaPersonal + "/descripcion")
+                        .param("descripcion", "   ").param("volver", lista))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("La descripción no puede estar vacía");
+        assertGuardaVolver(html, lista);
+    }
 }
