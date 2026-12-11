@@ -780,6 +780,8 @@ Las plantillas Thymeleaf están en `src/main/resources/templates`. `fragments.ht
 
 El título de la pestaña del navegador (`fragments :: head (titulo)`) lleva delante el nombre del equipo o de la tarea, para distinguir varias pestañas abiertas aunque se corten: «Proyecto Web · Estados», «Proyecto Web · Miembros», «Crear la API · Editar», «Lavar coche · Tarea»…
 
+Los formularios para crear algo (tarea personal o de equipo, equipo y rol), el login y el registro se abren con el cursor en su primer campo (`autofocus`), para escribir sin hacer clic. Los de editar no lo llevan.
+
 ## Enlaces
 
 - [Tablero Trello](https://trello.com/b/fCOcYYIh/todolist-grupal-mads)
