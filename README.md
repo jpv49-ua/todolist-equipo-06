@@ -567,6 +567,8 @@ Navegador ──► Controller ──► Service ──► Repository ──► 
 
 `EquipoService` lanza `EquipoServiceException` si el nombre del equipo es vacío, si el equipo o el usuario no existen, si se añade un usuario que ya pertenece al equipo o si se elimina uno que no pertenece.
 
+Al salir de un equipo o ser expulsado (`EquipoService.eliminarUsuarioDeEquipo`), sus tareas del equipo no se borran: deja de ser responsable de ellas, y las que solo eran suyas pasan a *Sin asignar*. En un equipo conectado a GitHub, el interceptor de sincronización envía esas tareas y se le quita como assignee de sus issues; si alguien la cambió en GitHub en ese momento, sigue allí y aparece en la tarea como `@login`, que se puede quitar desde el reparto. También pierde sus roles del equipo, y no los recupera si vuelve a entrar. `RolEquipoService.rolesEquipo` y `rolesPorMiembro` solo muestran a los miembros actuales, por si alguien salió antes de este cambio.
+
 ### Categorías
 
 `Categoria` sigue el mismo patrón que `Tarea`: tiene un `usuario` o un `equipo` propietario (el otro queda a `null`). Tiene además un `color` (enum `ColorCategoriaEnum`, guardado como texto, por defecto `GRIS`) con su nombre y su código hexadecimal; las vistas lo usan como fondo de la etiqueta de la categoría. `Tarea` tiene una relación muchos a uno opcional con `Categoria` (columna `categoria_id`).
