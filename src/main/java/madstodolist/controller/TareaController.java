@@ -253,7 +253,7 @@ public class TareaController {
     @PostMapping("/tareas/{id}/descripcion")
     public String guardaDescripcion(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                    @RequestParam(value="volver", required=false) String volver,
-                                   RedirectAttributes flash, HttpSession session) {
+                                   Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -264,9 +264,12 @@ public class TareaController {
         try {
             tareaService.guardaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
-            // Si la descripción no es válida, volvemos al formulario mostrando el error
-            flash.addFlashAttribute("error", e.getMessage());
-            return "redirect:/tareas/" + idTarea;
+            // Si la descripción no es válida, se vuelve a pintar la página con el error y lo escrito
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
+            model.addAttribute("tarea", tarea);
+            model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas"));
+            return "detalleTarea";
         }
         flash.addFlashAttribute("mensaje", "Descripción guardada correctamente");
         return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas");

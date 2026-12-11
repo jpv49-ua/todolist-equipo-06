@@ -476,12 +476,20 @@ public class EquipoController {
     public String formNuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                        @ModelAttribute TareaData tareaData,
                                        @RequestParam(value="volver", required=false) String volver, Model model) {
+        // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
+        if (tareaData.getPrioridad() == null) {
+            tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
+        }
+        return pintaFormNuevaTareaEquipo(idEquipo, volver, model);
+    }
+
+    // El formulario de nueva tarea con lo que haya en tareaData: vacío, o lo escrito si falló al crearla
+    private String pintaFormNuevaTareaEquipo(Long idEquipo, String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
         // Adónde volver al crearla o al cancelar: la vista desde la que se abrió (ver Volver)
         model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
-
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
@@ -489,10 +497,6 @@ public class EquipoController {
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("prioridades", PrioridadTareaEnum.values());
         model.addAttribute("hitos", hitoService.hitosAbiertosEquipo(idEquipo));
-        // Una tarea nueva tiene prioridad MEDIA salvo que se elija otra
-        if (tareaData.getPrioridad() == null) {
-            tareaData.setPrioridad(PrioridadTareaEnum.MEDIA);
-        }
         return "formNuevaTareaEquipo";
     }
 
@@ -501,7 +505,7 @@ public class EquipoController {
                                    @ModelAttribute TareaData tareaData,
                                    @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
                                    @RequestParam(value="volver", required=false) String volver,
-                                   RedirectAttributes flash) {
+                                   Model model, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
@@ -522,9 +526,9 @@ public class EquipoController {
             tareaService.asignaRecurrencia(nueva.getId(), tareaData.getRecurrencia());
             tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         } catch (TareaServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
-            if (volver != null) flash.addAttribute("volver", volver);
-            return "redirect:/equipos/" + idEquipo + "/tareas/nueva";
+            // Se vuelve a pintar el formulario con el error y con lo que se había escrito
+            model.addAttribute("error", e.getMessage());
+            return pintaFormNuevaTareaEquipo(idEquipo, volver, model);
         }
         flash.addFlashAttribute("mensaje", "Tarea añadida al equipo correctamente");
         return Volver.redirige(volver, "/equipos/" + idEquipo);
@@ -534,13 +538,19 @@ public class EquipoController {
     public String formEditarTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                         @PathVariable(value="idTarea") Long idTarea,
                                         @RequestParam(value="volver", required=false) String volver, Model model) {
+        comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+        model.addAttribute("tareaData", tarea);
+        return pintaFormEditarTareaEquipo(idEquipo, tarea, volver, model);
+    }
+
+    // El formulario de edición con lo que haya en tareaData: la tarea, o lo escrito si falló al guardarla
+    private String pintaFormEditarTareaEquipo(Long idEquipo, TareaData tarea, String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
-        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
 
         // Adónde volver al guardar o al cancelar: la vista desde la que se abrió (ver Volver)
         model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
-
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
@@ -551,7 +561,6 @@ public class EquipoController {
         model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo).stream()
                 .filter(h -> !h.isCerrado() || h.getId().equals(tarea.getHitoId()))
                 .collect(Collectors.toList()));
-        model.addAttribute("tareaData", tarea);
         return "formEditarTareaEquipo";
     }
 
@@ -561,10 +570,10 @@ public class EquipoController {
                                     @ModelAttribute TareaData tareaData,
                                     @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
                                     @RequestParam(value="volver", required=false) String volver,
-                                    RedirectAttributes flash) {
+                                    Model model, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
-        comprobarTareaDeEquipo(idEquipo, idTarea);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
 
         try {
             // Se comprueban las fechas y la recurrencia antes de cambiar nada
@@ -582,9 +591,10 @@ public class EquipoController {
             tareaService.asignaRecurrencia(idTarea, tareaData.getRecurrencia());
             tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
-            if (volver != null) flash.addAttribute("volver", volver);
-            return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";
+            // Se vuelve a pintar el formulario con el error y con lo que se había escrito
+            tareaData.setId(idTarea);
+            model.addAttribute("error", e.getMessage());
+            return pintaFormEditarTareaEquipo(idEquipo, tarea, volver, model);
         }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return Volver.redirige(volver, "/equipos/" + idEquipo);

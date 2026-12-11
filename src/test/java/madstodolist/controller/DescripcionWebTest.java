@@ -153,8 +153,9 @@ public class DescripcionWebTest {
 
         this.mockMvc.perform(post("/tareas/" + ids.get("tareaId") + "/descripcion")
                         .param("descripcion", "   "))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/tareas/" + ids.get("tareaId")));
+                // se queda en el detalle, con el error
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("La descripción no puede estar vacía")));
 
         assertThat(tareaService.findById(ids.get("tareaId")).getDescripcion()).isEqualTo("Comprar jabón");
     }
