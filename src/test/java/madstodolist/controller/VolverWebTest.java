@@ -355,4 +355,15 @@ public class VolverWebTest {
         assertThat(html).contains("La descripción no puede estar vacía");
         assertGuardaVolver(html, lista);
     }
+
+    // En el Reparto, el título de cada tarjeta abre su edición y al guardar se vuelve al Reparto
+    @Test
+    public void enElRepartoElTituloDeLaTareaAbreSuEdicion() throws Exception {
+        Escenario e = new Escenario();
+        String reparto = "/equipos/" + e.equipo + "/reparto";
+        String editar = "/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar?volver=" + reparto;
+
+        assertThat(e.html(reparto)).containsPattern(
+                "<a class=\"tarjeta-reparto-titulo\"[^>]*href=\"" + java.util.regex.Pattern.quote(editar) + "\"[^>]*>Crear la API</a>");
+    }
 }
