@@ -37,16 +37,24 @@ UPDATE public.equipos SET administrador_id = 1 WHERE id = 1;
 UPDATE public.equipos SET administrador_id = 5 WHERE id = 2;
 UPDATE public.equipos SET administrador_id = 4 WHERE id = 3;
 
--- Roles de los equipos y su reparto entre los miembros
+-- Roles de los equipos (dos en cada uno) y su reparto entre los miembros
 INSERT INTO public.roles_equipo (id, nombre, equipo_id) VALUES
-                                                            (1, 'Frontend', 1),
-                                                            (2, 'Backend',  1),
-                                                            (3, 'Diseño',   2);
+    (1, 'Frontend',       1),
+    (2, 'Backend',        1),
+    (3, 'Diseño',         2),
+    (4, 'Desarrollo',     2),
+    (5, 'Redes sociales', 3),
+    (6, 'Contenidos',     3);
 
+-- Frontend: Ana; Backend: Luis y user; Diseño: Marta; Desarrollo: user y Ana;
+-- Redes sociales: Marta; Contenidos: Luis
 INSERT INTO public.rol_usuario (fk_rol, fk_usuario) VALUES
-                                                        (1, 3),
-                                                        (2, 4), (2, 1),
-                                                        (3, 5);
+    (1, 3),
+    (2, 4), (2, 1),
+    (3, 5),
+    (4, 1), (4, 3),
+    (5, 5),
+    (6, 4);
 
 -- Categorías: personales de user, Ana, Luis y Marta, y de los equipos Proyecto Web y App Móvil
 INSERT INTO public.categorias (id, nombre, color, usuario_id, equipo_id) VALUES

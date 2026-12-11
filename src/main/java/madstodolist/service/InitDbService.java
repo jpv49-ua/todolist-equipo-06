@@ -60,8 +60,17 @@ public class InitDbService {
         // Con un límite de 2 tareas en progreso (y ya tiene 2)
         web.setLimiteEnProgreso(2);
         web = equipoRepository.save(web);
-        Equipo movil = crearEquipo("App Móvil", user, marta, ana);
+        // user lidera Proyecto Web; en App Móvil es un miembro más (para probar los dos casos de permisos)
+        Equipo movil = crearEquipo("App Móvil", marta, user, ana);
         Equipo marketing = crearEquipo("Marketing", luis, marta);
+
+        // Roles de los equipos y su reparto entre los miembros
+        crearRol(web, "Frontend", ana);
+        crearRol(web, "Backend", luis, user);
+        crearRol(movil, "Diseño", marta);
+        crearRol(movil, "Desarrollo", user, ana);
+        crearRol(marketing, "Redes sociales", marta);
+        crearRol(marketing, "Contenidos", luis);
 
         // Categorías personales de user
         Categoria personal = crearCategoria(new Categoria(user, "Personal"), ColorCategoriaEnum.AZUL);
