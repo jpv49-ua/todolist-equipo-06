@@ -26,6 +26,15 @@ public class RolEquipoServiceTest {
     @Autowired
     RolEquipoService rolEquipoService;
 
+    @Autowired
+    madstodolist.repository.EquipoRepository equipoRepository;
+
+    @Autowired
+    madstodolist.repository.UsuarioRepository usuarioRepository;
+
+    @Autowired
+    org.springframework.transaction.support.TransactionTemplate transaccion;
+
     private Long addUsuarioBD(String email, String nombre) {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail(email);
@@ -136,5 +145,50 @@ public class RolEquipoServiceTest {
 
         assertThat(rolEquipoService.rolesEquipo(equipoId)).isEmpty();
         assertThat(equipoService.esMiembroDeEquipo(equipoId, anaId)).isTrue();
+    }
+
+    // ---------- Al salir o ser expulsado del equipo se pierden sus roles ----------
+
+    private static List<String> miembrosDe(List<RolEquipoData> roles, String nombreRol) {
+        return roles.stream().filter(r -> r.getNombre().equals(nombreRol)).findFirst().orElseThrow()
+                .getMiembros().stream().map(UsuarioData::getNombre).collect(java.util.stream.Collectors.toList());
+    }
+
+    @Test
+    public void alExpulsarAUnMiembroPierdeSusRolesYNoLosRecuperaAlVolver() {
+        Long anaId = addUsuarioBD("ana@ua", "Ana García");
+        Long luisId = addUsuarioBD("luis@ua", "Luis Pérez");
+        Long equipoId = equipoService.crearEquipo("Proyecto Web", anaId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long backend = rolEquipoService.crearRol(equipoId, "Backend").getId();
+        rolEquipoService.asignarRol(backend, anaId);
+        rolEquipoService.asignarRol(backend, luisId);
+
+        equipoService.eliminarUsuarioDeEquipo(equipoId, luisId);
+
+        assertThat(miembrosDe(rolEquipoService.rolesEquipo(equipoId), "Backend")).containsExactly("Ana García");
+        assertThat(rolEquipoService.rolesPorMiembro(equipoId)).containsOnlyKeys(anaId);
+
+        // Si vuelve a entrar, no tiene el rol
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        assertThat(miembrosDe(rolEquipoService.rolesEquipo(equipoId), "Backend")).containsExactly("Ana García");
+        assertThat(rolEquipoService.rolesPorMiembro(equipoId)).doesNotContainKey(luisId);
+    }
+
+    // Quien salió antes de este arreglo sigue apuntado en el rol: no se muestra
+    @Test
+    public void losRolesSoloMuestranALosMiembrosActuales() {
+        Long anaId = addUsuarioBD("ana@ua", "Ana García");
+        Long luisId = addUsuarioBD("luis@ua", "Luis Pérez");
+        Long equipoId = equipoService.crearEquipo("Proyecto Web", anaId).getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long backend = rolEquipoService.crearRol(equipoId, "Backend").getId();
+        rolEquipoService.asignarRol(backend, luisId);
+        // Sale del equipo sin pasar por EquipoService, como antes del arreglo
+        transaccion.executeWithoutResult(t -> equipoRepository.findById(equipoId).orElseThrow()
+                .removeUsuario(usuarioRepository.findById(luisId).orElseThrow()));
+
+        assertThat(miembrosDe(rolEquipoService.rolesEquipo(equipoId), "Backend")).isEmpty();
+        assertThat(rolEquipoService.rolesPorMiembro(equipoId)).doesNotContainKey(luisId);
     }
 }
