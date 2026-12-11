@@ -303,7 +303,7 @@ public class IdiomaEquiposWebTest {
         this.mockMvc.perform(get("/equipos/" + equipoId + "/roles/" + rolId + "/editar").cookie(INGLES))
                 .andExpect(content().string(allOf(
                         containsString("<title>Edit role</title>"),
-                        containsString("It can&#39;t be repeated within the team."),
+                        containsString("It cannot be repeated within the team."),
                         containsString(">Save changes</button>"))));
     }
 
@@ -387,7 +387,7 @@ public class IdiomaEquiposWebTest {
         // WHEN, THEN
         // los errores que vienen de los servicios se muestran en inglés
         this.mockMvc.perform(post("/equipos/nuevo").cookie(INGLES).param("nombre", " "))
-                .andExpect(model().attribute("error", "The team name can't be empty"));
+                .andExpect(model().attribute("error", "The team name cannot be empty"));
         this.mockMvc.perform(post("/equipos/nuevo").cookie(INGLES).param("nombre", "Nuevo")
                         .param("privado", "true").param("password", " "))
                 .andExpect(model().attribute("error", "A private team needs a password"));
@@ -398,7 +398,7 @@ public class IdiomaEquiposWebTest {
                 .andExpect(flash().attribute("error", "Wrong password"));
         this.mockMvc.perform(post("/equipos/" + equipoId + "/salir").cookie(INGLES))
                 .andExpect(flash().attribute("error",
-                        "The leader can't leave the team without handing over the leadership first"));
+                        "The leader cannot leave the team without handing over the leadership first"));
         this.mockMvc.perform(post("/equipos/" + equipoId + "/roles/nuevo").cookie(INGLES).param("nombre", "frontend"))
                 .andExpect(flash().attribute("error",
                         "Team " + equipoId + " already has a role called frontend"));
