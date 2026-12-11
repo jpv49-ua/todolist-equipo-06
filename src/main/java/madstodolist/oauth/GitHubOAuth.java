@@ -19,6 +19,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 import java.time.LocalDateTime;
 import java.util.Collections;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 // Inicio de sesión con GitHub (OAuth App).
 // Documentación: https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps
 @Component
@@ -80,7 +82,7 @@ public class GitHubOAuth implements ProveedorOAuth {
             JsonNode usuario = get("/user", token);
             String login = texto(usuario, "login");
             if (login == null)
-                throw new OAuthException("GitHub no ha devuelto el usuario");
+                throw new OAuthException("oauth.error.sinUsuario", args());
 
             // El email principal y verificado de la cuenta
             String email = null;
@@ -91,11 +93,11 @@ public class GitHubOAuth implements ProveedorOAuth {
                 }
             }
             if (email == null)
-                throw new OAuthException("Tu cuenta de GitHub no tiene un email principal verificado");
+                throw new OAuthException("oauth.error.sinEmailGitHub", args());
 
             return new CuentaExterna(login, email, texto(usuario, "name"));
         } catch (RestClientException e) {
-            throw new OAuthException("No se ha podido conectar con GitHub. Inténtalo de nuevo", e);
+            throw new OAuthException("oauth.error.noConecta", args("GitHub"), e);
         }
     }
 
@@ -120,14 +122,13 @@ public class GitHubOAuth implements ProveedorOAuth {
             JsonNode respuesta = postToken(parametros);
             String acceso = texto(respuesta, "access_token");
             if (acceso == null)
-                throw new OAuthException("GitHub no ha aceptado la vinculación ("
-                        + (respuesta == null ? "sin respuesta" : respuesta.path("error").asText("sin token")) + ")");
+                throw rechazo("oauth.error.vinculacionRechazada", respuesta);
             String login = texto(get("/user", acceso), "login");
             if (login == null)
-                throw new OAuthException("GitHub no ha devuelto el usuario");
+                throw new OAuthException("oauth.error.sinUsuario", args());
             return token(login, respuesta);
         } catch (RestClientException e) {
-            throw new OAuthException("No se ha podido conectar con GitHub. Inténtalo de nuevo", e);
+            throw new OAuthException("oauth.error.noConecta", args("GitHub"), e);
         }
     }
 
@@ -140,11 +141,10 @@ public class GitHubOAuth implements ProveedorOAuth {
             parametros.add("refresh_token", refreshToken);
             JsonNode respuesta = postToken(parametros);
             if (texto(respuesta, "access_token") == null)
-                throw new OAuthException("GitHub no ha renovado el token ("
-                        + (respuesta == null ? "sin respuesta" : respuesta.path("error").asText("sin token")) + ")");
+                throw rechazo("oauth.error.renovacionRechazada", respuesta);
             return token(null, respuesta);
         } catch (RestClientException e) {
-            throw new OAuthException("No se ha podido conectar con GitHub", e);
+            throw new OAuthException("oauth.error.noConectaRenovar", args(), e);
         }
     }
 
@@ -180,8 +180,7 @@ public class GitHubOAuth implements ProveedorOAuth {
         String token = texto(respuesta, "access_token");
         if (token == null)
             // p.ej. bad_verification_code si el código ha caducado o ya se ha usado
-            throw new OAuthException("GitHub no ha aceptado el inicio de sesión ("
-                    + (respuesta == null ? "sin respuesta" : respuesta.path("error").asText("sin token")) + ")");
+            throw rechazo("oauth.error.loginRechazadoGitHub", respuesta);
         return token;
     }
 
@@ -191,8 +190,21 @@ public class GitHubOAuth implements ProveedorOAuth {
         cabeceras.set(HttpHeaders.ACCEPT, "application/vnd.github+json");
         JsonNode respuesta = restTemplate.exchange(URL_API + ruta, HttpMethod.GET, new HttpEntity<>(cabeceras), JsonNode.class).getBody();
         if (respuesta == null)
-            throw new OAuthException("GitHub no ha devuelto datos");
+            throw new OAuthException("oauth.error.sinDatos", args());
         return respuesta;
+    }
+
+    // GitHub no ha dado el token: el motivo es su error (que no se traduce), o «sin respuesta» o
+    // «sin token» si no lo dice, cada uno con su código (<codigo>.sinRespuesta, <codigo>.sinToken)
+    private static OAuthException rechazo(String codigo, JsonNode respuesta) {
+        if (respuesta == null) {
+            return new OAuthException(codigo + ".sinRespuesta", args());
+        }
+        String error = respuesta.path("error").asText(null);
+        if (error == null) {
+            return new OAuthException(codigo + ".sinToken", args());
+        }
+        return new OAuthException(codigo, args(error));
     }
 
     static String texto(JsonNode nodo, String campo) {

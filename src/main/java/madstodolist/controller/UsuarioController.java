@@ -214,13 +214,13 @@ public class UsuarioController {
             throw new UsuarioNotFoundException();
 
         if (usuarioRegistrado.isAdmin()) {
-            flash.addFlashAttribute("error", "No se puede bloquear al administrador");
+            flash.addFlashAttribute("error", mensajes.texto("usuario.error.bloquearAdministrador"));
             return "redirect:/registrados";
         }
 
         usuarioService.setBloqueoUsuario(idUsuario, bloqueado);
-        flash.addFlashAttribute("mensaje", "Usuario " + usuarioRegistrado.getEmail() +
-                (bloqueado ? " bloqueado" : " habilitado") + " correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto(bloqueado ? "usuarios.bloqueado" : "usuarios.habilitado",
+                usuarioRegistrado.getEmail()));
         return "redirect:/registrados";
     }
 }
