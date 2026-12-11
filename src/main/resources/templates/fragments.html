@@ -75,7 +75,7 @@
         <nav class="barra-inferior d-lg-none" aria-label="Accesos rápidos">
             <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
             <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a>
-            <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
+            <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}"
                title="Nueva tarea"><span class="visually-hidden">Nueva tarea</span></a>
             <a class="icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}">Categorías</a>
             <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}">Cuenta</a>
@@ -493,7 +493,7 @@
             <span class="flex-shrink-0 text-nowrap">
             <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
             <a class="boton-icono"
-               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"
                title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                 <form class="d-inline" method="post"
                       th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">

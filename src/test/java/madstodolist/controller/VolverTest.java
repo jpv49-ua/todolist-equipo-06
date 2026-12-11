@@ -26,4 +26,12 @@ public class VolverTest {
             assertThat(Volver.redirige(volver, POR_DEFECTO)).isEqualTo("redirect:" + POR_DEFECTO);
         }
     }
+
+    @Test
+    public void laUrlActualNoArrastraElVolverDeLaPropiaPagina() {
+        assertThat(UrlActualAdvice.sinVolver(null)).isEmpty();
+        assertThat(UrlActualAdvice.sinVolver("hito=2&destacadas=true")).isEqualTo("hito=2&destacadas=true");
+        assertThat(UrlActualAdvice.sinVolver("volver=%2Fequipos%2F1")).isEmpty();
+        assertThat(UrlActualAdvice.sinVolver("hito=2&volver=%2Fequipos%2F1&buscar=api")).isEqualTo("hito=2&buscar=api");
+    }
 }

@@ -205,7 +205,8 @@ public class BarraMenuWebTest {
                         "class=\"barra-inferior",
                         "href=\"/usuarios/" + usuarioId + "/tareas\"",
                         "href=\"/equipos\"",
-                        "href=\"/usuarios/" + usuarioId + "/tareas/nueva\"",
+                        // vuelve a la página en la que se pulsó (ver Volver)
+                        "href=\"/usuarios/" + usuarioId + "/tareas/nueva?volver=/usuarios/" + usuarioId + "/tareas\"",
                         "href=\"/usuarios/" + usuarioId + "/categorias\"",
                         "href=\"/cuenta\"")));
     }

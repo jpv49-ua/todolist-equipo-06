@@ -16,7 +16,7 @@
             <p th:text="${#lists.size(miembrosReparto)} + (${#lists.size(miembrosReparto) == 1} ? ' miembro' : ' miembros')
                         + ' · ' + ${numTareas} + (${numTareas == 1} ? ' tarea' : ' tareas')"></p>
         </div>
-        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">+ Nueva tarea</a>
+        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
     </div>
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='reparto')"></nav>

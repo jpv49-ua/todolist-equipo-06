@@ -33,6 +33,7 @@
     <div class="row mt-3">
         <div class="col-6">
             <form method="post" th:action="@{/tareas/{id}/descripcion(id=${tarea.id})}" th:object="${tareaData}">
+                <input type="hidden" name="volver" th:value="${volver}"/>
                 <div class="mb-3">
                     <label for="descripcion-texto"
                            th:text="${#strings.isEmpty(tarea.descripcion)} ? 'Añadir descripción:' : 'Modificar descripción:'"></label>
@@ -41,7 +42,7 @@
                     <div class="form-text">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
                 </div>
                 <button class="btn btn-outline-primary" type="submit">Guardar descripción</button>
-                <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Volver a las tareas</a>
+                <a class="btn btn-link" th:href="@{${volver}}">Volver</a>
             </form>
         </div>
     </div>

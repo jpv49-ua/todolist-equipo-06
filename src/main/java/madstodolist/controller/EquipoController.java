@@ -456,9 +456,13 @@ public class EquipoController {
 
     @GetMapping("/equipos/{id}/tareas/nueva")
     public String formNuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
-                                       @ModelAttribute TareaData tareaData, Model model) {
+                                       @ModelAttribute TareaData tareaData,
+                                       @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
+
+        // Adónde volver al crearla o al cancelar: la vista desde la que se abrió (ver Volver)
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
@@ -478,6 +482,7 @@ public class EquipoController {
     public String nuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                    @ModelAttribute TareaData tareaData,
                                    @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
+                                   @RequestParam(value="volver", required=false) String volver,
                                    RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -500,18 +505,23 @@ public class EquipoController {
             tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            if (volver != null) flash.addAttribute("volver", volver);
             return "redirect:/equipos/" + idEquipo + "/tareas/nueva";
         }
         flash.addFlashAttribute("mensaje", "Tarea añadida al equipo correctamente");
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
     public String formEditarTareaEquipo(@PathVariable(value="id") Long idEquipo,
-                                        @PathVariable(value="idTarea") Long idTarea, Model model) {
+                                        @PathVariable(value="idTarea") Long idTarea,
+                                        @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
         TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+
+        // Adónde volver al guardar o al cancelar: la vista desde la que se abrió (ver Volver)
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo));
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
@@ -532,6 +542,7 @@ public class EquipoController {
                                     @PathVariable(value="idTarea") Long idTarea,
                                     @ModelAttribute TareaData tareaData,
                                     @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
+                                    @RequestParam(value="volver", required=false) String volver,
                                     RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -554,10 +565,11 @@ public class EquipoController {
             tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            if (volver != null) flash.addAttribute("volver", volver);
             return "redirect:/equipos/" + idEquipo + "/tareas/" + idTarea + "/editar";
         }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
     // Borra una tarea del equipo. Solo puede hacerlo un miembro del equipo. Vuelve al detalle,

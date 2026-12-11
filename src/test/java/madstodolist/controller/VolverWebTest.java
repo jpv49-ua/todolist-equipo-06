@@ -63,11 +63,21 @@ public class VolverWebTest {
             equipoService.añadirUsuarioAEquipo(equipo, ana);
             tareaEquipo = tareaService.nuevaTareaEquipo(equipo, ana, "Crear la API").getId();
             tareaPersonal = tareaService.nuevaTareaUsuario(ana, "Comprar pan").getId();
+            // Con fechas de hoy, para que salgan en los calendarios
+            java.time.LocalDate hoy = java.time.LocalDate.now();
+            tareaService.asignaFechas(tareaEquipo, hoy, hoy);
+            tareaService.asignaFechas(tareaPersonal, hoy, hoy);
             when(managerUserSession.usuarioLogeado()).thenReturn(ana);
         }
 
         String html(String url) throws Exception {
             return mockMvc.perform(get(url)).andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+        }
+
+        // Un formulario abierto con volver
+        String html(String url, String volver) throws Exception {
+            return mockMvc.perform(get(url).param("volver", volver)).andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString();
         }
     }
@@ -86,7 +96,7 @@ public class VolverWebTest {
         Escenario e = new Escenario();
         String estados = "/equipos/" + e.equipo + "/estados";
 
-        String html = e.html(estados + "?hito=7&destacadas=true");
+        String html = e.html(estados + "?responsable=" + e.ana + "&destacadas=false");
         assertThat(html)
                 .contains("/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar?volver=" + estados)
                 .contains("/equipos/" + e.equipo + "/tareas/nueva?volver=" + estados);
@@ -106,7 +116,7 @@ public class VolverWebTest {
         String volver = "/equipos/" + e.equipo + "/estados?hito=7&destacadas=true";
         String url = "/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar";
 
-        assertGuardaVolver(e.html(url + "?volver=" + java.net.URLEncoder.encode(volver, "UTF-8")), volver);
+        assertGuardaVolver(e.html(url, volver), volver);
 
         mockMvc.perform(post(url).param("titulo", "Crear la API REST").param("volver", volver))
                 .andExpect(redirectedUrl(volver));
@@ -123,7 +133,7 @@ public class VolverWebTest {
         String volver = "/equipos/" + e.equipo + "/cronograma?desde=2026-12-07&agrupar=hito";
         String url = "/equipos/" + e.equipo + "/tareas/nueva";
 
-        assertGuardaVolver(e.html(url + "?volver=" + java.net.URLEncoder.encode(volver, "UTF-8")), volver);
+        assertGuardaVolver(e.html(url, volver), volver);
 
         mockMvc.perform(post(url).param("titulo", "Escribir los tests").param("volver", volver))
                 .andExpect(redirectedUrl(volver));
@@ -135,7 +145,7 @@ public class VolverWebTest {
     public void lasTareasPersonalesVuelvenAlCalendarioOALaListaConSusFiltros() throws Exception {
         Escenario e = new Escenario();
         String calendario = "/usuarios/" + e.ana + "/calendario?mes=" + java.time.YearMonth.now();
-        String lista = "/usuarios/" + e.ana + "/tareas?destacadas=true&buscar=pan";
+        String lista = "/usuarios/" + e.ana + "/tareas?estado=TODO&buscar=pan";
 
         assertThat(e.html(calendario)).contains("/tareas/" + e.tareaPersonal + "/editar?volver=/usuarios/" + e.ana + "/calendario");
         assertThat(e.html(lista))
@@ -143,8 +153,7 @@ public class VolverWebTest {
                 .contains("/usuarios/" + e.ana + "/tareas/nueva?volver=/usuarios/" + e.ana + "/tareas");
 
         // Editar
-        assertGuardaVolver(e.html("/tareas/" + e.tareaPersonal + "/editar?volver="
-                + java.net.URLEncoder.encode(calendario, "UTF-8")), calendario);
+        assertGuardaVolver(e.html("/tareas/" + e.tareaPersonal + "/editar", calendario), calendario);
         mockMvc.perform(post("/tareas/" + e.tareaPersonal + "/editar").param("titulo", "Comprar pan integral")
                         .param("volver", calendario))
                 .andExpect(redirectedUrl(calendario));
@@ -153,15 +162,13 @@ public class VolverWebTest {
                 .andExpect(redirectedUrl("/usuarios/" + e.ana + "/tareas"));
 
         // Nueva
-        assertGuardaVolver(e.html("/usuarios/" + e.ana + "/tareas/nueva?volver="
-                + java.net.URLEncoder.encode(lista, "UTF-8")), lista);
+        assertGuardaVolver(e.html("/usuarios/" + e.ana + "/tareas/nueva", lista), lista);
         mockMvc.perform(post("/usuarios/" + e.ana + "/tareas/nueva").param("titulo", "Pagar la luz")
                         .param("volver", lista))
                 .andExpect(redirectedUrl(lista));
 
         // Descripción
-        assertGuardaVolver(e.html("/tareas/" + e.tareaPersonal + "?volver="
-                + java.net.URLEncoder.encode(lista, "UTF-8")), lista);
+        assertGuardaVolver(e.html("/tareas/" + e.tareaPersonal, lista), lista);
         mockMvc.perform(post("/tareas/" + e.tareaPersonal + "/descripcion").param("descripcion", "De centeno")
                         .param("volver", lista))
                 .andExpect(redirectedUrl(lista));

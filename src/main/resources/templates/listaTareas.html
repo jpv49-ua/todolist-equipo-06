@@ -17,7 +17,7 @@
         <div class="cabecera-acciones">
             <nav th:replace="fragments :: selectorVista (urlLista=${'/usuarios/' + usuario.id + '/tareas'},
                  urlCalendario=${'/usuarios/' + usuario.id + '/calendario'}, activa='lista')"></nav>
-            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+            <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a>
         </div>
     </div>
 
@@ -103,11 +103,11 @@
             <td class="celda-descripcion small">
                 <!-- Sin descripción: solo se puede añadir -->
                 <a th:if="${#strings.isEmpty(tarea.descripcion)}" class="text-decoration-none"
-                   th:href="@{/tareas/{id}(id=${tarea.id})}">+ añadir descripción</a>
+                   th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}">+ añadir descripción</a>
                 <!-- Con descripción: se muestra su primera línea (la completa, en el detalle) y se puede editar o borrar -->
                 <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
                     <span class="text-body-secondary" th:text="${@markdown.primeraLinea(tarea.descripcion)}"></span>
-                    <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id})}"
+                    <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}"
                        title="Ver o editar la descripción" aria-label="Ver o editar la descripción"><svg th:replace="fragments :: iconoEditar"></svg></a>
                     <button class="boton-icono peligro" type="button"
                             title="Borrar descripción" aria-label="Borrar descripción"
@@ -128,7 +128,7 @@
                 </form>
             </td>
             <td class="tarea-acciones">
-                <a class="boton-icono" th:href="@{/tareas/{id}/editar(id=${tarea.id})}"
+                <a class="boton-icono" th:href="@{/tareas/{id}/editar(id=${tarea.id},volver=${urlActual})}"
                    title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                 <!-- Sin confirmación: el borrado se puede deshacer con el aviso o con Ctrl+Z / ⌘+Z -->
                 <form class="d-inline" method="post" th:action="@{/tareas/{id}/borrar(id=${tarea.id})}">
@@ -142,7 +142,7 @@
     </table>
 
     <!-- En móvil la nueva tarea se crea con el botón + de la barra de abajo -->
-    <p class="d-lg-none"><a class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a></p>
+    <p class="d-lg-none"><a class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>

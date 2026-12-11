@@ -51,7 +51,7 @@
                           th:attr="aria-current=${dia.hoy} ? 'date'"></span>
                     <a th:each="tarea : ${dia.tareas}" class="calendario-tarea"
                        th:classappend="'estado-' + ${tarea.estado?.name()}"
-                       th:href="@{${urlTareas + tarea.id + '/editar'}}"
+                       th:href="@{${urlTareas + tarea.id + '/editar'}(volver=${urlActual})}"
                        th:title="${tarea.titulo}" th:text="${tarea.titulo}"></a>
                 </td>
             </tr>

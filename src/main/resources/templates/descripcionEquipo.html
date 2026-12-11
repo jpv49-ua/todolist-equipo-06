@@ -66,7 +66,7 @@
                         <a class="btn btn-outline-primary btn-sm me-2" th:if="${esLider}"
                            th:href="@{/equipos/{id}/roles/nuevo(id=${equipo.id})}">+ Nuevo rol</a>
                         <a class="btn btn-outline-primary btn-sm" th:if="${esMiembro}"
-                           th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}">+ Nueva tarea</a>
+                           th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}">+ Nueva tarea</a>
                     </div>
                 </div>
 
@@ -316,7 +316,7 @@
                                 <button class="btn btn-outline-success btn-sm" type="submit">Cogerla</button>
                             </form>
                             <a class="boton-icono"
-                               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
+                               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"
                                title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">

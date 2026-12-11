@@ -52,10 +52,13 @@ public class TareaController {
 
     @GetMapping("/usuarios/{id}/tareas/nueva")
     public String formNuevaTarea(@PathVariable(value="id") Long idUsuario,
-                                 @ModelAttribute TareaData tareaData, Model model,
+                                 @ModelAttribute TareaData tareaData,
+                                 @RequestParam(value="volver", required=false) String volver, Model model,
                                  HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
+        // Adónde volver al crearla o al cancelar: la página desde la que se abrió (ver Volver)
+        model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + idUsuario + "/tareas"));
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
@@ -71,6 +74,7 @@ public class TareaController {
     @PostMapping("/usuarios/{id}/tareas/nueva")
     public String nuevaTarea(@PathVariable(value="id") Long idUsuario, @ModelAttribute TareaData tareaData,
                              @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
+                             @RequestParam(value="volver", required=false) String volver,
                              Model model, RedirectAttributes flash,
                              HttpSession session) {
 
@@ -84,7 +88,7 @@ public class TareaController {
                     tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             model.addAttribute("error", e.getMessage());
-            return formNuevaTarea(idUsuario, tareaData, model, session);
+            return formNuevaTarea(idUsuario, tareaData, volver, model, session);
         }
 
         TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
@@ -97,7 +101,7 @@ public class TareaController {
         tareaService.asignaRecurrencia(nueva.getId(), tareaData.getRecurrencia());
         tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
-        return "redirect:/usuarios/" + idUsuario + "/tareas";
+        return Volver.redirige(volver, "/usuarios/" + idUsuario + "/tareas");
      }
 
     @GetMapping("/usuarios/{id}/tareas")
@@ -158,7 +162,9 @@ public class TareaController {
     }
 
     // Datos que necesita el formulario de edición de una tarea personal, además de tareaData
-    private void preparaFormEditarTarea(TareaData tarea, Model model) {
+    private void preparaFormEditarTarea(TareaData tarea, String volver, Model model) {
+        // Adónde volver al guardar o al cancelar: la página desde la que se abrió (ver Volver)
+        model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas"));
         model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
         model.addAttribute("tarea", tarea);
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(tarea.getUsuarioId()));
@@ -167,7 +173,7 @@ public class TareaController {
 
     @GetMapping("/tareas/{id}/editar")
     public String formEditaTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
-                                 Model model, HttpSession session) {
+                                 @RequestParam(value="volver", required=false) String volver, Model model, HttpSession session) {
 
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -176,7 +182,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
-        preparaFormEditarTarea(tarea, model);
+        preparaFormEditarTarea(tarea, volver, model);
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setCategoriaIds(tarea.getCategoriaIds());
         tareaData.setPrioridad(tarea.getPrioridad());
@@ -190,6 +196,7 @@ public class TareaController {
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
                                        @RequestParam(value = "prioridad", required = false) String prioridadEnviada,
+                                       @RequestParam(value="volver", required=false) String volver,
                                        Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -208,7 +215,7 @@ public class TareaController {
                     tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
             model.addAttribute("error", e.getMessage());
-            preparaFormEditarTarea(tarea, model);
+            preparaFormEditarTarea(tarea, volver, model);
             return "formEditarTarea";
         }
 
@@ -222,12 +229,12 @@ public class TareaController {
         tareaService.asignaRecurrencia(idTarea, tareaData.getRecurrencia());
         tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
-        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+        return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas");
     }
 
     @GetMapping("/tareas/{id}")
     public String detalleTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
-                               Model model, HttpSession session) {
+                               @RequestParam(value="volver", required=false) String volver, Model model, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -238,12 +245,14 @@ public class TareaController {
         UsuarioData usuario = usuarioService.findById(tarea.getUsuarioId());
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
+        model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas"));
         tareaData.setDescripcion(tarea.getDescripcion());
         return "detalleTarea";
     }
 
     @PostMapping("/tareas/{id}/descripcion")
     public String guardaDescripcion(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+                                   @RequestParam(value="volver", required=false) String volver,
                                    RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -260,7 +269,7 @@ public class TareaController {
             return "redirect:/tareas/" + idTarea;
         }
         flash.addFlashAttribute("mensaje", "Descripción guardada correctamente");
-        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+        return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas");
     }
 
     @DeleteMapping("/tareas/{id}/descripcion")
