@@ -65,6 +65,14 @@ public class InitDbServiceTest {
         // Tareas en los tres estados y destacadas
         assertThat(contar("SELECT COUNT(DISTINCT estado) FROM tareas")).isEqualTo(3);
         assertThat(contar("SELECT COUNT(*) FROM tareas WHERE destacada = TRUE")).isEqualTo(10);
+        // Tareas de las tres prioridades y sin prioridad, para ver las etiquetas de colores
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE prioridad = 'ALTA'")).isEqualTo(10);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE prioridad = 'MEDIA'")).isEqualTo(12);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE prioridad = 'BAJA'")).isEqualTo(8);
+        assertThat(contar("SELECT COUNT(*) FROM tareas WHERE prioridad IS NULL")).isEqualTo(13);
+        // user ve las cuatro en su lista de tareas personales
+        assertThat(contar("SELECT COUNT(DISTINCT COALESCE(t.prioridad, '-')) FROM tareas t JOIN usuarios u "
+                + "ON t.usuario_id = u.id WHERE u.email = 'user@ua' AND t.equipo_id IS NULL")).isEqualTo(4);
         // Todas las tareas tienen fechas, con el fin igual o posterior al inicio:
         // las hechas ya acabaron, las que están en progreso siguen abiertas hoy y
         // las pendientes empiezan más adelante
