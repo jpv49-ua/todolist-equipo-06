@@ -101,20 +101,56 @@
     // 5 segundos. Si el ratón o el foco están encima, se espera a que salgan, para dar tiempo a
     // leerlo. Los errores son alertas fijas en la página y no se cierran solos; el aviso de
     // Deshacer tiene su propio tiempo (deshacer.js).
+    // La X lo cierra. Si el aviso aparece justo debajo del ratón (por ejemplo, donde estaba la barra
+    // de acciones en lote al pulsar uno de sus botones), eso no cuenta como «ratón encima»: solo se
+    // espera si el ratón sale y vuelve a entrar.
     var ESPERA_AVISO = 5000;
+    // Si el ratón ya se ha movido por la página. El navegador lanza mouseenter antes que mousemove,
+    // así que si el primer mouseenter de un aviso llega sin movimiento previo, el aviso apareció
+    // debajo del ratón.
+    var ratonMovido = false;
+    document.addEventListener('mousemove', function () { ratonMovido = true; }, {passive: true});
     document.querySelectorAll('.aviso-flotante').forEach(function (aviso) {
         var encima = false;
+        var debajoAlAparecer = null;
         var temporizador;
+        function cierra() {
+            clearTimeout(temporizador);
+            if (window.bootstrap) {
+                bootstrap.Alert.getOrCreateInstance(aviso).close();
+            } else {
+                aviso.remove();
+            }
+        }
         function programa() {
             clearTimeout(temporizador);
             temporizador = setTimeout(function () {
-                if (!encima && window.bootstrap) {
-                    bootstrap.Alert.getOrCreateInstance(aviso).close();
+                if (!encima) {
+                    cierra();
                 }
             }, ESPERA_AVISO);
         }
-        aviso.addEventListener('mouseenter', function () { encima = true; clearTimeout(temporizador); });
-        aviso.addEventListener('mouseleave', function () { encima = false; programa(); });
+        var boton = aviso.querySelector('[data-cerrar-aviso]');
+        if (boton) {
+            boton.addEventListener('click', cierra);
+        }
+        aviso.addEventListener('mouseenter', function () {
+            if (debajoAlAparecer === null) {
+                debajoAlAparecer = !ratonMovido;
+            }
+            if (debajoAlAparecer) {
+                return;
+            }
+            encima = true;
+            clearTimeout(temporizador);
+        });
+        aviso.addEventListener('mouseleave', function () {
+            debajoAlAparecer = false;
+            if (encima) {
+                encima = false;
+                programa();
+            }
+        });
         aviso.addEventListener('focusin', function () { encima = true; clearTimeout(temporizador); });
         aviso.addEventListener('focusout', function () { encima = false; programa(); });
         programa();

@@ -64,7 +64,7 @@ public class InterfazJsWebTest {
     public void interfazJsCierraElAvisoConLaXYNoEsperaSiApareceBajoElRaton() throws Exception {
         assertThat(get200("/js/interfaz.js"))
                 .contains("[data-cerrar-aviso]")
-                .contains("matches(':hover')");
+                .contains("ratonMovido");
     }
 
     // Al salir de un formulario con cambios sin guardar, el navegador pregunta antes

@@ -497,7 +497,8 @@
          th:if="${!#strings.isEmpty(mensaje) and #execInfo.processedTemplateName != 'estadosEquipo'
                   and #execInfo.processedTemplateName != 'repartoEquipo'}">
         <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar el aviso"></button>
+        <!-- Lo cierra interfaz.js: data-bs-dismiss="alert" busca un .alert y este aviso no lo es -->
+        <button type="button" class="btn-close btn-close-white" data-cerrar-aviso aria-label="Cerrar el aviso"></button>
     </div>
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/js/tema.js}"></script>
