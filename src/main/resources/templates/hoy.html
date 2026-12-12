@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
 <!-- Hoy: las tareas pendientes, personales y de equipo asignadas al usuario, que vencieron o vencen
      hoy, mañana o en los próximos 7 días (AgendaDias). Desde cada fila se marca como hecha o se
      destaca y se vuelve aquí (volver). Las de equipo llevan el nombre del equipo, que lleva a su Estados. -->
-<head th:replace="fragments :: head (titulo='Hoy')"></head>
+<head th:replace="fragments :: head (titulo=#{hoy.titulo})"></head>
 
 <body>
 
@@ -15,14 +15,14 @@
 
     <div class="cabecera-pagina">
         <div>
-            <h1>Hoy</h1>
+            <h1 th:text="#{hoy.titulo}">Hoy</h1>
             <p th:text="${agenda.fechaHoy}">Sábado, 12 de diciembre</p>
         </div>
     </div>
 
-    <th:block th:if="${agenda.vacia}"><div th:replace="fragments :: estadoVacio (icono='tareas', titulo='Nada para hoy ni para esta semana',
-         texto='Aquí salen las tareas pendientes que vencen hoy o en los próximos 7 días, tuyas y de tus equipos, y las que ya vencieron.',
-         enlace=@{/usuarios/{id}/tareas(id=${usuario.id})}, textoEnlace='Ver todas mis tareas', claseBoton='btn-outline-secondary')"></div></th:block>
+    <th:block th:if="${agenda.vacia}"><div th:replace="fragments :: estadoVacio (icono='tareas', titulo=#{hoy.vacio.titulo},
+         texto=#{hoy.vacio.texto},
+         enlace=@{/usuarios/{id}/tareas(id=${usuario.id})}, textoEnlace=#{hoy.vacio.enlace}, claseBoton='btn-outline-secondary')"></div></th:block>
 
     <section class="grupo-hoy" th:each="grupo : ${agenda.grupos}" th:id="'grupo-' + ${grupo.id}"
              th:aria-labelledby="'titulo-' + ${grupo.id}">
@@ -37,8 +37,8 @@
                 <form method="post" class="d-inline" th:action="${urlTarea} + '/estado'">
                     <input type="hidden" name="estado" value="DONE"/>
                     <input type="hidden" name="volver" th:value="${volver}"/>
-                    <button type="submit" class="boton-hecha" th:title="'Marcar como hecha'"
-                            th:aria-label="'Marcar «' + ${tarea.titulo} + '» como hecha'"></button>
+                    <button type="submit" class="boton-hecha" th:title="#{hoy.marcarHecha}"
+                            th:aria-label="#{hoy.marcarHechaTarea(${tarea.titulo})}"></button>
                 </form>
                 <form th:replace="fragments :: botonDestacadaEquipo (tarea=${tarea}, url=${urlTarea} + '/destacada', volver=${volver})"></form>
                 <span class="fila-hoy-texto">

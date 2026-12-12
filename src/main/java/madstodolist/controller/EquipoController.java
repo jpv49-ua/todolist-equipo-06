@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
@@ -16,6 +17,7 @@ import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +38,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.Objects;
 import java.util.HashMap;
@@ -52,6 +55,9 @@ public class EquipoController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Mensajes mensajes;
 
     @Autowired
     PapeleraTareas papeleraTareas;
@@ -274,10 +280,10 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             model.addAttribute("usuario", usuario);
             model.addAttribute("logeado", true);
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return "formNuevoEquipo";
         }
-        flash.addFlashAttribute("mensaje", "Equipo creado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.creado"));
         return "redirect:/equipos";
     }
 
@@ -314,7 +320,7 @@ public class EquipoController {
         try {
             equipoService.unirseAEquipo(idEquipo, usuario.getId(), password);
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
             // Solo se vuelve al formulario si tiene sentido reintentar la contraseña
             if (esPrivadoYSigueFuera(idEquipo, usuario.getId())) {
                 if (volver != null) flash.addAttribute("volver", volver);
@@ -323,7 +329,7 @@ public class EquipoController {
             return Volver.redirige(volver, "/equipos/" + idEquipo);
         }
         // Al unirse se entra en el equipo, venga de donde venga
-        flash.addFlashAttribute("mensaje", "Te has unido al equipo correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.unido"));
         return "redirect:/equipos/" + idEquipo;
     }
 
@@ -334,9 +340,9 @@ public class EquipoController {
 
         try {
             equipoService.eliminarUsuarioDeEquipo(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Has salido del equipo correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("equipo.salido"));
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         // Desde la lista de equipos se vuelve a la lista; desde el equipo, a su página
         return Volver.redirige(volver, "/equipos/" + idEquipo);
@@ -389,10 +395,10 @@ public class EquipoController {
             model.addAttribute("logeado", true);
             model.addAttribute("equipoData", equipoData);
             model.addAttribute("volver", Volver.seguro(volver, "/equipos"));
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return "formEditarEquipo";
         }
-        flash.addFlashAttribute("mensaje", "Equipo modificado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.modificado"));
         return Volver.redirige(volver, "/equipos");
     }
 
@@ -446,7 +452,7 @@ public class EquipoController {
         } catch (EquipoServiceException e) {
             throw new EquipoNotFoundException();
         }
-        flash.addFlashAttribute("mensaje", "Equipo eliminado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("equipo.eliminado"));
         return "redirect:/equipos";
     }
 
@@ -458,7 +464,7 @@ public class EquipoController {
         // Con copiar (Duplicar), sale relleno con los datos de esa tarea, que tiene que ser de este equipo
         if (copiar != null) {
             comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
-            CopiaTarea.rellena(tareaData, comprobarTareaDeEquipo(idEquipo, copiar));
+            CopiaTarea.rellena(tareaData, comprobarTareaDeEquipo(idEquipo, copiar), mensajes);
         }
         // Una tarea nueva sale «Sin prioridad» salvo que se elija una
         return pintaFormNuevaTareaEquipo(idEquipo, volver, model);
@@ -509,10 +515,10 @@ public class EquipoController {
             tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             // Se vuelve a pintar el formulario con el error y con lo que se había escrito
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return pintaFormNuevaTareaEquipo(idEquipo, volver, model);
         }
-        flash.addFlashAttribute("mensaje", "Tarea añadida al equipo correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("tareaEquipo.creada"));
         return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
@@ -563,7 +569,7 @@ public class EquipoController {
         comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
         comprobarTareaDeEquipo(idEquipo, idTarea);
         return RespuestaFetch.titulo(conFetch, () -> tareaService.cambiaTitulo(idTarea, titulo).getTitulo(),
-                volver, "/equipos/" + idEquipo + "/estados", flash);
+                volver, "/equipos/" + idEquipo + "/estados", mensajes, flash);
     }
 
     // Arrastrar una tarea del equipo a otro día de su calendario: como en el personal (MoverFechas)
@@ -575,7 +581,7 @@ public class EquipoController {
                                          RedirectAttributes flash) {
         comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
         comprobarTareaDeEquipo(idEquipo, idTarea);
-        MoverFechas.mueve(tareaService, idTarea, dias, flash);
+        MoverFechas.mueve(tareaService, mensajes, idTarea, dias, flash);
         return Volver.redirige(volver, "/equipos/" + idEquipo + "/calendario");
     }
 
@@ -639,10 +645,10 @@ public class EquipoController {
         } catch (TareaServiceException e) {
             // Se vuelve a pintar el formulario con el error y con lo que se había escrito
             tareaData.setId(idTarea);
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return pintaFormEditarTareaEquipo(idEquipo, tarea, volver, model);
         }
-        flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("tarea.modificada"));
         return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
@@ -671,7 +677,7 @@ public class EquipoController {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
-        TareaController.restauraLote(papeleraTareas.sacaUltimoLoteDeEquipo(idEquipo), tareaService, redirect);
+        TareaController.restauraLote(papeleraTareas.sacaUltimoLoteDeEquipo(idEquipo), tareaService, mensajes, redirect);
         return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
@@ -716,9 +722,9 @@ public class EquipoController {
         try {
             // Se añade a los responsables que ya tuviera
             tareaService.anadeResponsable(idTarea, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Te has asignado la tarea");
+            flash.addFlashAttribute("mensaje", mensajes.texto("tareaEquipo.asignadaATi"));
         } catch (TareaServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
@@ -772,12 +778,12 @@ public class EquipoController {
 
         TareaData antes = tareaService.findById(idTarea);
         TareaData despues = tareaService.cambiaEstadoTarea(idTarea, estado, usuario.getId());
-        String repeticion = TareaController.mensajeSiguienteRepeticion(antes, despues);
+        String repeticion = TareaController.mensajeSiguienteRepeticion(antes, despues, mensajes);
         if (repeticion != null) {
             redirect.addFlashAttribute("mensaje", repeticion);
         }
         if (estado == EstadoTareaEnum.IN_PROGRESS && antes.getEstado() != EstadoTareaEnum.IN_PROGRESS) {
-            String aviso = equipoService.avisoLimiteEnProgreso(idEquipo);
+            String aviso = equipoService.avisoLimiteEnProgreso(idEquipo, LocaleContextHolder.getLocale());
             if (aviso != null) {
                 redirect.addFlashAttribute("aviso", aviso);
             }
@@ -804,9 +810,9 @@ public class EquipoController {
         List<TareaData> tareas = tareaService.tareasEquipoEnPeriodo(idEquipo,
                 CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
         model.addAttribute("usuario", usuario);
-        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas));
-        model.addAttribute("titulo", "Calendario del equipo");
-        model.addAttribute("subtitulo", "Tareas del equipo " + equipo.getNombre());
+        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas, LocaleContextHolder.getLocale()));
+        model.addAttribute("titulo", mensajes.texto("calendario.delEquipo"));
+        model.addAttribute("subtitulo", mensajes.texto("calendario.tareasDelEquipo", equipo.getNombre()));
         model.addAttribute("urlCalendario", "/equipos/" + idEquipo + "/calendario");
         model.addAttribute("urlLista", "/equipos/" + idEquipo + "/estados");
         // Al pulsar una tarea se abre su detalle: /equipos/{id}/tareas/{idTarea}
@@ -834,6 +840,7 @@ public class EquipoController {
                 verCompletadas), idHito)
                 .stream().filter(t -> t.getEstado() != EstadoTareaEnum.DESCARTADA).collect(Collectors.toList());
         Map<Long, List<TareaData>> porMiembro = porResponsable(tareas);
+        Locale idioma = LocaleContextHolder.getLocale();
 
         List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
         miembros.sort(Comparator.comparing((UsuarioData m) -> !m.getId().equals(usuario.getId()))
@@ -843,12 +850,12 @@ public class EquipoController {
         // Todos los miembros, para la tira de avatares y el menú «Mover a…»
         List<ColumnaReparto> columnasMiembros = miembros.stream()
                 .map(m -> ColumnaReparto.deMiembro(m, m.getId().equals(usuario.getId()),
-                        porMiembro.getOrDefault(m.getId(), Collections.emptyList())))
+                        porMiembro.getOrDefault(m.getId(), Collections.emptyList()), idioma))
                 .collect(Collectors.toList());
 
         ColumnaReparto sinAsignar = ColumnaReparto.sinAsignar(tareas.stream()
                 .filter(TareaData::isSinAsignar)
-                .collect(Collectors.toList()));
+                .collect(Collectors.toList()), idioma);
 
         List<ColumnaReparto> columnas = new ArrayList<>();
         columnas.add(sinAsignar);
@@ -856,7 +863,7 @@ public class EquipoController {
                 .filter(c -> !conTareas || !c.getTareas().isEmpty())
                 .forEach(columnas::add);
         // Después, una columna por cada assignee de GitHub que no es del equipo (siempre tienen tareas)
-        porResponsableDeGitHub(tareas).forEach((login, suyas) -> columnas.add(ColumnaReparto.deGitHub(login, suyas)));
+        porResponsableDeGitHub(tareas).forEach((login, suyas) -> columnas.add(ColumnaReparto.deGitHub(login, suyas, idioma)));
 
         List<ColumnaReparto> destinos = new ArrayList<>();
         destinos.add(sinAsignar);
@@ -935,27 +942,28 @@ public class EquipoController {
                     tareaService.anadeResponsable(idTarea, hacia);
                 }
                 TareaData cambiada = tareaService.quitaResponsableGitHub(idTarea, desdeGitHub);
-                String titulo = "«" + tarea.getTitulo() + "»";
-                redirect.addFlashAttribute("mensaje", hacia != null ? titulo + " asignada a " + nombreDe(hacia)
-                        : cambiada.isSinAsignar() ? titulo + " queda sin asignar" : titulo + " ya no es de @" + desdeGitHub);
+                String titulo = tarea.getTitulo();
+                redirect.addFlashAttribute("mensaje", hacia != null ? mensajes.texto("reparto.asignadaA", titulo, nombreDe(hacia))
+                        : cambiada.isSinAsignar() ? mensajes.texto("reparto.sinAsignar", titulo)
+                        : mensajes.texto("reparto.yaNoEsDe", titulo, "@" + desdeGitHub));
                 avisoDeshacer(redirect, tarea);
             } catch (TareaServiceException e) {
-                redirect.addFlashAttribute("error", "No se ha podido reasignar la tarea: " + e.getMessage());
+                redirect.addFlashAttribute("error", mensajes.texto("reparto.error.reasignar", mensajes.error(e)));
             }
         } else if (!Objects.equals(desde, hacia)) {
             try {
                 TareaData cambiada = tareaService.cambiaResponsable(idTarea, desde, hacia);
-                String titulo = "«" + tarea.getTitulo() + "»";
+                String titulo = tarea.getTitulo();
                 if (hacia != null) {
-                    redirect.addFlashAttribute("mensaje", titulo + " asignada a " + nombreDe(hacia));
+                    redirect.addFlashAttribute("mensaje", mensajes.texto("reparto.asignadaA", titulo, nombreDe(hacia)));
                 } else if (cambiada.isSinAsignar()) {
-                    redirect.addFlashAttribute("mensaje", titulo + " queda sin asignar");
+                    redirect.addFlashAttribute("mensaje", mensajes.texto("reparto.sinAsignar", titulo));
                 } else {
-                    redirect.addFlashAttribute("mensaje", titulo + " ya no es de " + nombreDe(desde));
+                    redirect.addFlashAttribute("mensaje", mensajes.texto("reparto.yaNoEsDe", titulo, nombreDe(desde)));
                 }
                 avisoDeshacer(redirect, tarea);
             } catch (TareaServiceException e) {
-                redirect.addFlashAttribute("error", "No se ha podido reasignar la tarea: " + e.getMessage());
+                redirect.addFlashAttribute("error", mensajes.texto("reparto.error.reasignar", mensajes.error(e)));
             }
         }
         return filtros.redirige(idEquipo, redirect);
@@ -974,11 +982,10 @@ public class EquipoController {
 
         try {
             tareaService.anadeResponsable(idTarea, idUsuario);
-            redirect.addFlashAttribute("mensaje", nombreDe(idUsuario) + " también se encarga de «"
-                    + tarea.getTitulo() + "»");
+            redirect.addFlashAttribute("mensaje", mensajes.texto("reparto.tambien", nombreDe(idUsuario), tarea.getTitulo()));
             avisoDeshacer(redirect, tarea);
         } catch (TareaServiceException e) {
-            redirect.addFlashAttribute("error", "No se ha podido añadir el responsable: " + e.getMessage());
+            redirect.addFlashAttribute("error", mensajes.texto("reparto.error.anadir", mensajes.error(e)));
         }
         return filtros.redirige(idEquipo, redirect);
     }
@@ -996,12 +1003,12 @@ public class EquipoController {
 
         try {
             TareaData cambiada = tareaService.quitaResponsable(idTarea, idUsuario);
-            String titulo = "«" + tarea.getTitulo() + "»";
-            redirect.addFlashAttribute("mensaje", cambiada.isSinAsignar() ? titulo + " queda sin asignar"
-                    : titulo + " ya no es de " + nombreDe(idUsuario));
+            String titulo = tarea.getTitulo();
+            redirect.addFlashAttribute("mensaje", cambiada.isSinAsignar() ? mensajes.texto("reparto.sinAsignar", titulo)
+                    : mensajes.texto("reparto.yaNoEsDe", titulo, nombreDe(idUsuario)));
             avisoDeshacer(redirect, tarea);
         } catch (TareaServiceException e) {
-            redirect.addFlashAttribute("error", "No se ha podido quitar el responsable: " + e.getMessage());
+            redirect.addFlashAttribute("error", mensajes.texto("reparto.error.quitar", mensajes.error(e)));
         }
         return filtros.redirige(idEquipo, redirect);
     }
@@ -1018,9 +1025,10 @@ public class EquipoController {
         TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
 
         TareaData cambiada = tareaService.quitaResponsableGitHub(idTarea, login);
-        String titulo = "«" + tarea.getTitulo() + "»";
-        redirect.addFlashAttribute("mensaje", cambiada.isSinAsignar() ? titulo + " queda sin asignar (ya no es de @" + login + ")"
-                : titulo + " ya no es de @" + login);
+        String titulo = tarea.getTitulo();
+        redirect.addFlashAttribute("mensaje", cambiada.isSinAsignar()
+                ? mensajes.texto("reparto.sinAsignarYaNoEsDe", titulo, "@" + login)
+                : mensajes.texto("reparto.yaNoEsDe", titulo, "@" + login));
         avisoDeshacer(redirect, tarea);
         return filtros.redirige(idEquipo, redirect);
     }
@@ -1040,9 +1048,9 @@ public class EquipoController {
         try {
             tareaService.asignaResponsables(idTarea, idsUsuarios);
             tareaService.ponResponsablesGitHub(idTarea, logins);
-            redirect.addFlashAttribute("mensaje", "Se ha deshecho el cambio en «" + tarea.getTitulo() + "»");
+            redirect.addFlashAttribute("mensaje", mensajes.texto("reparto.deshecho", tarea.getTitulo()));
         } catch (TareaServiceException e) {
-            redirect.addFlashAttribute("error", "No se ha podido deshacer: " + e.getMessage());
+            redirect.addFlashAttribute("error", mensajes.texto("reparto.error.deshacer", mensajes.error(e)));
         }
         return filtros.redirige(idEquipo, redirect);
     }
@@ -1110,9 +1118,9 @@ public class EquipoController {
 
         try {
             equipoService.eliminarUsuarioDeEquipo(idEquipo, idUsuario);
-            flash.addFlashAttribute("mensaje", "Miembro expulsado del equipo");
+            flash.addFlashAttribute("mensaje", mensajes.texto("equipo.expulsado"));
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
@@ -1128,9 +1136,9 @@ public class EquipoController {
 
         try {
             equipoService.cambiarAdministrador(idEquipo, idUsuario);
-            flash.addFlashAttribute("mensaje", "Liderazgo cedido correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("equipo.liderazgoCedido"));
         } catch (EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
@@ -1145,7 +1153,7 @@ public class EquipoController {
         try {
             rolEquipoService.crearRol(idEquipo, nombre);
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
             if (volver != null) flash.addAttribute("volver", volver);
             return "redirect:/equipos/" + idEquipo + "/roles/nuevo";
         }
@@ -1163,9 +1171,9 @@ public class EquipoController {
 
         try {
             rolEquipoService.renombrarRol(idRol, nombre);
-            flash.addFlashAttribute("mensaje", "Rol modificado correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("rol.modificado"));
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/equipos/" + idEquipo;
     }
@@ -1179,7 +1187,7 @@ public class EquipoController {
         comprobarRolDelEquipo(idEquipo, idRol);
 
         rolEquipoService.eliminarRol(idRol);
-        flash.addFlashAttribute("mensaje", "Rol borrado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("rol.borrado"));
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
@@ -1194,9 +1202,9 @@ public class EquipoController {
 
         try {
             rolEquipoService.asignarRol(idRol, idUsuario);
-            flash.addFlashAttribute("mensaje", "Rol asignado correctamente");
+            flash.addFlashAttribute("mensaje", mensajes.texto("rol.asignado"));
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
@@ -1211,7 +1219,7 @@ public class EquipoController {
         comprobarRolDelEquipo(idEquipo, idRol);
 
         rolEquipoService.quitarRol(idRol, idUsuario);
-        flash.addFlashAttribute("mensaje", "Rol quitado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("rol.quitado"));
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
@@ -1260,11 +1268,11 @@ public class EquipoController {
         try {
             rolEquipoService.renombrarRol(idRol, nombre);
         } catch (RolEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
             if (volver != null) flash.addAttribute("volver", volver);
             return "redirect:/equipos/" + idEquipo + "/roles/" + idRol + "/editar";
         }
-        flash.addFlashAttribute("mensaje", "Rol modificado correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("rol.modificado"));
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 
@@ -1276,9 +1284,9 @@ public class EquipoController {
 
         try {
             solicitudEquipoService.solicitarAcceso(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", "Solicitud enviada al líder del equipo");
+            flash.addFlashAttribute("mensaje", mensajes.texto("solicitud.enviada"));
         } catch (SolicitudEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, "/equipos");
     }
@@ -1294,9 +1302,9 @@ public class EquipoController {
 
         try {
             solicitudEquipoService.aceptarSolicitud(idSolicitud);
-            flash.addFlashAttribute("mensaje", "Solicitud aceptada, ya es miembro del equipo");
+            flash.addFlashAttribute("mensaje", mensajes.texto("solicitud.aceptada"));
         } catch (SolicitudEquipoServiceException | EquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
@@ -1312,9 +1320,9 @@ public class EquipoController {
 
         try {
             solicitudEquipoService.rechazarSolicitud(idSolicitud);
-            flash.addFlashAttribute("mensaje", "Solicitud rechazada");
+            flash.addFlashAttribute("mensaje", mensajes.texto("solicitud.rechazada"));
         } catch (SolicitudEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, "/equipos/" + idEquipo);
     }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Categorías')"></head>
+<head th:replace="fragments :: head (titulo=#{categorias.titulo})"></head>
 
 <body>
 
@@ -33,7 +33,7 @@
         <div class="col-md-6">
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
             </div>
         </div>
     </div>
@@ -42,34 +42,35 @@
         <div class="col-md-6">
             <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="post" th:action="@{${urlCrear}}">
                 <input type="hidden" name="volver" th:value="${urlVolver}"/>
-                <label class="visually-hidden" for="nombre">Nombre de la categoría</label>
+                <label class="visually-hidden" for="nombre" th:text="#{categorias.nombre}">Nombre de la categoría</label>
                 <input class="form-control w-auto" id="nombre" name="nombre" type="text" required
-                       placeholder="Nueva categoría" maxlength="255"/>
+                       th:placeholder="#{categorias.nueva}" maxlength="255"/>
                 <div class="dropdown">
                     <button class="btn border dropdown-toggle" type="button" id="boton-color"
-                            data-bs-toggle="dropdown" data-bs-display="static" aria-haspopup="true" aria-expanded="false" title="Color">
+                            data-bs-toggle="dropdown" data-bs-display="static" aria-haspopup="true" aria-expanded="false" th:title="#{categorias.color}">
                         <span class="muestra-color d-inline-block align-middle" id="color-elegido"
                               th:style="'background-color: ' + ${T(madstodolist.model.ColorCategoriaEnum).GRIS.hex}"></span>
-                        <span class="visually-hidden">Color</span>
+                        <span class="visually-hidden" th:text="#{categorias.color}">Color</span>
                     </button>
                     <div class="dropdown-menu p-2" aria-labelledby="boton-color">
-                        <div class="selector-color flex-column" role="radiogroup" aria-label="Color">
+                        <div class="selector-color flex-column" role="radiogroup" th:aria-label="#{categorias.color}">
                             <th:block th:each="c : ${colores}">
                                 <input class="visually-hidden" type="radio" name="color" th:id="'color-' + ${c}"
                                        th:value="${c}" th:checked="${c.name() == 'GRIS'}"
                                        th:attr="data-hex=${c.hex}"/>
                                 <label class="muestra-color" th:for="'color-' + ${c}"
-                                       th:style="'background-color: ' + ${c.hex}" th:title="${c.descripcion}"><span
-                                        class="visually-hidden" th:text="${c.descripcion}"></span></label>
+                                       th:with="nombreColor=#{${'enum.ColorCategoriaEnum.' + c.name()}}"
+                                       th:style="'background-color: ' + ${c.hex}" th:title="${nombreColor}"><span
+                                        class="visually-hidden" th:text="${nombreColor}"></span></label>
                             </th:block>
                         </div>
                     </div>
                 </div>
-                <button class="btn btn-outline-primary" type="submit">Crear categoría</button>
+                <button class="btn btn-outline-primary" type="submit" th:text="#{categorias.crear}">Crear categoría</button>
             </form>
 
-            <th:block th:if="${#lists.isEmpty(categorias)}"><div th:replace="fragments :: estadoVacio (icono='categorias', titulo='Todavía no hay categorías',
-                     texto='Las categorías agrupan tareas por tema, como «Trabajo» o «Casa», con un color para reconocerlas de un vistazo. Créalas con el formulario de arriba.')"></div></th:block>
+            <th:block th:if="${#lists.isEmpty(categorias)}"><div th:replace="fragments :: estadoVacio (icono='categorias', titulo=#{categorias.vacio.titulo},
+                     texto=#{categorias.vacio.texto})"></div></th:block>
 
             <ul class="list-group" th:unless="${#lists.isEmpty(categorias)}">
                 <li class="list-group-item d-flex justify-content-between align-items-center"
@@ -79,17 +80,17 @@
                     <!-- Si es la label de un repositorio de GitHub, también se borra allí -->
                     <form class="d-inline" method="post" th:if="${categoria.enGitHub}"
                           th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
-                          data-confirmar="¿Seguro que quieres borrar la categoría? También se borrará su label en GitHub, y la perderán todas sus issues. Sus tareas se quedarán sin categoría." data-confirmar-boton="Borrar categoría">
+                          th:data-confirmar="#{categorias.confirmarBorrarGitHub}" th:data-confirmar-boton="#{categorias.borrar}">
                         <input type="hidden" name="volver" th:value="${urlVolver}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"
-                                title="Borrar categoría" aria-label="Borrar categoría"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                                th:title="#{categorias.borrar}" th:aria-label="#{categorias.borrar}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                     </form>
                     <form class="d-inline" method="post" th:unless="${categoria.enGitHub}"
                           th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
-                          data-confirmar="¿Seguro que quieres borrar la categoría? Sus tareas se quedarán sin categoría." data-confirmar-boton="Borrar categoría">
+                          th:data-confirmar="#{categorias.confirmarBorrar}" th:data-confirmar-boton="#{categorias.borrar}">
                         <input type="hidden" name="volver" th:value="${urlVolver}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"
-                                title="Borrar categoría" aria-label="Borrar categoría"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                                th:title="#{categorias.borrar}" th:aria-label="#{categorias.borrar}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                     </form>
                 </li>
             </ul>

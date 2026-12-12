@@ -8,7 +8,9 @@
     var html = document.documentElement;
 
     function actualizarEtiqueta() {
-        var texto = html.getAttribute('data-bs-theme') === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+        // Los textos vienen del botón (data-texto-claro / data-texto-oscuro), en el idioma de la página
+        var texto = html.getAttribute('data-bs-theme') === 'dark'
+            ? boton.getAttribute('data-texto-claro') : boton.getAttribute('data-texto-oscuro');
         boton.setAttribute('aria-label', texto);
         boton.setAttribute('title', texto);
     }
@@ -22,6 +24,8 @@
             // Sin localStorage el cambio solo dura hasta recargar la página
         }
         actualizarEtiqueta();
+        // Aviso para lo que pinta con colores leídos al dibujar (la gráfica de evolución de estadisticas.js)
+        document.dispatchEvent(new CustomEvent('tema:cambiado', {detail: {oscuro: oscuro}}));
     });
 
     actualizarEtiqueta();

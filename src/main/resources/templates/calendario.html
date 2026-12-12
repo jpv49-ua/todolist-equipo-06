@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
 <!-- Calendario mensual de tareas, personal o de un equipo. El controlador pasa:
      calendario (CalendarioMes), titulo, subtitulo, urlCalendario (para cambiar de mes),
@@ -7,7 +7,7 @@
      y de la URL para mover sus fechas al arrastrarla: urlTareas + id + /fechas/mover).
      En escritorio es una cuadrícula en la que se arrastran las tareas a otro día (calendario.js);
      en el móvil, en su lugar, la Agenda: la lista de los días del mes que tienen tareas. -->
-<head th:replace="fragments :: head (titulo='Calendario')"></head>
+<head th:replace="fragments :: head (titulo=#{calendario.titulo})"></head>
 
 <body>
 
@@ -20,16 +20,17 @@
             <h1 th:text="${titulo}">Calendario</h1>
             <p th:text="${subtitulo}"></p>
         </div>
-        <nav th:replace="fragments :: selectorVista (urlLista=${urlLista}, urlCalendario=${urlCalendario}, activa='calendario')"></nav>
+        <nav th:replace="fragments :: selectorVista (urlLista=${urlLista}, urlCalendario=${urlCalendario}, activa='calendario',
+             urlEstadisticas=${urlEstadisticas})"></nav>
     </div>
 
     <!-- Navegación entre meses, como en Google Calendar: Hoy, anterior, siguiente y el mes -->
     <div class="calendario-navegacion">
-        <a class="btn btn-outline-secondary btn-sm" th:href="@{${urlCalendario}}">Hoy</a>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{${urlCalendario}}" th:text="#{calendario.hoy}">Hoy</a>
         <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesAnterior})}"
-           title="Mes anterior" aria-label="Mes anterior">&lsaquo;</a>
+           th:title="#{calendario.mesAnterior}" th:aria-label="#{calendario.mesAnterior}">&lsaquo;</a>
         <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesSiguiente})}"
-           title="Mes siguiente" aria-label="Mes siguiente">&rsaquo;</a>
+           th:title="#{calendario.mesSiguiente}" th:aria-label="#{calendario.mesSiguiente}">&rsaquo;</a>
         <h2 class="calendario-titulo" th:text="${calendario.titulo}">Mes</h2>
     </div>
 
@@ -45,13 +46,13 @@
         <table class="calendario">
             <thead>
             <tr>
-                <th scope="col"><abbr title="Lunes">Lun</abbr></th>
-                <th scope="col"><abbr title="Martes">Mar</abbr></th>
-                <th scope="col"><abbr title="Miércoles">Mié</abbr></th>
-                <th scope="col"><abbr title="Jueves">Jue</abbr></th>
-                <th scope="col"><abbr title="Viernes">Vie</abbr></th>
-                <th scope="col"><abbr title="Sábado">Sáb</abbr></th>
-                <th scope="col"><abbr title="Domingo">Dom</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.lunes}" th:text="#{calendario.lun}">Lun</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.martes}" th:text="#{calendario.mar}">Mar</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.miercoles}" th:text="#{calendario.mie}">Mié</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.jueves}" th:text="#{calendario.jue}">Jue</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.viernes}" th:text="#{calendario.vie}">Vie</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.sabado}" th:text="#{calendario.sab}">Sáb</abbr></th>
+                <th scope="col"><abbr th:title="#{calendario.domingo}" th:text="#{calendario.dom}">Dom</abbr></th>
             </tr>
             </thead>
             <tbody>
@@ -73,12 +74,12 @@
 
     <!-- Agenda (solo en el móvil): los días del mes con alguna tarea, uno debajo de otro -->
     <th:block th:with="diasConTareas=${calendario.semanas.![#this.?[delMes and !tareas.isEmpty()]]}">
-        <ol class="agenda" aria-label="Agenda del mes">
+        <ol class="agenda" th:aria-label="#{calendario.agendaMes}">
             <th:block th:each="semana : ${diasConTareas}">
                 <li class="agenda-dia" th:each="dia : ${semana}" th:classappend="${dia.hoy} ? 'hoy'" th:data-fecha="${dia.fecha}">
                     <h3 class="agenda-fecha" th:attr="aria-current=${dia.hoy} ? 'date'">
                         <span th:text="${dia.nombreLargo}">Lunes, 1 de diciembre</span>
-                        <span class="agenda-hoy" th:if="${dia.hoy}">Hoy</span>
+                        <span class="agenda-hoy" th:if="${dia.hoy}" th:text="#{calendario.hoy}">Hoy</span>
                     </h3>
                     <a th:each="tarea : ${dia.tareas}" class="calendario-tarea"
                        th:classappend="'estado-' + ${tarea.estado?.name()}"
@@ -86,12 +87,12 @@
                 </li>
             </th:block>
         </ol>
-        <p class="agenda-vacia text-body-secondary" th:if="${diasConTareas.?[!isEmpty()].isEmpty()}">No hay tareas con fechas este mes.</p>
+        <p class="agenda-vacia text-body-secondary" th:if="${diasConTareas.?[!isEmpty()].isEmpty()}" th:text="#{calendario.sinTareasMes}">No hay tareas con fechas este mes.</p>
     </th:block>
 
-    <p class="text-body-secondary small mt-2">Solo salen las tareas con fecha de inicio o de fin; una tarea
-        con las dos ocupa todos los días entre ellas.
-        <span class="ayuda-arrastrar">Arrastra una tarea a otro día para mover sus fechas.</span></p>
+    <p class="text-body-secondary small mt-2"><th:block th:text="#{calendario.nota}">Solo salen las tareas con fecha de inicio o de fin; una tarea
+        con las dos ocupa todos los días entre ellas.</th:block>
+        <span class="ayuda-arrastrar" th:text="#{calendario.ayudaArrastrar}">Arrastra una tarea a otro día para mover sus fechas.</span></p>
 </div>
 
 <div th:replace="fragments::javascript"/>

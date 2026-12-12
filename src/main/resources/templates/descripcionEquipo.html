@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=${equipo.nombre} + ' · Miembros')"></head>
+<head th:replace="fragments :: head (titulo=#{equipo.tituloPestana(${equipo.nombre})})"></head>
 
 <body>
 
@@ -12,19 +12,19 @@
     <div class="row mt-3">
         <div class="col">
             <div class="d-flex justify-content-between align-items-start">
-                <h2 class="mb-0" th:text="'Equipo ' + ${equipo.nombre}"></h2>
+                <h2 class="mb-0" th:text="#{equipo.encabezado(${equipo.nombre})}"></h2>
                 <div class="cabecera-acciones">
                     <form class="d-inline" method="post"
                           th:unless="${esMiembro or solicitudPendiente or (equipo.privado and !usuario.admin)}"
                           th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
-                        <button class="btn btn-success" type="submit">Unirme al equipo</button>
+                        <button class="btn btn-success" type="submit" th:text="#{equipo.unirme}"><th:block th:text="#{equipo.unirme}">Unirme al equipo</th:block></button>
                     </form>
                     <a class="btn btn-success"
                        th:if="${!esMiembro and !solicitudPendiente and equipo.privado and !usuario.admin}"
-                       th:href="@{/equipos/{id}/unirse(id=${equipo.id},volver=${urlActual})}">Unirme al equipo</a>
-                    <span class="badge bg-warning text-dark" th:if="${solicitudPendiente}">Solicitud enviada</span>
+                       th:href="@{/equipos/{id}/unirse(id=${equipo.id},volver=${urlActual})}" th:text="#{equipo.unirme}">Unirme al equipo</a>
+                    <span class="badge bg-warning text-dark" th:if="${solicitudPendiente}" th:text="#{equipos.solicitudEnviada}">Solicitud enviada</span>
                     <a class="btn btn-outline-primary" th:if="${esLider or usuario.admin}"
-                        th:href="@{/equipos/{id}/editar(id=${equipo.id},volver=${urlActual})}"><svg th:replace="fragments :: iconoEditar"></svg> Editar equipo</a>
+                        th:href="@{/equipos/{id}/editar(id=${equipo.id},volver=${urlActual})}"><svg th:replace="fragments :: iconoEditar"></svg> <th:block th:text="#{equipos.editar}">Editar equipo</th:block></a>
                 </div>
             </div>
         </div>
@@ -37,13 +37,13 @@
 
     <div class="alert alert-warning alert-dismissible fade show mt-3" role="alert" th:if="${!#strings.isEmpty(aviso)}">
         <span th:text="${aviso}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
     </div>
     <div class="row mt-3" th:if="${!#strings.isEmpty(error)}">
         <div class="col">
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
             </div>
         </div>
     </div>
@@ -52,24 +52,24 @@
         <div class="col">
             <div class="text-nowrap">
                 <div class="d-flex justify-content-between align-items-center mb-2">
-                    <h4 class="mb-0">Miembros</h4>
+                    <h4 class="mb-0" th:text="#{equipo.miembros}">Miembros</h4>
                     <div class="text-nowrap">
                         <a class="btn btn-outline-primary btn-sm me-2" th:if="${esLider}"
-                           th:href="@{/equipos/{id}/roles/nuevo(id=${equipo.id},volver=${urlActual})}">+ Nuevo rol</a>
+                           th:href="@{/equipos/{id}/roles/nuevo(id=${equipo.id},volver=${urlActual})}" th:text="#{equipo.nuevoRol}">+ Nuevo rol</a>
                     </div>
                 </div>
 
-            <p th:if="${#lists.isEmpty(miembros)}">Este equipo todavía no tiene miembros.</p>
+            <p th:if="${#lists.isEmpty(miembros)}" th:text="#{equipo.sinMiembros}">Este equipo todavía no tiene miembros.</p>
 
             <div class="table-responsive">
                 <!-- tabla-miembros: en el móvil cada miembro es una tarjeta con sus datos uno debajo de otro (app.css) -->
                 <table class="table table-striped tabla-miembros" th:unless="${#lists.isEmpty(miembros)}">
                     <thead>
                     <tr>
-                        <th style="min-width: 11rem;">Nombre</th>
-                        <th style="min-width: 9rem;">Email</th>
-                        <th th:if="${esMiembro}" style="min-width: 10rem;">Tareas</th>
-                        <th th:if="${esLider}" style="min-width: 12rem;">Acciones</th>
+                        <th style="min-width: 11rem;" th:text="#{equipo.col.nombre}">Nombre</th>
+                        <th style="min-width: 9rem;" th:text="#{equipo.col.email}">Email</th>
+                        <th th:if="${esMiembro}" style="min-width: 10rem;" th:text="#{equipo.col.tareas}">Tareas</th>
+                        <th th:if="${esLider}" style="min-width: 12rem;" th:text="#{equipo.col.acciones}">Acciones</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -79,9 +79,9 @@
                             <span th:replace="fragments :: avatarUsuario (persona=${miembro}, clases='')"></span>
                             <span>
                                 <span th:text="${miembro.nombre} ?: '—'"></span>
-                                <span th:if="${miembro.id.equals(usuario.id)}" class="text-muted">(tú)</span>
+                                <span th:if="${miembro.id.equals(usuario.id)}" class="text-muted" th:text="#{equipo.tu}">(tú)</span>
                                 <span class="badge text-bg-primary ms-1"
-                                      th:if="${miembro.id.equals(equipo.administradorId)}">Líder</span>
+                                      th:if="${miembro.id.equals(equipo.administradorId)}" th:text="#{equipo.lider}">Líder</span>
 
                                 <span class="d-block mt-1"
                                       th:if="${esMiembro and rolesPorMiembro.containsKey(miembro.id)}">
@@ -97,22 +97,22 @@
                         <td th:if="${esMiembro}" th:with="n=${pendientesPorMiembro.get(miembro.id)}">
                             <a th:if="${n != null}"
                                th:href="@{/equipos/{id}/reparto(id=${equipo.id})} + '#miembro-' + ${miembro.id}"
-                               th:text="${n} + (${n == 1} ? ' tarea pendiente' : ' tareas pendientes')"></a>
-                            <span class="text-muted" th:if="${n == null}">Sin tareas pendientes</span>
+                               th:text="${n == 1} ? #{equipo.pendientesUna(${'' + n})} : #{equipo.pendientesVarias(${'' + n})}"></a>
+                            <span class="text-muted" th:if="${n == null}" th:text="#{equipo.sinPendientes}">Sin tareas pendientes</span>
                         </td>
                         <td th:if="${esLider}" class="text-nowrap">
                         <span th:unless="${miembro.id.equals(equipo.administradorId)}">
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/miembros/{idU}/lider(id=${equipo.id},idU=${miembro.id})}"
-                                  data-confirmar="¿Ceder el liderazgo? Dejarás de ser el líder del equipo." data-confirmar-boton="Ceder liderazgo">
+                                  th:data-confirmar="#{equipo.confirmarHacerLider}" th:data-confirmar-boton="#{equipo.cederLiderazgo}">
                                 <input type="hidden" name="volver" th:value="${urlActual}"/>
-                                <button class="btn btn-outline-primary btn-sm" type="submit">Hacer líder</button>
+                                <button class="btn btn-outline-primary btn-sm" type="submit" th:text="#{equipo.hacerLider}">Hacer líder</button>
                             </form>
                             <form class="d-inline" method="post"
                                   th:action="@{/equipos/{id}/miembros/{idU}/expulsar(id=${equipo.id},idU=${miembro.id})}"
-                                  data-confirmar="¿Expulsar a esta persona del equipo? Dejará de ser responsable de sus tareas." data-confirmar-boton="Expulsar">
+                                  th:data-confirmar="#{equipo.confirmarExpulsar}" th:data-confirmar-boton="#{equipo.expulsar}">
                                 <input type="hidden" name="volver" th:value="${urlActual}"/>
-                                <button class="btn btn-outline-danger btn-sm" type="submit">Expulsar</button>
+                                <button class="btn btn-outline-danger btn-sm" type="submit" th:text="#{equipo.expulsar}">Expulsar</button>
                             </form>
                         </span>
                             <span class="text-muted" th:if="${miembro.id.equals(equipo.administradorId)}">—</span>
@@ -126,7 +126,7 @@
 
                 <div class="row mt-4" th:if="${esLider and !#lists.isEmpty(solicitudes)}">
                     <div class="col">
-                        <h4 class="mb-3">Solicitudes de acceso
+                        <h4 class="mb-3"><th:block th:text="#{equipo.solicitudes}">Solicitudes de acceso</th:block>
                             <span class="badge bg-secondary" th:text="${#lists.size(solicitudes)}"></span>
                         </h4>
                         <ul class="list-group col-md-6 mb-0">
@@ -140,12 +140,12 @@
                         <form method="post"
                               th:action="@{/equipos/{id}/solicitudes/{idSolicitud}/aceptar(id=${equipo.id}, idSolicitud=${solicitud.id})}">
                             <input type="hidden" name="volver" th:value="${urlActual}"/>
-                            <button class="btn btn-outline-success btn-sm" type="submit">Aceptar</button>
+                            <button class="btn btn-outline-success btn-sm" type="submit" th:text="#{equipo.aceptar}">Aceptar</button>
                         </form>
                         <form method="post"
                               th:action="@{/equipos/{id}/solicitudes/{idSolicitud}/rechazar(id=${equipo.id}, idSolicitud=${solicitud.id})}">
                             <input type="hidden" name="volver" th:value="${urlActual}"/>
-                            <button class="btn btn-outline-danger btn-sm" type="submit">Rechazar</button>
+                            <button class="btn btn-outline-danger btn-sm" type="submit" th:text="#{equipo.rechazar}">Rechazar</button>
                         </form>
                     </span>
                             </li>
@@ -155,13 +155,13 @@
                 </div>
 
                 <h5 class="mb-3">
-                    Roles del equipo
+                    <th:block th:text="#{equipo.roles}">Roles del equipo</th:block>
                     <span class="badge text-bg-secondary ms-1"
                           th:if="${!#lists.isEmpty(roles)}"
                           th:text="${#lists.size(roles)}"></span>
                 </h5>
 
-                <p class="text-muted" th:if="${#lists.isEmpty(roles)}">
+                <p class="text-muted" th:if="${#lists.isEmpty(roles)}" th:text="#{equipo.sinRoles}">
                     Este equipo todavía no tiene roles. Créalos con «+ Nuevo rol» y repártelos entre los miembros.</p>
 
                 <ul class="list-group" th:unless="${#lists.isEmpty(roles)}">
@@ -173,32 +173,32 @@
                                 <form class="d-flex align-items-center gap-2" method="post"
                                       th:action="@{/equipos/{id}/roles/{idRol}/asignar(id=${equipo.id},idRol=${rol.id})}">
                                     <input type="hidden" name="volver" th:value="${urlActual}"/>
-                                    <label class="visually-hidden" th:for="'asignar-' + ${rol.id}">Asignar rol a</label>
+                                    <label class="visually-hidden" th:for="'asignar-' + ${rol.id}" th:text="#{equipo.asignarRolA}">Asignar rol a</label>
                                     <select class="form-select form-select-sm" th:id="'asignar-' + ${rol.id}"
                                             name="usuarioId" required>
-                                        <option value="">Asignar a…</option>
+                                        <option value="" th:text="#{equipo.asignarA}">Asignar a…</option>
                                         <option th:each="m : ${miembros}" th:value="${m.id}"
                                                 th:text="${m.nombre} ?: ${m.email}"></option>
                                     </select>
-                                    <button class="btn btn-outline-primary btn-sm" type="submit">Asignar</button>
+                                    <button class="btn btn-outline-primary btn-sm" type="submit" th:text="#{equipo.asignar}">Asignar</button>
                                 </form>
 
                                 <a class="boton-icono"
                                    th:href="@{/equipos/{id}/roles/{idRol}/editar(id=${equipo.id},idRol=${rol.id},volver=${urlActual})}"
-                                   title="Editar rol" aria-label="Editar rol"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                                   th:title="#{equipo.editarRol}" th:aria-label="#{equipo.editarRol}"><svg th:replace="fragments :: iconoEditar"></svg></a>
 
                                 <form class="d-inline" method="post"
                                       th:action="@{/equipos/{id}/roles/{idRol}/borrar(id=${equipo.id},idRol=${rol.id})}"
-                                      data-confirmar="¿Borrar el rol? Los miembros que lo tengan lo perderán." data-confirmar-boton="Borrar rol">
+                                      th:data-confirmar="#{equipo.confirmarBorrarRol}" th:data-confirmar-boton="#{equipo.borrarRol}">
                                     <input type="hidden" name="volver" th:value="${urlActual}"/>
                                     <button class="boton-icono peligro" type="submit"
-                                            title="Borrar rol" aria-label="Borrar rol"><svg th:replace="fragments :: iconoBorrar"></svg></button>
+                                            th:title="#{equipo.borrarRol}" th:aria-label="#{equipo.borrarRol}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                                 </form>
                             </span>
                         </div>
 
                         <div class="mt-2">
-                            <span class="text-muted" th:if="${#lists.isEmpty(rol.miembros)}">
+                            <span class="text-muted" th:if="${#lists.isEmpty(rol.miembros)}" th:text="#{equipo.rolSinAsignar}">
                                 Sin asignar a nadie todavía.</span>
                             <span class="badge rounded-pill text-bg-light border me-1 d-inline-flex align-items-center gap-1"
                                   th:each="m : ${rol.miembros}">
@@ -208,7 +208,7 @@
                                       th:action="@{/equipos/{id}/roles/{idRol}/quitar(id=${equipo.id},idRol=${rol.id})}">
                                     <input type="hidden" name="volver" th:value="${urlActual}"/>
                                     <input type="hidden" name="usuarioId" th:value="${m.id}"/>
-                                    <button class="btn-close" type="submit" aria-label="Quitar rol"
+                                    <button class="btn-close" type="submit" th:aria-label="#{equipo.quitarRol}"
                                             style="font-size: .55rem;"></button>
                                 </form>
                             </span>
@@ -219,18 +219,18 @@
 
             <hr class="mt-4"/>
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <a class="btn btn-link ps-0" th:href="@{/equipos}">&larr; Volver al listado</a>
+                <a class="btn btn-link ps-0" th:href="@{/equipos}" th:text="'← ' + #{equipo.volverAlListado}">&larr; Volver al listado</a>
                 <div class="d-flex flex-wrap gap-2">
                     <form class="d-inline" method="post" th:if="${esMiembro}"
                           th:action="@{/equipos/{id}/salir(id=${equipo.id})}"
-                          data-confirmar="¿Seguro que quieres salir del equipo?" data-confirmar-boton="Salir del equipo">
-                        <button class="btn btn-outline-danger btn-sm" type="submit">Salir del equipo</button>
+                          th:data-confirmar="#{equipo.confirmarSalir}" th:data-confirmar-boton="#{equipo.salir}">
+                        <button class="btn btn-outline-danger btn-sm" type="submit" th:text="#{equipo.salir}">Salir del equipo</button>
                     </form>
                     <form class="d-inline" method="post" th:if="${esLider or usuario.admin}"
                           th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                          data-confirmar="¿Estás seguro/a de que quieres eliminar el equipo?" data-confirmar-boton="Eliminar equipo">
+                          th:data-confirmar="#{equipos.confirmarEliminar}" th:data-confirmar-boton="#{equipos.eliminar}">
                         <input type="hidden" name="volver" th:value="${urlActual}"/>
-                        <button class="btn btn-outline-danger btn-sm" type="submit"><svg th:replace="fragments :: iconoBorrar"></svg> Eliminar equipo</button>
+                        <button class="btn btn-outline-danger btn-sm" type="submit"><svg th:replace="fragments :: iconoBorrar"></svg> <th:block th:text="#{equipo.eliminar}">Eliminar equipo</th:block></button>
                     </form>
                 </div>
             </div>

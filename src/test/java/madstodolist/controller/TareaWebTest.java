@@ -1607,7 +1607,7 @@ public class TareaWebTest {
         String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(html).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Calendario</a>\\s*</nav>");
+        assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*aria-current=\"page\"[^>]*>Calendario</a>");
         assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/usuarios/"
                 + usuarioId + "/tareas\"[^>]*>Lista</a>");
     }

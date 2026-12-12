@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Descripción de usuario')"></head>
+<head th:replace="fragments :: head (titulo=#{descripcionUsuario.titulo})"></head>
 
 <body>
 
@@ -11,7 +11,7 @@
 
     <div class="col d-flex align-items-center gap-2">
         <span th:replace="fragments :: avatarUsuario (persona=${usuarioRegistrado}, clases='avatar-menu')"></span>
-        <h2 class="mb-0">Descripción de usuario</h2>
+        <h2 class="mb-0" th:text="#{descripcionUsuario.titulo}">Descripción de usuario</h2>
     </div>
 
     <div class="row mt-3">
@@ -27,16 +27,16 @@
                     <td th:text="${usuarioRegistrado.email}"></td>
                 </tr>
                 <tr>
-                    <th>Nombre</th>
+                    <th th:text="#{descripcionUsuario.nombre}">Nombre</th>
                     <td th:text="${usuarioRegistrado.nombre}"></td>
                 </tr>
                 <tr>
-                    <th>Fecha de nacimiento</th>
+                    <th th:text="#{descripcionUsuario.fechaNacimiento}">Fecha de nacimiento</th>
                     <td th:text="${usuarioRegistrado.fechaNacimiento != null} ? ${#dates.format(usuarioRegistrado.fechaNacimiento, 'dd/MM/yyyy')} : '-'"></td>
                 </tr>
                 </tbody>
             </table>
-            <a class="btn btn-link" th:href="@{/registrados}">Volver al listado</a>
+            <a class="btn btn-link" th:href="@{/registrados}" th:text="#{descripcionUsuario.volver}">Volver al listado</a>
         </div>
     </div>
 </div>

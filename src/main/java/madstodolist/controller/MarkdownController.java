@@ -1,5 +1,6 @@
 package madstodolist.controller;
 
+import madstodolist.config.Mensajes;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.service.Textos;
@@ -29,6 +30,9 @@ public class MarkdownController {
     @Autowired
     Markdown markdown;
 
+    @Autowired
+    Mensajes mensajes;
+
     @PostMapping(value = "/markdown/vista-previa", produces = MediaType.TEXT_HTML_VALUE + ";charset=UTF-8")
     public ResponseEntity<String> vistaPrevia(@RequestParam(value = "texto", defaultValue = "") String texto) {
         Long idUsuario = managerUserSession.usuarioLogeado();
@@ -37,7 +41,7 @@ public class MarkdownController {
         }
         if (Textos.excede(texto, Textos.MAX_DESCRIPCION)) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("La descripción no puede tener más de " + Textos.MAX_DESCRIPCION + " caracteres");
+                    .body(mensajes.texto("textos.descripcionLarga", String.valueOf(Textos.MAX_DESCRIPCION)));
         }
         return ResponseEntity.ok(markdown.html(texto));
     }

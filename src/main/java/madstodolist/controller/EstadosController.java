@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.controller.exception.EquipoNotFoundException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
@@ -14,6 +15,7 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -58,6 +60,9 @@ public class EstadosController {
 
     @Autowired
     madstodolist.authentication.PapeleraTareas papeleraTareas;
+
+    @Autowired
+    Mensajes mensajes;
 
     // Filtros de la vista de estados, que se conservan al mover una tarjeta
     public static class FiltrosEstados {
@@ -194,7 +199,7 @@ public class EstadosController {
                 continue;
             }
             columnas.add(new ColumnaEstado(estado, tareas.stream()
-                    .filter(t -> t.getEstado() == estado).collect(Collectors.toList())));
+                    .filter(t -> t.getEstado() == estado).collect(Collectors.toList()), LocaleContextHolder.getLocale()));
         }
 
         List<UsuarioData> miembros = miembrosOrdenados(idEquipo);
@@ -244,20 +249,21 @@ public class EstadosController {
             }
             if (cambiaEstado || cambiaSitio) {
                 redirect.addFlashAttribute("mensaje", cambiaEstado
-                        ? "«" + tarea.getTitulo() + "» pasa a " + destino.getDescripcion()
-                        : "«" + tarea.getTitulo() + "» cambia de sitio");
+                        ? mensajes.texto("tablero.pasaA", tarea.getTitulo(),
+                                mensajes.texto("enum.EstadoTareaEnum." + destino.name()))
+                        : mensajes.texto("tablero.cambiaDeSitio", tarea.getTitulo()));
                 redirect.addFlashAttribute("deshacerTareaId", idTarea);
                 redirect.addFlashAttribute("deshacerEstado", tarea.getEstado());
                 redirect.addFlashAttribute("deshacerDespuesDe", anterior);
             }
             if (cambiaEstado && destino == EstadoTareaEnum.IN_PROGRESS) {
-                String aviso = equipoService.avisoLimiteEnProgreso(idEquipo);
+                String aviso = equipoService.avisoLimiteEnProgreso(idEquipo, LocaleContextHolder.getLocale());
                 if (aviso != null) {
                     redirect.addFlashAttribute("aviso", aviso);
                 }
             }
         } catch (TareaServiceException e) {
-            redirect.addFlashAttribute("error", "No se ha podido mover la tarea: " + e.getMessage());
+            redirect.addFlashAttribute("error", mensajes.texto("tablero.error.mover", mensajes.error(e)));
         }
         return filtros.redirige(idEquipo, redirect);
     }
@@ -311,12 +317,12 @@ public class EstadosController {
                 anadeGrupo(cronograma, m.getNombre() != null ? m.getNombre() : m.getEmail(),
                         conFechas.stream().filter(t -> t.getResponsableIds().contains(m.getId())));
             }
-            anadeGrupo(cronograma, "Sin asignar", conFechas.stream().filter(TareaData::isSinAsignar));
+            anadeGrupo(cronograma, mensajes.texto("responsables.sinAsignar"), conFechas.stream().filter(TareaData::isSinAsignar));
         } else if ("hito".equals(agrupar)) {
             for (HitoData h : hitos) {
                 anadeGrupo(cronograma, h.getNombre(), conFechas.stream().filter(t -> h.getId().equals(t.getHitoId())));
             }
-            anadeGrupo(cronograma, "Sin hito", conFechas.stream().filter(t -> t.getHitoId() == null));
+            anadeGrupo(cronograma, mensajes.texto("cronograma.sinHito"), conFechas.stream().filter(t -> t.getHitoId() == null));
         } else {
             agrupar = null;
             anadeGrupo(cronograma, null, conFechas.stream());

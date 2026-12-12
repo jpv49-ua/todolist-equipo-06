@@ -1,50 +1,51 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Registro')"></head>
+<head th:replace="fragments :: head (titulo=#{registro.titulo})"></head>
 
 <body>
 
-<!-- Botón de modo claro/oscuro (esta página no tiene barra de menú) -->
-<div class="position-fixed top-0 end-0 m-2">
+<!-- Botón de modo claro/oscuro y selector de idioma (esta página no tiene barra de menú) -->
+<div class="position-fixed top-0 end-0 m-2 d-flex align-items-center gap-2">
+    <nav th:replace="fragments :: selectorIdioma ('')"></nav>
     <button th:replace="fragments :: botonTema ('btn btn-outline-secondary')"></button>
 </div>
 <main class="pagina-acceso">
     <div class="tarjeta-acceso">
         <a class="menu-logo mb-4" th:href="@{/about}">ToDoList</a>
         <span th:replace="fragments :: etiquetaEntorno"></span>
-        <h1 class="h3 mb-4">Registro nuevo usuario</h1>
-        <th:block th:replace="fragments :: botonesOAuth ('o regístrate con tu correo')"></th:block>
+        <h1 class="h3 mb-4" th:text="#{registro.encabezado}">Registro nuevo usuario</h1>
+        <th:block th:replace="fragments :: botonesOAuth (#{registro.separadorOAuth})"></th:block>
         <form method="post" th:action="@{/registro}" th:object="${registroData}">
             <div class="mb-3">
-                <label class="form-label" for="eMail">Correo electrónico</label>
-                <input id="eMail" class="form-control" autofocus name="eMail" placeholder="Correo electrónico"
+                <label class="form-label" for="eMail" th:text="#{registro.correo}">Correo electrónico</label>
+                <input id="eMail" class="form-control" autofocus name="eMail" th:placeholder="#{registro.correo}"
                        type="text" th:field="*{email}" required/>
             </div>
             <div class="mb-3">
-                <label class="form-label" for="nombre">Nombre</label>
-                <input id="nombre" class="form-control" name="nombre" placeholder="Nombre" type="text"
+                <label class="form-label" for="nombre" th:text="#{registro.nombre}">Nombre</label>
+                <input id="nombre" class="form-control" name="nombre" th:placeholder="#{registro.nombre}" type="text"
                        th:field="*{nombre}" required maxlength="255"/>
             </div>
             <div class="mb-3">
-                <label class="form-label" for="password">Contraseña</label>
-                <input id="password" class="form-control" name="password" placeholder="Contraseña"
+                <label class="form-label" for="password" th:text="#{registro.password}">Contraseña</label>
+                <input id="password" class="form-control" name="password" th:placeholder="#{registro.password}"
                        type="password" th:field="*{password}" required/>
             </div>
 
             <div class="mb-3">
-                <label class="form-label" for="fechaNacimiento">Fecha de nacimiento</label>
+                <label class="form-label" for="fechaNacimiento" th:text="#{registro.fechaNacimiento}">Fecha de nacimiento</label>
                 <input id="fechaNacimiento" class="form-control" name="fechaNacimiento"
                        placeholder="01-12-2019" th:field="*{fechaNacimiento}"/>
             </div>
 
             <div class="mb-3 form-check" th:unless="${existeAdmin}">
                 <input id="admin" class="form-check-input" type="checkbox" th:field="*{admin}"/>
-                <label class="form-check-label" for="admin">Registrar como administrador</label>
+                <label class="form-check-label" for="admin" th:text="#{registro.admin}">Registrar como administrador</label>
             </div>
 
-            <button type="submit" class="btn btn-primary w-100">Registro</button>
-            <p class="mt-4 mb-0 text-center small"><a href="/login">Ya tengo cuenta</a></p>
+            <button type="submit" class="btn btn-primary w-100" th:text="#{registro.boton}">Registro</button>
+            <p class="mt-4 mb-0 text-center small"><a href="/login" th:text="#{registro.irALogin}">Ya tengo cuenta</a></p>
         </form>
         <div class="mt-3">
             <div th:object="${registroData}">

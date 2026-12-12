@@ -38,8 +38,12 @@ public class InterfazJsWebTest {
     public void interfazJsPermiteVerLaContrasena() throws Exception {
         assertThat(get200("/js/interfaz.js"))
                 .contains("input[type=\"password\"]")
-                .contains("Mostrar contraseña").contains("Ocultar contraseña")
+                .contains("js.password.mostrar").contains("js.password.ocultar")
                 .contains("aria-pressed");
+        // los textos del botón llegan a la página en su idioma (window.TEXTOS)
+        assertThat(get200("/login"))
+                .contains("'js.password.mostrar': \"Mostrar contrase")
+                .contains("'js.password.ocultar': \"Ocultar contrase");
     }
 
     @Test

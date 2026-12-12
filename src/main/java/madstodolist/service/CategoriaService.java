@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 // Categorías con las que cada usuario (o cada equipo) clasifica sus tareas
 @Service
 public class CategoriaService {
@@ -39,11 +41,10 @@ public class CategoriaService {
     // Devuelve el nombre sin espacios sobrantes, o lanza excepción si queda vacío
     private String nombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
-            throw new CategoriaServiceException("El nombre de la categoría no puede estar vacío");
+            throw new CategoriaServiceException("categoria.error.nombreVacio", args());
         }
         if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
-            throw new CategoriaServiceException("El nombre de la categoría no puede tener más de "
-                    + Textos.MAX_NOMBRE + " caracteres");
+            throw new CategoriaServiceException("textos.categoriaNombreLarga", args(String.valueOf(Textos.MAX_NOMBRE)));
         }
         return nombre.trim();
     }
@@ -63,7 +64,7 @@ public class CategoriaService {
             throw new CategoriaServiceException("Usuario " + idUsuario + " no existe");
         }
         if (categoriaRepository.existsByUsuarioIdAndNombreIgnoreCase(idUsuario, nombreLimpio)) {
-            throw new CategoriaServiceException("Ya tienes una categoría llamada " + nombreLimpio);
+            throw new CategoriaServiceException("categoria.error.repetidaUsuario", args(nombreLimpio));
         }
         Categoria categoria = new Categoria(usuario, nombreLimpio);
         if (color != null) categoria.setColor(color);
@@ -85,7 +86,7 @@ public class CategoriaService {
             throw new CategoriaServiceException("Equipo " + idEquipo + " no existe");
         }
         if (categoriaRepository.existsByEquipoIdAndNombreIgnoreCase(idEquipo, nombreLimpio)) {
-            throw new CategoriaServiceException("El equipo ya tiene una categoría llamada " + nombreLimpio);
+            throw new CategoriaServiceException("categoria.error.repetidaEquipo", args(nombreLimpio));
         }
         Categoria categoria = new Categoria(equipo, nombreLimpio);
         if (color != null) categoria.setColor(color);

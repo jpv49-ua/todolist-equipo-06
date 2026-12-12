@@ -107,6 +107,11 @@ public class Tarea implements Serializable {
     @Column(name = "actualizada_en", nullable = false, columnDefinition = "timestamp not null default current_timestamp")
     private LocalDateTime actualizadaEn;
 
+    // Cuándo pasó a Hecha (null si no está hecha). Lo calculan alCrear y alCambiar a partir de
+    // actualizadaEn, así que en un cambio que viene de GitHub es la fecha de GitHub. No se envía a GitHub.
+    @Column(name = "completada_en")
+    private LocalDateTime completadaEn;
+
     // Sincronización con GitHub (solo tareas de un equipo conectado a un repositorio):
     // - githubIssue: número de su issue (null: solo está en la app).
     // - githubActualizadaEn: el updated_at de la issue la última vez que se leyó o se cambió.
@@ -166,6 +171,10 @@ public class Tarea implements Serializable {
     // Al aplicar un cambio de GitHub se guarda su fecha en actualizadaEn, en lugar de la de ahora
     @Transient
     private boolean cambioDeGitHub = false;
+
+    // Si completadaEn se ha calculado en esta operación (no venía ya de la base de datos)
+    @Transient
+    private boolean completadaAhora = false;
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -277,6 +286,7 @@ public class Tarea implements Serializable {
         if (!cambioDeGitHub || actualizadaEn == null) {
             actualizadaEn = ahora;
         }
+        calculaCompletadaEn();
     }
 
     @PreUpdate
@@ -284,12 +294,33 @@ public class Tarea implements Serializable {
         if (!cambioDeGitHub) {
             actualizadaEn = LocalDateTime.now();
         }
+        calculaCompletadaEn();
     }
 
+    // Hecha: se completó en el cambio que la dejó así (si ya lo estaba, no cambia). Si no: null
+    private void calculaCompletadaEn() {
+        if (estado != EstadoTareaEnum.DONE) {
+            completadaEn = null;
+        } else if (completadaEn == null) {
+            completadaEn = actualizadaEn;
+            completadaAhora = true;
+        }
+    }
+
+    public LocalDateTime getCompletadaEn() { return completadaEn; }
+
+    // Solo para conservar la fecha de una tarea recuperada (deshacer un borrado)
+    public void setCompletadaEn(LocalDateTime completadaEn) { this.completadaEn = completadaEn; }
+
     // Cambio que viene de GitHub, hecho allí en esa fecha
+    // Si la tarea se ha completado en esta misma operación, se completó en GitHub en esa fecha:
+    // Hibernate puede haberla guardado antes (al hacer una consulta) con la hora de ahora.
     public void cambioDeGitHub(LocalDateTime cuando) {
         cambioDeGitHub = true;
         actualizadaEn = cuando;
+        if (completadaAhora) {
+            completadaEn = cuando;
+        }
     }
 
     public String getGithubItemId() { return githubItemId; }

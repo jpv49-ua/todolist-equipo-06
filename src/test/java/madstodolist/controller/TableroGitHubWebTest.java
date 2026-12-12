@@ -109,7 +109,7 @@ public class TableroGitHubWebTest {
                         .param("columnaProgreso", "o-prog").param("columnaHecha", "o-done")
                         .param("campoInicio", "").param("campoFin", "").param("campoPrioridad", ""))
                 .andExpect(redirectedUrl(url + "#tablero"))
-                .andExpect(flash().attribute("mensajeTablero", "Campos guardados"));
+                .andExpect(flash().attribute("mensajeTablero", "Campos del tablero guardados"));
         assertThat(sincronizacion.tablero(equipo).getColumnaTodo()).isEqualTo("o-back");
         assertThat(sincronizacion.tablero(equipo).getCampoInicio()).isNull();
 

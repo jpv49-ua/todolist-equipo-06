@@ -50,7 +50,7 @@
                 actualiza(contenedor);
             }).catch(function () {
                 casilla.checked = !casilla.checked;
-                avisa(contenedor, 'No se ha podido guardar la subtarea. Vuelve a intentarlo.');
+                avisa(contenedor, window.texto('js.subtareas.error'));
             }).finally(function () {
                 casilla.disabled = false;
             });

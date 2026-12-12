@@ -13,6 +13,8 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 @Service
 public class UsuarioService {
 
@@ -75,10 +77,10 @@ public class UsuarioService {
     @Transactional
     public UsuarioData loginExterno(ProveedorLogin proveedor, String githubLogin, String email, String nombre) {
         if (email == null || email.trim().isEmpty())
-            throw new UsuarioServiceException("La cuenta no tiene un email verificado");
+            throw new UsuarioServiceException("usuario.error.sinEmailVerificado", args());
         email = email.trim();
         if (proveedor == ProveedorLogin.GITHUB && (githubLogin == null || githubLogin.trim().isEmpty()))
-            throw new UsuarioServiceException("Falta el usuario de GitHub");
+            throw new UsuarioServiceException("usuario.error.faltaGitHub", args());
 
         Usuario usuario = null;
         if (proveedor == ProveedorLogin.GITHUB)
@@ -88,8 +90,8 @@ public class UsuarioService {
             usuario = usuarioRepository.findByEmail(email).orElse(null);
             if (usuario != null && proveedor == ProveedorLogin.GITHUB) {
                 if (usuario.getGithubLogin() != null)
-                    throw new UsuarioServiceException("El usuario " + email
-                            + " ya está vinculado a otra cuenta de GitHub (@" + usuario.getGithubLogin() + ")");
+                    throw new UsuarioServiceException("usuario.error.yaVinculadoGitHub",
+                            args(email, usuario.getGithubLogin()));
                 usuario.setGithubLogin(githubLogin);
                 usuario = usuarioRepository.save(usuario);
             }
@@ -158,9 +160,9 @@ public class UsuarioService {
     public UsuarioData setBloqueoUsuario(Long usuarioId, boolean bloqueado) {
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (usuario == null)
-            throw new UsuarioServiceException("No existe usuario con id " + usuarioId);
+            throw new UsuarioServiceException("usuario.error.noExiste", args(usuarioId));
         if (usuario.isAdmin() && bloqueado)
-            throw new UsuarioServiceException("No se puede bloquear al administrador");
+            throw new UsuarioServiceException("usuario.error.bloquearAdministrador", args());
         usuario.setBloqueado(bloqueado);
         usuario = usuarioRepository.save(usuario);
         return modelMapper.map(usuario, UsuarioData.class);
@@ -174,16 +176,16 @@ public class UsuarioService {
     public UsuarioData modificaUsuario(Long usuarioId, UsuarioData usuarioModificado) {
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (usuario == null)
-            throw new UsuarioServiceException("No existe usuario con id " + usuarioId);
+            throw new UsuarioServiceException("usuario.error.noExiste", args(usuarioId));
 
         String email = usuarioModificado.getEmail();
         if (email == null || email.trim().isEmpty())
-            throw new UsuarioServiceException("El email no puede estar vacío");
+            throw new UsuarioServiceException("usuario.error.emailVacio", args());
 
         email = email.trim();
         Optional<Usuario> usuarioConEseEmail = usuarioRepository.findByEmail(email);
         if (usuarioConEseEmail.isPresent() && !usuarioConEseEmail.get().getId().equals(usuarioId))
-            throw new UsuarioServiceException("El email " + email + " ya está registrado");
+            throw new UsuarioServiceException("usuario.error.emailRegistrado", args(email));
 
         usuario.setEmail(email);
         usuario.setNombre(usuarioModificado.getNombre());
@@ -202,13 +204,13 @@ public class UsuarioService {
     public UsuarioData cambiaPassword(Long usuarioId, String passwordActual, String passwordNueva) {
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (usuario == null)
-            throw new UsuarioServiceException("No existe usuario con id " + usuarioId);
+            throw new UsuarioServiceException("usuario.error.noExiste", args(usuarioId));
         if (usuario.getPassword() != null && !usuario.getPassword().equals(passwordActual))
-            throw new UsuarioServiceException("La contraseña actual no es correcta");
+            throw new UsuarioServiceException("usuario.error.passwordActual", args());
         if (passwordNueva == null || passwordNueva.trim().isEmpty())
-            throw new UsuarioServiceException("La contraseña nueva no puede estar vacía");
+            throw new UsuarioServiceException("usuario.error.passwordVacia", args());
         if (passwordNueva.equals(usuario.getPassword()))
-            throw new UsuarioServiceException("La contraseña nueva debe ser distinta de la actual");
+            throw new UsuarioServiceException("usuario.error.passwordIgual", args());
         usuario.setPassword(passwordNueva);
         usuario = usuarioRepository.save(usuario);
         return modelMapper.map(usuario, UsuarioData.class);

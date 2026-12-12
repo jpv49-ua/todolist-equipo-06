@@ -1,5 +1,6 @@
 package madstodolist.controller;
 
+import madstodolist.config.Mensajes;
 import madstodolist.service.TareaServiceException;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,18 +35,18 @@ final class RespuestaFetch {
     // Cambiar el título en la lista: con fetch, 200 con el título guardado o 400 con el motivo
     // (vacío, demasiado largo); sin JavaScript, vuelve a la lista con el aviso correspondiente
     static Object titulo(String conFetch, Supplier<String> cambia, String volver, String porDefecto,
-                         RedirectAttributes flash) {
+                         Mensajes mensajes, RedirectAttributes flash) {
         try {
             String guardado = cambia.get();
             if (conFetch != null) {
                 return ResponseEntity.ok().contentType(TEXTO).body(guardado);
             }
-            flash.addFlashAttribute("mensaje", "Título cambiado");
+            flash.addFlashAttribute("mensaje", mensajes.texto("titulo.cambiado"));
         } catch (TareaServiceException e) {
             if (conFetch != null) {
-                return ResponseEntity.badRequest().contentType(TEXTO).body(e.getMessage());
+                return ResponseEntity.badRequest().contentType(TEXTO).body(mensajes.error(e));
             }
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", mensajes.error(e));
         }
         return Volver.redirige(volver, porDefecto);
     }

@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.dto.LoginData;
 import madstodolist.dto.RegistroData;
 import madstodolist.dto.UsuarioData;
@@ -27,6 +28,9 @@ public class LoginController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Mensajes mensajes;
 
     @Autowired
     ProveedoresOAuth proveedoresOAuth;
@@ -61,17 +65,16 @@ public class LoginController {
             managerUserSession.logearUsuario(usuario.getId());
             return paginaInicial(usuario);
         } else if (loginStatus == UsuarioService.LoginStatus.USER_NOT_FOUND) {
-            model.addAttribute("error", "No existe usuario");
+            model.addAttribute("error", mensajes.texto("login.error.noExiste"));
             return "formLogin";
         } else if (loginStatus == UsuarioService.LoginStatus.ERROR_PASSWORD) {
-            model.addAttribute("error", "Contraseña incorrecta");
+            model.addAttribute("error", mensajes.texto("login.error.password"));
             return "formLogin";
         } else if (loginStatus == UsuarioService.LoginStatus.SIN_PASSWORD) {
-            model.addAttribute("error", "Este usuario no tiene contraseña: entra con GitHub o Google"
-                    + " y, si quieres, crea una desde tu cuenta");
+            model.addAttribute("error", mensajes.texto("login.error.sinPassword"));
             return "formLogin";
         } else if (loginStatus == UsuarioService.LoginStatus.USER_BLOCKED) {
-            model.addAttribute("error", "El usuario está bloqueado, contacta con el administrador");
+            model.addAttribute("error", mensajes.texto("login.error.bloqueado"));
             return "formLogin";
         }
         return "formLogin";
@@ -96,13 +99,13 @@ public class LoginController {
 
         if (usuarioService.findByEmail(registroData.getEmail()) != null) {
             model.addAttribute("registroData", registroData);
-            model.addAttribute("error", "El usuario " + registroData.getEmail() + " ya existe");
+            model.addAttribute("error", mensajes.texto("registro.error.existe", registroData.getEmail()));
             return "formRegistro";
         }
 
         if (registroData.isAdmin() && existeAdmin) {
             model.addAttribute("registroData", registroData);
-            model.addAttribute("error", "Ya existe un usuario administrador");
+            model.addAttribute("error", mensajes.texto("registro.error.admin"));
             return "formRegistro";
         }
 

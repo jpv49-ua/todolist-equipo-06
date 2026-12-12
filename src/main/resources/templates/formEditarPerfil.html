@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Editar perfil')"></head>
+<head th:replace="fragments :: head (titulo=#{perfil.titulo})"></head>
 
 <body>
 
@@ -9,28 +9,28 @@
 
 <div id="contenido" role="main" tabindex="-1" class="container-fluid mt-3">
 
-    <h2>Editar perfil</h2>
+    <h2 th:text="#{perfil.titulo}">Editar perfil</h2>
 
     <form method="post" th:action="@{/cuenta/editar}" th:object="${perfilData}">
         <div class="col-12 col-lg-6">
             <div class="mb-3">
-                <label for="email">Correo electrónico</label>
+                <label for="email" th:text="#{perfil.correo}">Correo electrónico</label>
                 <input id="email" class="form-control" name="email" type="text"
                        th:field="*{email}" required/>
             </div>
             <div class="mb-3">
-                <label for="nombre">Nombre</label>
+                <label for="nombre" th:text="#{perfil.nombre}">Nombre</label>
                 <input id="nombre" class="form-control" name="nombre" type="text"
                        th:field="*{nombre}" maxlength="255"/>
             </div>
             <div class="mb-3">
-                <label for="fechaNacimiento">Fecha de nacimiento</label>
+                <label for="fechaNacimiento" th:text="#{perfil.fechaNacimiento}">Fecha de nacimiento</label>
                 <input id="fechaNacimiento" class="form-control" name="fechaNacimiento"
                        placeholder="01-12-2019" th:field="*{fechaNacimiento}"/>
             </div>
 
-            <button class="btn btn-outline-primary" type="submit">Guardar cambios</button>
-            <a class="btn btn-link" th:href="@{/cuenta}">Cancelar</a>
+            <button class="btn btn-outline-primary" type="submit" th:text="#{perfil.guardar}">Guardar cambios</button>
+            <a class="btn btn-link" th:href="@{/cuenta}" th:text="#{comun.cancelar}">Cancelar</a>
         </div>
     </form>
 

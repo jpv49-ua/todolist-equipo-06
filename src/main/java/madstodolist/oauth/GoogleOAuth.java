@@ -17,6 +17,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import static madstodolist.oauth.GitHubOAuth.texto;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 // Inicio de sesión con Google (OpenID Connect), para cuentas de Gmail o Google Workspace.
 // Documentación: https://developers.google.com/identity/openid-connect/openid-connect
 @Component
@@ -85,18 +87,18 @@ public class GoogleOAuth implements ProveedorOAuth {
             JsonNode respuesta = restTemplate.postForObject(URL_TOKEN, new HttpEntity<>(parametros, cabeceras), JsonNode.class);
             String token = texto(respuesta, "access_token");
             if (token == null)
-                throw new OAuthException("Google no ha aceptado el inicio de sesión");
+                throw new OAuthException("oauth.error.loginRechazadoGoogle", args());
 
             HttpHeaders autorizacion = new HttpHeaders();
             autorizacion.setBearerAuth(token);
             JsonNode usuario = restTemplate.exchange(URL_USERINFO, HttpMethod.GET, new HttpEntity<>(autorizacion), JsonNode.class).getBody();
             String email = texto(usuario, "email");
             if (email == null || !usuario.path("email_verified").asBoolean())
-                throw new OAuthException("Tu cuenta de Google no tiene un email verificado");
+                throw new OAuthException("oauth.error.sinEmailGoogle", args());
 
             return new CuentaExterna(null, email, texto(usuario, "name"));
         } catch (RestClientException e) {
-            throw new OAuthException("No se ha podido conectar con Google. Inténtalo de nuevo", e);
+            throw new OAuthException("oauth.error.noConecta", args("Google"), e);
         }
     }
 }

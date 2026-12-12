@@ -47,6 +47,8 @@ public class TareaData implements Serializable {
     private String githubAutor;
     private LocalDateTime creadaEn;
     private LocalDateTime actualizadaEn;
+    // Cuándo pasó a Hecha (null si no está hecha)
+    private LocalDateTime completadaEn;
     // Número de su issue de GitHub (null: solo está en la app) y si tiene cambios sin enviar
     private Integer githubIssue;
     private boolean githubPendiente;
@@ -305,6 +307,10 @@ public class TareaData implements Serializable {
     public LocalDateTime getActualizadaEn() { return actualizadaEn; }
 
     public void setActualizadaEn(LocalDateTime actualizadaEn) { this.actualizadaEn = actualizadaEn; }
+
+    public LocalDateTime getCompletadaEn() { return completadaEn; }
+
+    public void setCompletadaEn(LocalDateTime completadaEn) { this.completadaEn = completadaEn; }
 
     // En el calendario una tarea ocupa del inicio al fin; si solo tiene una fecha, ocupa ese
     // día, y sin fechas no ocupa ninguno. Dice si ocupa algún día entre desde y hasta.

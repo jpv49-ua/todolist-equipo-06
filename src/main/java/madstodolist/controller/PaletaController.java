@@ -1,5 +1,6 @@
 package madstodolist.controller;
 
+import madstodolist.config.Mensajes;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EquipoData;
@@ -34,6 +35,7 @@ public class PaletaController {
     @Autowired private UsuarioService usuarioService;
     @Autowired private EquipoService equipoService;
     @Autowired private TareaService tareaService;
+    @Autowired private Mensajes mensajes;
 
     @GetMapping("/buscar.json")
     public List<Map<String, String>> busca(@RequestParam(value = "q", required = false) String q) {
@@ -58,7 +60,7 @@ public class PaletaController {
         List<TareaData> tareas = new ArrayList<>(tareaService.allTareasUsuario(idUsuario));
         for (EquipoData equipo : equipos) {
             if (Textos.normaliza(equipo.getNombre()).contains(texto)) {
-                resultados.add(resultado("equipo", equipo.getNombre(), "Equipo", "/equipos/" + equipo.getId() + "/estados"));
+                resultados.add(resultado("equipo", equipo.getNombre(), mensajes.texto("paleta.equipo"), "/equipos/" + equipo.getId() + "/estados"));
             }
             tareas.addAll(tareaService.allTareasEquipo(equipo.getId()));
         }
@@ -71,18 +73,20 @@ public class PaletaController {
     }
 
     // Título, detalle y URL de las páginas a las que se salta desde la paleta
-    private static List<String[]> paginas(UsuarioData usuario) {
+    // (nombres en el idioma de la página)
+    private List<String[]> paginas(UsuarioData usuario) {
         String base = "/usuarios/" + usuario.getId();
+        String pagina = mensajes.texto("paleta.pagina");
         List<String[]> paginas = new ArrayList<>(List.of(
-                new String[]{"Hoy", "Vencidas y próximos 7 días", base + "/hoy"},
-                new String[]{"Mis tareas", "Página", base + "/tareas"},
-                new String[]{"Destacadas", "Página", base + "/tareas?destacadas=true&vista=destacadas"},
-                new String[]{"Calendario", "Página", base + "/calendario"},
-                new String[]{"Equipos", "Página", "/equipos"},
-                new String[]{"Mis categorías", "Página", base + "/categorias"},
-                new String[]{"Cuenta", "Página", "/cuenta"}));
+                new String[]{mensajes.texto("hoy.titulo"), mensajes.texto("paleta.hoyDetalle"), base + "/hoy"},
+                new String[]{mensajes.texto("lista.encabezado"), pagina, base + "/tareas"},
+                new String[]{mensajes.texto("menu.destacadas"), pagina, base + "/tareas?destacadas=true&vista=destacadas"},
+                new String[]{mensajes.texto("menu.calendario"), pagina, base + "/calendario"},
+                new String[]{mensajes.texto("menu.equipos"), pagina, "/equipos"},
+                new String[]{mensajes.texto("menu.misCategorias"), pagina, base + "/categorias"},
+                new String[]{mensajes.texto("menu.cuenta"), pagina, "/cuenta"}));
         if (usuario.isAdmin()) {
-            paginas.add(new String[]{"Usuarios", "Página", "/registrados"});
+            paginas.add(new String[]{mensajes.texto("menu.usuarios"), pagina, "/registrados"});
         }
         return paginas;
     }
@@ -91,9 +95,10 @@ public class PaletaController {
         return tarea.getEstado() == EstadoTareaEnum.DONE || tarea.getEstado() == EstadoTareaEnum.DESCARTADA;
     }
 
-    private static String detalle(TareaData tarea) {
-        String donde = tarea.getEquipoId() != null ? tarea.getEquipoNombre() : "Mis tareas";
-        return tarea.getEstado() != null ? donde + " · " + tarea.getEstado().getDescripcion() : donde;
+    private String detalle(TareaData tarea) {
+        String donde = tarea.getEquipoId() != null ? tarea.getEquipoNombre() : mensajes.texto("lista.encabezado");
+        return tarea.getEstado() != null
+                ? donde + " · " + mensajes.texto("enum.EstadoTareaEnum." + tarea.getEstado().name()) : donde;
     }
 
     private static String url(TareaData tarea) {

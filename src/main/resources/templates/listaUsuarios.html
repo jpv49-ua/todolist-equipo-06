@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Usuarios registrados')"></head>
+<head th:replace="fragments :: head (titulo=#{usuarios.titulo})"></head>
 
 <body>
 
@@ -11,7 +11,7 @@
 
     <div class="row mt-3">
         <div class="col">
-            <h2>Listado de usuarios registrados</h2>
+            <h2 th:text="#{usuarios.encabezado}">Listado de usuarios registrados</h2>
         </div>
     </div>
 
@@ -19,7 +19,7 @@
         <div class="col">
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
             </div>
         </div>
     </div>
@@ -27,27 +27,27 @@
     <!-- Buscador por nombre o email (sin distinguir mayúsculas ni tildes) -->
     <form class="row g-2 align-items-center mt-3" method="get" th:action="@{/registrados}" role="search">
         <div class="col-sm-6 col-lg-4">
-            <label class="visually-hidden" for="buscarUsuario">Buscar usuario</label>
+            <label class="visually-hidden" for="buscarUsuario" th:text="#{usuarios.buscar}">Buscar usuario</label>
             <input data-atajo="buscar" class="form-control" type="search" id="buscarUsuario" name="buscar" th:value="${buscar}"
-                   placeholder="Buscar por nombre o email"/>
+                   th:placeholder="#{usuarios.buscarPlaceholder}"/>
         </div>
         <div class="col-auto">
-            <button class="btn btn-outline-primary" type="submit">Buscar</button>
-            <a class="btn btn-link" th:if="${filtrando}" th:href="@{/registrados}">Quitar filtros</a>
+            <button class="btn btn-outline-primary" type="submit" th:text="#{equipos.botonBuscar}">Buscar</button>
+            <a class="btn btn-link" th:if="${filtrando}" th:href="@{/registrados}" th:text="#{lista.quitarFiltros}">Quitar filtros</a>
         </div>
     </form>
 
     <div class="row mt-3">
         <div class="col">
-            <p class="text-body-secondary" th:if="${filtrando and #lists.isEmpty(usuarios)}">Ningún usuario coincide con la búsqueda.</p>
+            <p class="text-body-secondary" th:if="${filtrando and #lists.isEmpty(usuarios)}" th:text="#{usuarios.sinResultados}">Ningún usuario coincide con la búsqueda.</p>
             <table class="table table-striped" th:unless="${#lists.isEmpty(usuarios)}">
                 <thead>
                 <tr>
                     <th>Id</th>
                     <th>Email</th>
-                    <th>Rol</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
+                    <th th:text="#{usuarios.col.rol}">Rol</th>
+                    <th th:text="#{usuarios.col.estado}">Estado</th>
+                    <th th:text="#{usuarios.col.acciones}">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -60,20 +60,20 @@
                         </span>
                     </td>
                     <td>
-                        <span th:if="${usuarioRegistrado.admin}" class="badge text-bg-info">Administrador</span>
-                        <span th:unless="${usuarioRegistrado.admin}" class="badge text-bg-secondary">Usuario</span>
+                        <span th:if="${usuarioRegistrado.admin}" class="badge text-bg-info" th:text="#{usuarios.administrador}">Administrador</span>
+                        <span th:unless="${usuarioRegistrado.admin}" class="badge text-bg-secondary" th:text="#{usuarios.usuario}">Usuario</span>
                     </td>
                     <td>
-                        <span th:if="${usuarioRegistrado.bloqueado}" class="badge text-bg-danger">Bloqueado</span>
-                        <span th:unless="${usuarioRegistrado.bloqueado}" class="badge text-bg-success">Habilitado</span>
+                        <span th:if="${usuarioRegistrado.bloqueado}" class="badge text-bg-danger" th:text="#{usuarios.estado.bloqueado}">Bloqueado</span>
+                        <span th:unless="${usuarioRegistrado.bloqueado}" class="badge text-bg-success" th:text="#{usuarios.estado.habilitado}">Habilitado</span>
                     </td>
                     <td>
                         <a class="btn btn-outline-primary btn-sm"
-                           th:href="@{/registrados/{id}(id=${usuarioRegistrado.id})}">Ver descripción</a>
+                           th:href="@{/registrados/{id}(id=${usuarioRegistrado.id})}" th:text="#{usuarios.verDescripcion}">Ver descripción</a>
                         <form th:unless="${usuarioRegistrado.admin}" class="d-inline" method="post"
                               th:action="${usuarioRegistrado.bloqueado} ? @{/registrados/{id}/habilitar(id=${usuarioRegistrado.id})} : @{/registrados/{id}/bloquear(id=${usuarioRegistrado.id})}">
                             <button type="submit" th:class="${usuarioRegistrado.bloqueado} ? 'btn btn-outline-success btn-sm' : 'btn btn-outline-danger btn-sm'"
-                                    th:text="${usuarioRegistrado.bloqueado} ? 'Habilitar' : 'Bloquear'"></button>
+                                    th:text="${usuarioRegistrado.bloqueado} ? #{usuarios.habilitar} : #{usuarios.bloquear}"></button>
                         </form>
                     </td>
                 </tr>

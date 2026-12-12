@@ -17,7 +17,7 @@
         var marcadas = casillas.filter(function (c) { return c.checked; }).length;
         barra.hidden = marcadas === 0;
         document.body.classList.toggle('con-barra-lote', marcadas > 0);
-        contador.textContent = marcadas === 1 ? '1 seleccionada' : marcadas + ' seleccionadas';
+        contador.textContent = marcadas === 1 ? window.texto('js.lote.una') : window.texto('js.lote.varias', marcadas);
         if (todas) {
             todas.checked = marcadas > 0 && marcadas === casillas.length;
             todas.indeterminate = marcadas > 0 && marcadas < casillas.length;

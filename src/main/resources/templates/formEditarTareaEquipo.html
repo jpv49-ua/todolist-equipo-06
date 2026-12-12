@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=${tareaData.titulo} + ' · Editar')"></head>
+<head th:replace="fragments :: head (titulo=#{tarea.tituloPestanaEditar(${tareaData.titulo})})"></head>
 
 <body>
 
@@ -12,24 +12,24 @@
     <div class="row">
         <div class="col-md-7">
 
-            <nav class="migas" aria-label="Migas de pan">
+            <nav class="migas" th:aria-label="#{migas.aria}">
                 <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a th:href="@{/equipos}">Equipos</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a></li>
                     <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/estados(id=${equipo.id})}" th:text="${equipo.nombre}">Proyecto Web</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Editar tarea</li>
+                    <li class="breadcrumb-item active" aria-current="page" th:text="#{editar.titulo}"></li>
                 </ol>
             </nav>
-            <h2>Editar tarea</h2>
+            <h2 th:text="#{editar.titulo}"></h2>
 
             <div class="alert alert-danger alert-dismissible fade show" role="alert"
                  th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
             </div>
 
             <div class="card border">
                 <div class="card-header bg-body-tertiary">
-                    <strong>Datos de la tarea</strong>
+                    <strong th:text="#{tareaEquipo.datos}">Datos de la tarea</strong>
                 </div>
                 <div class="card-body">
                     <form id="formTarea" method="post"
@@ -38,7 +38,7 @@
                         <input type="hidden" name="volver" th:value="${volver}"/>
 
                         <div class="mb-3">
-                            <label for="titulo">¿Qué hay que hacer?</label>
+                            <label for="titulo" th:text="#{tareaEquipo.queHacer}">¿Qué hay que hacer?</label>
                             <input class="form-control" id="titulo" name="titulo" required
                                    th:field="*{titulo}" type="text" maxlength="255"/>
                         </div>
@@ -46,11 +46,11 @@
                         <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
 
                         <div class="mb-3">
-                            <label for="prioridad">Prioridad</label>
+                            <label for="prioridad" th:text="#{tareaEquipo.prioridad}">Prioridad</label>
                             <select class="form-select" id="prioridad" name="prioridad">
-                                <option value="" th:selected="${tareaData.prioridad == null}">Sin prioridad</option>
+                                <option value="" th:selected="${tareaData.prioridad == null}" th:text="#{form.sinPrioridad}">Sin prioridad</option>
                                 <option th:each="prioridad : ${prioridades}" th:value="${prioridad}" th:selected="${prioridad == tareaData.prioridad}"
-                                        th:text="${prioridad.descripcion}"></option>
+                                        th:text="#{${'enum.PrioridadTareaEnum.' + prioridad.name()}}"></option>
                             </select>
                         </div>
 
@@ -62,12 +62,12 @@
                     </form>
                 </div>
                 <div class="card-footer bg-body">
-                    <button class="btn btn-primary" type="submit" form="formTarea">Guardar cambios</button>
+                    <button class="btn btn-primary" type="submit" form="formTarea" th:text="#{tareaEquipo.guardar}">Guardar cambios</button>
                 </div>
             </div>
 
             <div class="mt-3">
-                <a class="btn btn-link ps-0" th:href="@{${volver}}">&larr; Volver</a>
+                <a class="btn btn-link ps-0" th:href="@{${volver}}" th:text="'← ' + #{comun.volver}">&larr; Volver</a>
             </div>
 
         </div>

@@ -305,6 +305,31 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
     color: var(--bs-body-color);
 }
 
+/* En el móvil la barra de arriba solo deja ver unas letras del nombre: se queda el avatar y el enlace
+   del nombre (que abre el menú) lo cubre sin verse, con el nombre para el lector de pantalla y una
+   zona de 44 px para el dedo */
+@media (max-width: 575.98px) {
+    .menu-usuario {
+        position: relative;
+    }
+
+    .menu-usuario-nombre {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        min-height: 44px;
+        max-width: none;
+        transform: translate(-50%, -50%);
+        font-size: 0;
+        color: transparent;
+    }
+
+    .menu-usuario-nombre::after {
+        display: none;
+    }
+}
+
 /* ---------- Menú: columna fija a la izquierda en escritorio ---------- */
 
 @media (min-width: 992px) {
@@ -434,6 +459,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .icono-hoy::before,
 .icono-tareas::before,
+.icono-estadisticas::before,
 .icono-estrella::before,
 .icono-calendario::before,
 .icono-equipos::before,
@@ -451,6 +477,10 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .icono-tareas {
     --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/%3E%3C/svg%3E");
+}
+
+.icono-estadisticas {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 16v-5M12 16V6M17 16v-8'/%3E%3C/svg%3E");
 }
 
 .icono-estrella {
@@ -498,6 +528,44 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 html[data-bs-theme="dark"] .boton-tema .icono-luna,
 html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     display: none;
+}
+
+/* ---------- Selector de idioma ES · EN (fragmento selectorIdioma) ---------- */
+
+.selector-idioma {
+    display: flex;
+    align-items: center;
+    gap: .125rem;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.selector-idioma a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: .375rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.selector-idioma a:hover {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+}
+
+.selector-idioma a[aria-current="true"] {
+    color: var(--bs-body-color);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (min-width: 992px) {
+    .menu-lateral .menu-selector-idioma {
+        padding: 0 .375rem;
+    }
 }
 
 /* ---------- Estrella de las tareas destacadas ---------- */
@@ -1717,6 +1785,14 @@ a.tarea-titulo:focus-visible {
         align-self: flex-start;
         max-width: 100%;
         margin: -1rem 0 0 calc(.5rem + 30px + .625rem);
+    }
+}
+
+/* En los móviles más estrechos la barra de arriba (logo, lupa, tema, ES · EN y avatar) no deja
+   sitio para la etiqueta: se oculta para que no se salga el avatar */
+@media (max-width: 419.98px) {
+    .menu-lateral .etiqueta-entorno {
+        display: none;
     }
 }
 
@@ -2971,4 +3047,91 @@ tr:focus-within .boton-cambiar-titulo.boton-icono {
 
 .error-titulo:empty {
     display: none;
+}
+
+
+/* ---------- Estadísticas de tareas (fragmentos barraEstadisticas y leyendaEstadisticas) ---------- */
+
+/* Barra algo más alta que la de Bootstrap para que quepa el número de cada parte */
+.barra-estadisticas .progress-stacked {
+    --bs-progress-height: 1.5rem;
+    --bs-progress-font-size: .8125rem;
+    margin-bottom: .375rem;
+}
+
+/* Cuadrado de color de la leyenda: el color lo pone text-bg-success / text-bg-warning */
+.muestra-leyenda {
+    display: inline-block;
+    width: .875rem;
+    height: .875rem;
+    margin-right: .25rem;
+    vertical-align: -.125rem;
+    border-radius: var(--bs-border-radius-sm);
+}
+
+.fila-estadisticas + .fila-estadisticas {
+    margin-top: 1.25rem;
+}
+
+/* Gráficas de las estadísticas (graficasEstadisticas.html): una sección con h2 por gráfica */
+.grafica-estadisticas {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+/* Una barra: etiqueta, barra y número */
+.fila-grafica {
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) 1fr 2.5rem;
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .375rem;
+    font-size: .875rem;
+}
+
+.fila-grafica .progress {
+    height: 1rem;
+}
+
+.fila-grafica-valor {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Carga por miembro: una barra apilada por fila */
+.fila-carga + .fila-carga {
+    margin-top: .875rem;
+}
+
+.barra-carga {
+    --bs-progress-height: 1rem;
+    margin-bottom: .25rem;
+}
+
+/* Número de tareas vencidas */
+.numero-destacado {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Evolución semanal: Chart.js necesita un contenedor con alto fijo y position: relative
+   para ajustar el canvas. Empieza oculto (hidden) y lo muestra estadisticas.js */
+.lienzo-evolucion {
+    position: relative;
+    height: 16rem;
+    margin-bottom: 0.75rem;
+}
+
+.datos-evolucion summary {
+    cursor: pointer;
+    color: var(--bs-link-color);
+}
+
+.datos-evolucion table {
+    margin-top: 0.5rem;
+    font-variant-numeric: tabular-nums;
 }

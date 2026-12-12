@@ -22,21 +22,24 @@
         }).then(function (respuesta) {
             return respuesta.text().then(function (texto) {
                 if (!respuesta.ok) {
-                    throw new Error(texto || 'No se ha podido cambiar el título');
+                    throw new Error(texto || window.texto('js.titulo.error'));
                 }
                 return texto;
             });
         });
     }
 
-    // Pone el título en el enlace y en las etiquetas para lector de pantalla que lo citan («…»)
+    // Pone el título en el enlace y en las etiquetas para lector de pantalla que lo citan: entre
+    // «…» en español y entre “…” en inglés
+    var COMILLAS = [['«', '»'], ['“', '”']];
     function ponerTitulo(caja, enlace, anterior, nuevo) {
         enlace.textContent = nuevo;
         caja.querySelectorAll('[aria-label]').forEach(function (el) {
             var etiqueta = el.getAttribute('aria-label');
-            if (etiqueta.indexOf('«' + anterior + '»') !== -1) {
-                el.setAttribute('aria-label', etiqueta.split('«' + anterior + '»').join('«' + nuevo + '»'));
-            }
+            COMILLAS.forEach(function (par) {
+                etiqueta = etiqueta.split(par[0] + anterior + par[1]).join(par[0] + nuevo + par[1]);
+            });
+            el.setAttribute('aria-label', etiqueta);
         });
     }
 
@@ -48,15 +51,15 @@
         aviso.className = 'aviso-reparto aviso-titulo';
         aviso.setAttribute('role', 'status');
         var texto = document.createElement('span');
-        texto.textContent = 'Título cambiado a «' + nuevo + '»';
+        texto.textContent = window.texto('js.titulo.cambiado', nuevo);
         var deshacer = document.createElement('button');
         deshacer.type = 'button';
         deshacer.className = 'aviso-reparto-deshacer';
-        deshacer.textContent = 'Deshacer';
+        deshacer.textContent = window.texto('js.deshacer');
         var cerrar = document.createElement('button');
         cerrar.type = 'button';
         cerrar.className = 'btn-close btn-close-white';
-        cerrar.setAttribute('aria-label', 'Cerrar el aviso');
+        cerrar.setAttribute('aria-label', window.texto('js.cerrarAviso'));
         aviso.append(texto, deshacer, cerrar);
         document.body.appendChild(aviso);
 
@@ -90,7 +93,7 @@
             deshacer.disabled = true;
             enviar(caja.dataset.urlTitulo, anterior).then(function (guardado) {
                 ponerTitulo(caja, enlace, nuevo, guardado);
-                texto.textContent = 'Título como antes';
+                texto.textContent = window.texto('js.titulo.comoAntes');
                 deshacer.remove();
                 programarCierre(3000);
             }).catch(function (error) {
@@ -113,7 +116,7 @@
         campo.className = 'form-control form-control-sm campo-titulo';
         campo.maxLength = 255;
         campo.value = anterior;
-        campo.setAttribute('aria-label', 'Título de la tarea');
+        campo.setAttribute('aria-label', window.texto('js.titulo.campo'));
         var error = document.createElement('div');
         error.className = 'error-titulo';
         error.setAttribute('role', 'alert');

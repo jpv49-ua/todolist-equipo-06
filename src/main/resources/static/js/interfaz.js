@@ -27,7 +27,7 @@
         function pinta(visible) {
             campo.type = visible ? 'text' : 'password';
             boton.innerHTML = visible ? OJO_TACHADO : OJO;
-            var texto = visible ? 'Ocultar contraseña' : 'Mostrar contraseña';
+            var texto = visible ? window.texto('js.password.ocultar') : window.texto('js.password.mostrar');
             boton.setAttribute('aria-label', texto);
             boton.title = texto;
             boton.setAttribute('aria-pressed', visible ? 'true' : 'false');
@@ -58,7 +58,7 @@
         var compruebaFechas = function () {
             fin.min = inicio.value || '';
             var mal = inicio.value && fin.value && fin.value < inicio.value;
-            fin.setCustomValidity(mal ? 'La fecha de fin no puede ser anterior a la de inicio' : '');
+            fin.setCustomValidity(mal ? window.texto('js.fechas.finAntes') : '');
         };
         inicio.addEventListener('change', compruebaFechas);
         fin.addEventListener('change', compruebaFechas);
@@ -187,15 +187,15 @@
         var pestanas = document.createElement('div');
         pestanas.className = 'pestanas-markdown';
         pestanas.setAttribute('role', 'tablist');
-        pestanas.setAttribute('aria-label', 'Modo de la descripción');
-        var escribir = crearPestana('Escribir', campo.id, true);
+        pestanas.setAttribute('aria-label', window.texto('js.markdown.modo'));
+        var escribir = crearPestana(window.texto('js.markdown.escribir'), campo.id, true);
         var vistaPrevia = document.createElement('div');
         vistaPrevia.id = campo.id + 'VistaPrevia';
         vistaPrevia.className = 'descripcion-tarea vista-previa-markdown';
         vistaPrevia.setAttribute('role', 'tabpanel');
         vistaPrevia.setAttribute('tabindex', '0');
         vistaPrevia.hidden = true;
-        var ver = crearPestana('Vista previa', vistaPrevia.id, false);
+        var ver = crearPestana(window.texto('js.markdown.vistaPrevia'), vistaPrevia.id, false);
         pestanas.append(escribir, ver);
         campo.insertAdjacentElement('beforebegin', pestanas);
         campo.insertAdjacentElement('afterend', vistaPrevia);
@@ -230,12 +230,20 @@
             }
         }
 
+        // Un párrafo con un aviso en lugar de la vista previa (con textContent: el texto no es HTML)
+        function avisoVistaPrevia(clase, mensaje) {
+            var parrafo = document.createElement('p');
+            parrafo.className = clase;
+            parrafo.textContent = mensaje;
+            vistaPrevia.replaceChildren(parrafo);
+        }
+
         function pinta() {
             if (!campo.value.trim()) {
-                vistaPrevia.innerHTML = '<p class="text-body-secondary">Nada que mostrar.</p>';
+                avisoVistaPrevia('text-body-secondary', window.texto('js.markdown.nada'));
                 return;
             }
-            vistaPrevia.innerHTML = '<p class="text-body-secondary">Cargando…</p>';
+            avisoVistaPrevia('text-body-secondary', window.texto('js.markdown.cargando'));
             fetch('/markdown/vista-previa', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
@@ -249,7 +257,7 @@
                 // El servidor escapa el HTML que traiga el texto (ver Markdown.java)
                 vistaPrevia.innerHTML = html;
             }).catch(function () {
-                vistaPrevia.innerHTML = '<p class="text-danger">No se ha podido cargar la vista previa.</p>';
+                avisoVistaPrevia('text-danger', window.texto('js.markdown.error'));
             });
         }
 
@@ -283,7 +291,7 @@
             var aceptado = false;
             var aceptar = document.getElementById('botonConfirmar');
             document.getElementById('textoConfirmar').textContent = texto;
-            aceptar.textContent = boton || 'Aceptar';
+            aceptar.textContent = boton || window.texto('js.confirmar.aceptar');
             function alAceptar() {
                 aceptado = true;
                 bootstrap.Modal.getOrCreateInstance(modal).hide();

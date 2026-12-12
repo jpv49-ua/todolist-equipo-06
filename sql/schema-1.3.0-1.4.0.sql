@@ -44,6 +44,9 @@
 --  23. Assignees de la issue de cada tarea que no son miembros del equipo
 --  24. Recurrencia (opcional) de cada tarea: DIARIA, SEMANAL o MENSUAL, guardada como texto.
 --      Las tareas existentes quedan sin repetirse
+--  25. Cuándo se completó cada tarea (completada_en, null si no está hecha), para las
+--      estadísticas. Las tareas que ya estaban hechas toman la fecha de su última
+--      modificación, así que en ellas es aproximada
 --
 
 -- 1. Categorías de tareas
@@ -240,3 +243,8 @@ ALTER TABLE public.tareas ADD COLUMN github_ajenos character varying(500);
 -- 24. Cada cuánto se repite la tarea (DIARIA, SEMANAL o MENSUAL; null: no se repite).
 -- Al completarla se crea la siguiente repetición
 ALTER TABLE public.tareas ADD COLUMN recurrencia character varying(255);
+
+-- 25. Cuándo pasó la tarea a Hecha (null si no está hecha). Las que ya estaban hechas toman
+-- la fecha de su última modificación: para ellas es aproximada
+ALTER TABLE public.tareas ADD COLUMN completada_en timestamp;
+UPDATE public.tareas SET completada_en = actualizada_en WHERE estado = 'DONE';

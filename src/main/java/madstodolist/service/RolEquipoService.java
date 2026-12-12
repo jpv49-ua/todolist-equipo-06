@@ -16,6 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 //Roles que el líder define dentro de su equipo y reparte entre los miembros.
 @Service
 public class RolEquipoService {
@@ -35,7 +37,7 @@ public class RolEquipoService {
     private Equipo recuperarEquipo(Long equipoId) {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
         if (equipo == null) {
-            throw new RolEquipoServiceException("Equipo " + equipoId + " no existe");
+            throw new RolEquipoServiceException("equipo.error.noExiste", args(equipoId));
         }
         return equipo;
     }
@@ -43,7 +45,7 @@ public class RolEquipoService {
     private RolEquipo recuperarRol(Long rolId) {
         RolEquipo rol = rolEquipoRepository.findById(rolId).orElse(null);
         if (rol == null) {
-            throw new RolEquipoServiceException("Rol " + rolId + " no existe");
+            throw new RolEquipoServiceException("rol.error.noExiste", args(rolId));
         }
         return rol;
     }
@@ -51,17 +53,15 @@ public class RolEquipoService {
     @Transactional
     public RolEquipoData crearRol(Long equipoId, String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
-            throw new RolEquipoServiceException("El nombre del rol no puede estar vacío");
+            throw new RolEquipoServiceException("rol.error.nombreVacio", args());
         }
         if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
-            throw new RolEquipoServiceException("El nombre del rol no puede tener más de "
-                    + Textos.MAX_NOMBRE + " caracteres");
+            throw new RolEquipoServiceException("textos.rolNombreLargo", args(String.valueOf(Textos.MAX_NOMBRE)));
         }
         Equipo equipo = recuperarEquipo(equipoId);
         String limpio = nombre.trim();
         if (rolEquipoRepository.existsByEquipoIdAndNombreIgnoreCase(equipoId, limpio)) {
-            throw new RolEquipoServiceException("El equipo " + equipoId
-                    + " ya tiene un rol llamado " + limpio);
+            throw new RolEquipoServiceException("rol.error.repetidoEnEquipo", args(equipoId, limpio));
         }
         RolEquipo rol = new RolEquipo(equipo, limpio);
         rolEquipoRepository.save(rol);
@@ -71,17 +71,16 @@ public class RolEquipoService {
     @Transactional
     public RolEquipoData renombrarRol(Long rolId, String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
-            throw new RolEquipoServiceException("El nombre del rol no puede estar vacío");
+            throw new RolEquipoServiceException("rol.error.nombreVacio", args());
         }
         if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
-            throw new RolEquipoServiceException("El nombre del rol no puede tener más de "
-                    + Textos.MAX_NOMBRE + " caracteres");
+            throw new RolEquipoServiceException("textos.rolNombreLargo", args(String.valueOf(Textos.MAX_NOMBRE)));
         }
         RolEquipo rol = recuperarRol(rolId);
         String limpio = nombre.trim();
         if (!limpio.equalsIgnoreCase(rol.getNombre())
                 && rolEquipoRepository.existsByEquipoIdAndNombreIgnoreCase(rol.getEquipo().getId(), limpio)) {
-            throw new RolEquipoServiceException("El equipo ya tiene un rol llamado " + limpio);
+            throw new RolEquipoServiceException("rol.error.repetido", args(limpio));
         }
         rol.setNombre(limpio);
         return modelMapper.map(rol, RolEquipoData.class);
@@ -120,11 +119,10 @@ public class RolEquipoService {
         RolEquipo rol = recuperarRol(rolId);
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (usuario == null) {
-            throw new RolEquipoServiceException("Usuario " + usuarioId + " no existe");
+            throw new RolEquipoServiceException("equipo.error.usuarioNoExiste", args(usuarioId));
         }
         if (!rol.getEquipo().getUsuarios().contains(usuario)) {
-            throw new RolEquipoServiceException("Usuario " + usuarioId
-                    + " no pertenece al equipo " + rol.getEquipo().getId());
+            throw new RolEquipoServiceException("equipo.error.noPertenece", args(usuarioId, rol.getEquipo().getId()));
         }
         rol.addUsuario(usuario);
     }
@@ -134,7 +132,7 @@ public class RolEquipoService {
         RolEquipo rol = recuperarRol(rolId);
         Usuario usuario = usuarioRepository.findById(usuarioId).orElse(null);
         if (usuario == null) {
-            throw new RolEquipoServiceException("Usuario " + usuarioId + " no existe");
+            throw new RolEquipoServiceException("equipo.error.usuarioNoExiste", args(usuarioId));
         }
         rol.removeUsuario(usuario);
     }

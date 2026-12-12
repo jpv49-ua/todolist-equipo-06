@@ -1,5 +1,7 @@
 package madstodolist.dto;
 
+import madstodolist.config.Mensajes;
+
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -15,10 +17,18 @@ import java.util.stream.Collectors;
 public class CalendarioMes {
 
     private final YearMonth mes;
+    private final Locale idioma;
     private final List<List<DiaCalendario>> semanas = new ArrayList<>();
 
+    // En español
     public CalendarioMes(YearMonth mes, LocalDate hoy, List<TareaData> tareas) {
+        this(mes, hoy, tareas, new Locale("es"));
+    }
+
+    // idioma: el de la página, para el nombre del mes
+    public CalendarioMes(YearMonth mes, LocalDate hoy, List<TareaData> tareas, Locale idioma) {
         this.mes = mes;
+        this.idioma = idioma;
         LocalDate ultimo = ultimoDiaVisible(mes);
         for (LocalDate lunes = primerDiaVisible(mes); !lunes.isAfter(ultimo); lunes = lunes.plusWeeks(1)) {
             List<DiaCalendario> semana = new ArrayList<>();
@@ -47,10 +57,12 @@ public class CalendarioMes {
         return mes;
     }
 
-    // «Diciembre de 2026»: siempre en español, sea cual sea el idioma del navegador
+    // En el idioma de la página: «Diciembre de 2026» en español y «December 2026» en inglés
     public String getTitulo() {
-        String nombre = mes.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, new Locale("es", "ES"));
-        return Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1) + " de " + mes.getYear();
+        String nombre = mes.getMonth().getDisplayName(TextStyle.FULL_STANDALONE, idioma);
+        nombre = Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
+        // El año como texto, para que no salga «2.026»
+        return Mensajes.enIdioma(idioma, "calendario.mesYAnyo", nombre, String.valueOf(mes.getYear()));
     }
 
     public YearMonth getMesAnterior() {

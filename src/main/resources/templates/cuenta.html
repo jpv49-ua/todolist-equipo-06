@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo='Cuenta')"></head>
+<head th:replace="fragments :: head (titulo=#{cuenta.titulo})"></head>
 
 <body>
 
@@ -12,7 +12,7 @@
     <div class="row mt-3">
         <div class="col d-flex align-items-center gap-2">
             <span th:replace="fragments :: avatarUsuario (persona=${usuario}, clases='avatar-menu')"></span>
-            <h2 class="mb-0">Cuenta</h2>
+            <h2 class="mb-0" th:text="#{cuenta.titulo}">Cuenta</h2>
         </div>
     </div>
 
@@ -31,11 +31,11 @@
                     <td th:text="${usuario.id}"></td>
                 </tr>
                 <tr>
-                    <th>Email</th>
+                    <th th:text="#{cuenta.email}">Email</th>
                     <td th:text="${usuario.email}"></td>
                 </tr>
                 <tr>
-                    <th>Nombre</th>
+                    <th th:text="#{cuenta.nombre}">Nombre</th>
                     <td th:text="${usuario.nombre}"></td>
                 </tr>
                 <tr th:if="${usuario.githubLogin != null}">
@@ -44,7 +44,7 @@
                            target="_blank" rel="noopener">@usuario</a></td>
                 </tr>
                 <tr>
-                    <th>Fecha de nacimiento</th>
+                    <th th:text="#{cuenta.fechaNacimiento}">Fecha de nacimiento</th>
                     <td th:text="${usuario.fechaNacimiento != null} ? ${#dates.format(usuario.fechaNacimiento, 'dd/MM/yyyy')} : '-'"></td>
                 </tr>
                 </tbody>
@@ -52,26 +52,25 @@
 
             <!-- Sincronización con GitHub: para que los cambios en los equipos conectados salgan a su nombre -->
             <section class="card card-body mb-3" th:if="${sincronizacionGitHub}">
-                <h2 class="h6">Sincronización con GitHub</h2>
+                <h2 class="h6" th:text="#{cuenta.github.titulo}">Sincronización con GitHub</h2>
                 <th:block th:if="${gitHubVinculado}">
-                    <p class="mb-2">Sincronización con GitHub activa<span th:if="${usuario.githubLogin != null}"
-                            th:text="| como @${usuario.githubLogin}|"></span>: lo que cambies en los equipos conectados a
-                        GitHub sale allí a tu nombre.</p>
+                    <p class="mb-2"><th:block th:text="#{cuenta.github.activa}">Sincronización con GitHub activa</th:block><span
+                            th:if="${usuario.githubLogin != null}" th:text="#{cuenta.github.como(${usuario.githubLogin})}"></span><th:block
+                            th:text="#{cuenta.github.activaExplicacion}">: lo que cambies en los equipos conectados a GitHub sale allí a tu nombre.</th:block></p>
                     <form method="post" th:action="@{/cuenta/github/desvincular}">
-                        <button class="btn btn-sm btn-outline-danger" type="submit">Desvincular GitHub</button>
+                        <button class="btn btn-sm btn-outline-danger" type="submit" th:text="#{cuenta.github.desvincular}">Desvincular GitHub</button>
                     </form>
                 </th:block>
                 <th:block th:unless="${gitHubVinculado}">
-                    <p class="mb-2">Sin vincular. Para cambiar las tareas de un equipo conectado a GitHub tienes que
-                        vincular tu cuenta, con permiso para escribir en sus repositorios públicos y tableros.</p>
-                    <a class="btn btn-sm btn-outline-primary align-self-start" th:href="@{/cuenta/github/vincular}">Vincular GitHub</a>
+                    <p class="mb-2" th:text="#{cuenta.github.sinVincular}">Sin vincular.</p>
+                    <a class="btn btn-sm btn-outline-primary align-self-start" th:href="@{/cuenta/github/vincular}" th:text="#{cuenta.github.vincular}">Vincular GitHub</a>
                 </th:block>
             </section>
 
-            <a class="btn btn-outline-primary" th:href="@{/cuenta/editar}">Editar perfil</a>
+            <a class="btn btn-outline-primary" th:href="@{/cuenta/editar}" th:text="#{cuenta.editarPerfil}">Editar perfil</a>
             <a class="btn btn-outline-primary" th:href="@{/cuenta/contrasena}"
-               th:text="${usuario.tienePassword} ? 'Cambiar contraseña' : 'Crear contraseña'">Cambiar contraseña</a>
-            <p class="form-text mt-2" th:unless="${usuario.tienePassword}">
+               th:text="${usuario.tienePassword} ? #{password.cambiar} : #{password.crear}">Cambiar contraseña</a>
+            <p class="form-text mt-2" th:unless="${usuario.tienePassword}" th:text="#{cuenta.sinPassword}">
                 Entras con GitHub o Google. Si creas una contraseña, también podrás entrar con tu correo.
             </p>
         </div>

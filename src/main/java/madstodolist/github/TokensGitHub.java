@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+import static madstodolist.service.ExcepcionConCodigo.args;
+
 // Tokens de GitHub de cada usuario para sincronizar con su nombre: se guardan cifrados, se
 // renuevan solos con el refresh token cuando caducan y se borran al desvincular o si GitHub
 // ya no los acepta. Solo está activo con APP_CLAVE_CIFRADO y el login con GitHub configurado.
@@ -39,7 +41,7 @@ public class TokensGitHub {
 
     private Usuario usuario(Long idUsuario) {
         return usuarioRepository.findById(idUsuario)
-                .orElseThrow(() -> new TokensGitHubException("No existe el usuario " + idUsuario));
+                .orElseThrow(() -> new TokensGitHubException("github.error.usuarioNoExiste", args(idUsuario)));
     }
 
     // Guarda el token de la vinculación. Tiene que ser de la cuenta de GitHub del usuario; si aún
@@ -51,13 +53,11 @@ public class TokensGitHub {
         if (usuario.getGithubLogin() == null) {
             Optional<Usuario> otro = usuarioRepository.findByGithubLoginIgnoreCase(login);
             if (otro.isPresent() && !otro.get().getId().equals(idUsuario)) {
-                throw new TokensGitHubException("La cuenta de GitHub @" + login + " ya es de otro usuario");
+                throw new TokensGitHubException("github.error.cuentaDeOtro", args(login));
             }
             usuario.setGithubLogin(login);
         } else if (!usuario.getGithubLogin().equalsIgnoreCase(login)) {
-            throw new TokensGitHubException("Has autorizado la cuenta de GitHub @" + login
-                    + ", pero tu usuario está unido a @" + usuario.getGithubLogin()
-                    + ". Entra en GitHub con esa cuenta y vuelve a vincular");
+            throw new TokensGitHubException("github.error.otraCuenta", args(login, usuario.getGithubLogin()));
         }
         escribe(usuario, token);
     }

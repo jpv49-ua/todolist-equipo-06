@@ -1,5 +1,7 @@
 package madstodolist.dto;
 
+import madstodolist.config.Mensajes;
+import madstodolist.config.WebConfig;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 
@@ -44,25 +46,33 @@ public class AgendaDias {
 
     private final List<Grupo> grupos = new ArrayList<>();
     private final String fechaHoy;
+    private final Locale idioma;
 
     public AgendaDias(LocalDate hoy, Collection<TareaData> tareas) {
-        // «Sábado, 12 de diciembre», para la cabecera
-        String fecha = hoy.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", new Locale("es", "ES")));
+        this(hoy, tareas, WebConfig.IDIOMA_POR_DEFECTO);
+    }
+
+    // idioma: el de la página, para la fecha de la cabecera y los nombres de los grupos
+    public AgendaDias(LocalDate hoy, Collection<TareaData> tareas, Locale idioma) {
+        this.idioma = idioma;
+        // «Sábado, 12 de diciembre» o «Saturday, December 12», para la cabecera
+        String fecha = hoy.format(DateTimeFormatter.ofPattern(Mensajes.enIdioma(idioma, "hoy.formatoFecha"), idioma));
         this.fechaHoy = Character.toUpperCase(fecha.charAt(0)) + fecha.substring(1);
         List<TareaData> pendientes = tareas.stream()
                 .filter(t -> t.getEstado() != EstadoTareaEnum.DONE
                         && t.getEstado() != EstadoTareaEnum.DESCARTADA)
                 .filter(t -> fechaClave(t) != null)
                 .collect(Collectors.toList());
-        añade("vencidas", "Vencidas", pendientes, t -> t.getFechaFin() != null && t.getFechaFin().isBefore(hoy));
-        añade("hoy", "Hoy", pendientes, t -> fechaClave(t).isEqual(hoy)
+        añade("vencidas", pendientes, t -> t.getFechaFin() != null && t.getFechaFin().isBefore(hoy));
+        añade("hoy", pendientes, t -> fechaClave(t).isEqual(hoy)
                 || (t.getFechaFin() == null && t.getFechaInicio().isBefore(hoy)));
-        añade("manana", "Mañana", pendientes, t -> fechaClave(t).isEqual(hoy.plusDays(1)));
-        añade("semana", "Próximos 7 días", pendientes, t -> fechaClave(t).isAfter(hoy.plusDays(1))
+        añade("manana", pendientes, t -> fechaClave(t).isEqual(hoy.plusDays(1)));
+        añade("semana", pendientes, t -> fechaClave(t).isAfter(hoy.plusDays(1))
                 && !fechaClave(t).isAfter(hoy.plusDays(7)));
     }
 
-    private void añade(String id, String titulo, List<TareaData> tareas, Predicate<TareaData> enGrupo) {
+    private void añade(String id, List<TareaData> tareas, Predicate<TareaData> enGrupo) {
+        String titulo = Mensajes.enIdioma(idioma, "hoy.grupo." + id);
         List<TareaData> delGrupo = tareas.stream().filter(enGrupo).sorted(ORDEN).collect(Collectors.toList());
         if (!delGrupo.isEmpty()) {
             grupos.add(new Grupo(id, titulo, delGrupo));

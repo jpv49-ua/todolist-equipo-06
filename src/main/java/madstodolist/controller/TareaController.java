@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
@@ -16,6 +17,7 @@ import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -44,6 +46,9 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    Mensajes mensajes;
 
     @Autowired
     PapeleraTareas papeleraTareas;
@@ -75,7 +80,7 @@ public class TareaController {
             if (original == null || original.getEquipoId() != null || !idUsuario.equals(original.getUsuarioId())) {
                 throw new TareaNotFoundException();
             }
-            CopiaTarea.rellena(tareaData, original);
+            CopiaTarea.rellena(tareaData, original, mensajes);
         }
         // Adónde volver al crearla o al cancelar: la página desde la que se abrió (ver Volver)
         model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + idUsuario + "/tareas"));
@@ -105,7 +110,7 @@ public class TareaController {
             tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
                     tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             return formNuevaTarea(idUsuario, tareaData, volver, model, session);
         }
 
@@ -118,7 +123,7 @@ public class TareaController {
         tareaService.asignaFechas(nueva.getId(), tareaData.getFechaInicio(), tareaData.getFechaFin());
         tareaService.asignaRecurrencia(nueva.getId(), tareaData.getRecurrencia());
         tareaService.asignaDescripcion(nueva.getId(), tareaData.getDescripcion());
-        flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("tarea.creada"));
         return Volver.redirige(volver, "/usuarios/" + idUsuario + "/tareas");
      }
 
@@ -200,7 +205,7 @@ public class TareaController {
         List<TareaData> tareas = new ArrayList<>(tareaService.allTareasUsuario(idUsuario));
         tareas.addAll(tareaService.tareasDeEquipoAsignadas(idUsuario));
         model.addAttribute("usuario", usuarioService.findById(idUsuario));
-        model.addAttribute("agenda", new AgendaDias(LocalDate.now(), tareas));
+        model.addAttribute("agenda", new AgendaDias(LocalDate.now(), tareas, LocaleContextHolder.getLocale()));
         return "hoy";
     }
 
@@ -217,11 +222,13 @@ public class TareaController {
                 CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
-        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas));
-        model.addAttribute("titulo", "Mi calendario");
-        model.addAttribute("subtitulo", "Tareas de " + (usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail()));
+        model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas, LocaleContextHolder.getLocale()));
+        model.addAttribute("titulo", mensajes.texto("calendario.mio"));
+        model.addAttribute("subtitulo", mensajes.texto("calendario.tareasDe",
+                usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail()));
         model.addAttribute("urlCalendario", "/usuarios/" + idUsuario + "/calendario");
         model.addAttribute("urlLista", "/usuarios/" + idUsuario + "/tareas");
+        model.addAttribute("urlEstadisticas", "/usuarios/" + idUsuario + "/estadisticas");
         // Al pulsar una tarea se abre su detalle: /tareas/{id}
         model.addAttribute("urlTareas", "/tareas/");
         return "calendario";
@@ -239,7 +246,7 @@ public class TareaController {
             throw new TareaNotFoundException();
         }
         comprobarUsuarioLogeado(tarea.getUsuarioId());
-        MoverFechas.mueve(tareaService, idTarea, dias, flash);
+        MoverFechas.mueve(tareaService, mensajes, idTarea, dias, flash);
         return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/calendario");
     }
 
@@ -297,7 +304,7 @@ public class TareaController {
             tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
                     tareaData.getFechaInicio(), tareaData.getFechaFin());
         } catch (TareaServiceException e) {
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             preparaFormEditarTarea(tarea, volver, model);
             return "formEditarTarea";
         }
@@ -311,7 +318,7 @@ public class TareaController {
         tareaService.asignaFechas(idTarea, tareaData.getFechaInicio(), tareaData.getFechaFin());
         tareaService.asignaRecurrencia(idTarea, tareaData.getRecurrencia());
         tareaService.asignaDescripcion(idTarea, tareaData.getDescripcion());
-        flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("tarea.modificada"));
         return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas");
     }
 
@@ -353,14 +360,14 @@ public class TareaController {
             tareaService.guardaDescripcion(idTarea, tareaData.getDescripcion());
         } catch (TareaServiceException e) {
             // Si la descripción no es válida, se vuelve a pintar la página con el error y lo escrito
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", mensajes.error(e));
             model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
             model.addAttribute("tarea", tarea);
             model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas"));
             model.addAttribute("editandoDescripcion", true);
             return "detalleTarea";
         }
-        flash.addFlashAttribute("mensaje", "Descripción guardada correctamente");
+        flash.addFlashAttribute("mensaje", mensajes.texto("tarea.descripcionGuardada"));
         return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas");
     }
 
@@ -395,7 +402,7 @@ public class TareaController {
         }
         comprobarUsuarioLogeado(tarea.getUsuarioId());
         return RespuestaFetch.titulo(conFetch, () -> tareaService.cambiaTitulo(idTarea, titulo).getTitulo(),
-                volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas", flash);
+                volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas", mensajes, flash);
     }
 
     @DeleteMapping("/tareas/{id}/descripcion")
@@ -467,10 +474,10 @@ public class TareaController {
         // Lo último que se hizo: un borrado (se recuperan las tareas) o una acción en lote (se vuelve atrás)
         CambioLote ultimo = papeleraTareas.sacaUltimoLotePersonal(idUsuario);
         if (ultimo == null || ultimo.isBorrado()) {
-            restauraLote(ultimo == null ? List.of() : ultimo.getAntes(), tareaService, redirect);
+            restauraLote(ultimo == null ? List.of() : ultimo.getAntes(), tareaService, mensajes, redirect);
         } else {
             tareaService.deshaceCambioLote(ultimo);
-            redirect.addFlashAttribute("mensaje", "Deshecho: " + mensajeLote(ultimo.getAccion(), ultimo.getAntes().size()));
+            redirect.addFlashAttribute("mensaje", mensajes.texto("lote.deshecho", mensajeLote(ultimo.getAccion(), ultimo.getAntes().size())));
         }
         añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
@@ -479,9 +486,10 @@ public class TareaController {
     // Recupera las tareas de un lote borrado (una, o varias si se borraron en lote) y deja el mensaje
     // para la pantalla. Si alguna ya no se puede recuperar, recupera las demás y lo avisa. Lo usan
     // también las tareas de equipo.
-    static void restauraLote(List<TareaData> lote, TareaService tareaService, RedirectAttributes redirect) {
+    static void restauraLote(List<TareaData> lote, TareaService tareaService, Mensajes mensajes,
+                             RedirectAttributes redirect) {
         if (lote.isEmpty()) {
-            redirect.addFlashAttribute("error", "No hay ninguna tarea borrada que recuperar");
+            redirect.addFlashAttribute("error", mensajes.texto("tarea.deshacer.nada"));
             return;
         }
         int recuperadas = 0;
@@ -491,17 +499,18 @@ public class TareaController {
                 tareaService.restauraTarea(tarea);
                 recuperadas++;
             } catch (TareaServiceException e) {
-                error = e.getMessage();
+                error = mensajes.error(e);
             }
         }
         if (recuperadas > 0) {
             redirect.addFlashAttribute("mensaje", lote.size() == 1
-                    ? "Tarea «" + lote.get(0).getTitulo() + "» recuperada"
-                    : recuperadas + (recuperadas == 1 ? " tarea recuperada" : " tareas recuperadas"));
+                    ? mensajes.texto("tarea.deshacer.recuperada", lote.get(0).getTitulo())
+                    : mensajes.texto(recuperadas == 1 ? "tarea.deshacer.recuperadasUna" : "tarea.deshacer.recuperadasVarias",
+                            String.valueOf(recuperadas)));
         }
         if (error != null) {
-            redirect.addFlashAttribute("error", (lote.size() == 1 ? "No se ha podido recuperar la tarea: "
-                    : "No se han podido recuperar todas las tareas: ") + error);
+            redirect.addFlashAttribute("error", mensajes.texto(lote.size() == 1 ? "tarea.deshacer.error"
+                    : "tarea.deshacer.errorVarias", error));
         }
     }
 
@@ -530,9 +539,8 @@ public class TareaController {
                 .count();
         añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         if (noValidas > 0) {
-            redirect.addFlashAttribute("error", "No se ha cambiado ninguna tarea: " + noValidas + " de las elegidas "
-                    + (noValidas == 1 ? "no es una de tus tareas o ya no existe" : "no son tareas tuyas o ya no existen")
-                    + " (quizá se borró en otra pestaña). Recarga la página y vuelve a probar.");
+            redirect.addFlashAttribute("error", mensajes.texto(noValidas == 1 ? "lote.error.noValidasUna"
+                    : "lote.error.noValidasVarias", String.valueOf(noValidas)));
             return "redirect:/usuarios/" + idUsuario + "/tareas";
         }
 
@@ -549,21 +557,15 @@ public class TareaController {
                 redirect.addFlashAttribute("avisoDeshacer", mensajeLote(accion, copias.size()));
             }
         } catch (TareaServiceException e) {
-            redirect.addFlashAttribute("error", e.getMessage());
+            redirect.addFlashAttribute("error", mensajes.error(e));
         }
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
-    private static String mensajeLote(String accion, int n) {
-        String tareas = n == 1 ? "1 tarea" : n + " tareas";
-        String marcadas = n == 1 ? " marcada" : " marcadas";
-        switch (accion) {
-            case "hecha": return tareas + marcadas + " como hecha" + (n == 1 ? "" : "s");
-            case "destacar": return tareas + (n == 1 ? " destacada" : " destacadas");
-            case "quitarDestacada": return "Estrella quitada a " + tareas;
-            case "prioridad": return "Prioridad cambiada en " + tareas;
-            default: return "Categoría añadida a " + tareas;
-        }
+    // «2 tareas destacadas», «Prioridad cambiada en 1 tarea»… (lote.<acción>.una / .varias)
+    private String mensajeLote(String accion, int n) {
+        String clave = List.of("hecha", "destacar", "quitarDestacada", "prioridad").contains(accion) ? accion : "categoria";
+        return mensajes.texto("lote." + clave + (n == 1 ? ".una" : ".varias"), String.valueOf(n));
     }
 
     // Cambia el estado de la tarea y vuelve al listado con los mismos filtros que tenía
@@ -595,17 +597,17 @@ public class TareaController {
     }
 
     // Mensaje tras cambiar el estado: el aviso de la siguiente repetición si se ha creado, o el de siempre
-    private static String mensajeCambioEstado(TareaData antes, TareaData despues) {
-        String repeticion = mensajeSiguienteRepeticion(antes, despues);
-        return repeticion != null ? repeticion : "Estado de la tarea modificado correctamente";
+    private String mensajeCambioEstado(TareaData antes, TareaData despues) {
+        String repeticion = mensajeSiguienteRepeticion(antes, despues, mensajes);
+        return repeticion != null ? repeticion : mensajes.texto("tarea.estadoModificado");
     }
 
     // Aviso de que, al cambiar el estado, se ha creado la siguiente repetición de una tarea recurrente
     // (null si no). La tarea original solo pierde la recurrencia cuando se crea esa repetición.
     // Lo usan también las tareas de equipo.
-    static String mensajeSiguienteRepeticion(TareaData antes, TareaData despues) {
+    static String mensajeSiguienteRepeticion(TareaData antes, TareaData despues, Mensajes mensajes) {
         if (antes.getRecurrencia() != null && despues.getRecurrencia() == null) {
-            return "Se ha creado la siguiente repetición de «" + antes.getTitulo() + "»";
+            return mensajes.texto("tarea.siguienteRepeticion", antes.getTitulo());
         }
         return null;
     }
