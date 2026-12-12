@@ -25,7 +25,6 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.Optional;
 
 @Controller
 public class TareaController {
@@ -362,19 +361,92 @@ public class TareaController {
                                        RedirectAttributes redirect, HttpSession session) {
         comprobarUsuarioLogeado(idUsuario);
 
-        Optional<TareaData> borrada = papeleraTareas.sacaUltimaPersonal(idUsuario);
-        if (borrada.isEmpty()) {
+        restauraLote(papeleraTareas.sacaUltimoLotePersonal(idUsuario), tareaService, redirect);
+        añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
+    }
+
+    // Recupera las tareas de un lote borrado (una, o varias si se borraron en lote) y deja el mensaje
+    // para la pantalla. Si alguna ya no se puede recuperar, recupera las demás y lo avisa. Lo usan
+    // también las tareas de equipo.
+    static void restauraLote(List<TareaData> lote, TareaService tareaService, RedirectAttributes redirect) {
+        if (lote.isEmpty()) {
             redirect.addFlashAttribute("error", "No hay ninguna tarea borrada que recuperar");
-        } else {
+            return;
+        }
+        int recuperadas = 0;
+        String error = null;
+        for (TareaData tarea : lote) {
             try {
-                tareaService.restauraTarea(borrada.get());
-                redirect.addFlashAttribute("mensaje", "Tarea «" + borrada.get().getTitulo() + "» recuperada");
+                tareaService.restauraTarea(tarea);
+                recuperadas++;
             } catch (TareaServiceException e) {
-                redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
+                error = e.getMessage();
             }
+        }
+        if (recuperadas > 0) {
+            redirect.addFlashAttribute("mensaje", lote.size() == 1
+                    ? "Tarea «" + lote.get(0).getTitulo() + "» recuperada"
+                    : recuperadas + (recuperadas == 1 ? " tarea recuperada" : " tareas recuperadas"));
+        }
+        if (error != null) {
+            redirect.addFlashAttribute("error", (lote.size() == 1 ? "No se ha podido recuperar la tarea: "
+                    : "No se han podido recuperar todas las tareas: ") + error);
+        }
+    }
+
+    // Acciones en lote de Mis tareas (la barra que aparece al marcar tareas): marcar como hechas,
+    // destacar o quitar la estrella, poner prioridad, añadir una categoría o borrar. Todas las
+    // tareas tienen que ser personales del usuario logeado; si alguna no lo es, 404 y no se
+    // cambia nada. Vuelve al listado con los mismos filtros. El borrado se puede deshacer entero.
+    @PostMapping("/usuarios/{id}/tareas/lote")
+    public String accionEnLote(@PathVariable(value="id") Long idUsuario,
+                               @RequestParam(value="ids", required=false) List<Long> ids,
+                               @RequestParam(value="accion", required=false) String accion,
+                               @RequestParam(value="valor", required=false) String valor,
+                               @RequestParam(value="categoria", required=false) Long idCategoria,
+                               @RequestParam(value="destacadas", defaultValue="false") boolean soloDestacadas,
+                               @RequestParam(value="vencidas", defaultValue="false") boolean soloVencidas,
+                               @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
+                               @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
+                               @RequestParam(value="buscar", required=false) String buscar,
+                               RedirectAttributes redirect) {
+        comprobarUsuarioLogeado(idUsuario);
+        if (ids != null) {
+            for (Long idTarea : ids) {
+                TareaData tarea = idTarea == null ? null : tareaService.findById(idTarea);
+                if (tarea == null || tarea.getEquipoId() != null || !idUsuario.equals(tarea.getUsuarioId())) {
+                    throw new TareaNotFoundException();
+                }
+            }
+        }
+
+        try {
+            List<TareaData> copias = tareaService.aplicaLote(ids, accion, valor, idUsuario);
+            if ("borrar".equals(accion)) {
+                papeleraTareas.guardaLote(copias);
+                redirect.addFlashAttribute("tareaBorrada", copias.get(0).getTitulo());
+                redirect.addFlashAttribute("tareasBorradas", copias.size());
+            } else {
+                redirect.addFlashAttribute("mensaje", mensajeLote(accion, copias.size()));
+            }
+        } catch (TareaServiceException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
         }
         añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
+    }
+
+    private static String mensajeLote(String accion, int n) {
+        String tareas = n == 1 ? "1 tarea" : n + " tareas";
+        String marcadas = n == 1 ? " marcada" : " marcadas";
+        switch (accion) {
+            case "hecha": return tareas + marcadas + " como hecha" + (n == 1 ? "" : "s");
+            case "destacar": return tareas + (n == 1 ? " destacada" : " destacadas");
+            case "quitarDestacada": return "Estrella quitada a " + tareas;
+            case "prioridad": return "Prioridad cambiada en " + tareas;
+            default: return "Categoría añadida a " + tareas;
+        }
     }
 
     // Cambia el estado de la tarea y vuelve al listado con los mismos filtros que tenía

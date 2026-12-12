@@ -28,6 +28,8 @@ import java.util.Objects;
 import java.util.Comparator;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.ArrayList;
 import java.util.Collection;
 
 import java.util.stream.Collectors;
@@ -702,6 +704,70 @@ public class TareaService {
         tarea.setDestacada(destacada);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Acciones en lote de Mis tareas: aplica la acción a todas las tareas, o a ninguna si alguna falla.
+    // Acciones: hecha, destacar, quitarDestacada, prioridad (valor: BAJA, MEDIA, ALTA o vacío para
+    // dejarlas sin prioridad), categoria (valor: id de la categoría, que se añade a las que ya tengan)
+    // y borrar. Devuelve la copia de cada tarea antes del cambio (la de borraTarea, si se borran),
+    // para poder deshacer el borrado. Quien llama comprueba antes que las tareas son suyas.
+    @Transactional
+    public List<TareaData> aplicaLote(Collection<Long> idsTareas, String accion, String valor, Long idUsuario) {
+        logger.debug("Aplicando " + accion + " a las tareas " + idsTareas);
+        if (idsTareas == null || idsTareas.isEmpty()) {
+            throw new TareaServiceException("No has elegido ninguna tarea");
+        }
+        PrioridadTareaEnum prioridad = null;
+        Long idCategoria = null;
+        if ("prioridad".equals(accion) && valor != null && !valor.isBlank()) {
+            try {
+                prioridad = PrioridadTareaEnum.valueOf(valor);
+            } catch (IllegalArgumentException e) {
+                throw new TareaServiceException("Prioridad desconocida: " + valor);
+            }
+        } else if ("categoria".equals(accion)) {
+            try {
+                idCategoria = Long.valueOf(valor);
+            } catch (NumberFormatException | NullPointerException e) {
+                throw new TareaServiceException("Elige una categoría");
+            }
+        } else if (!List.of("hecha", "destacar", "quitarDestacada", "prioridad", "borrar").contains(accion)) {
+            throw new TareaServiceException("Acción desconocida: " + accion);
+        }
+
+        List<TareaData> copias = new ArrayList<>();
+        for (Long idTarea : new LinkedHashSet<>(idsTareas)) {
+            TareaData antes = findById(idTarea);
+            if (antes == null) {
+                throw new TareaServiceException("No existe tarea con id " + idTarea);
+            }
+            switch (accion) {
+                case "hecha":
+                    if (antes.getEstado() != EstadoTareaEnum.DONE) {
+                        cambiaEstadoTarea(idTarea, EstadoTareaEnum.DONE, idUsuario);
+                    }
+                    copias.add(antes);
+                    break;
+                case "destacar":
+                case "quitarDestacada":
+                    cambiaDestacada(idTarea, "destacar".equals(accion));
+                    copias.add(antes);
+                    break;
+                case "prioridad":
+                    asignaPrioridad(idTarea, prioridad);
+                    copias.add(antes);
+                    break;
+                case "categoria":
+                    Set<Long> ids = new LinkedHashSet<>(antes.getCategoriaIds());
+                    ids.add(idCategoria);
+                    asignaCategorias(idTarea, ids);
+                    copias.add(antes);
+                    break;
+                default:
+                    copias.add(borraTarea(idTarea));
+            }
+        }
+        return copias;
     }
 
     // Cambia la prioridad de la tarea. Con null se queda sin prioridad (como una issue de GitHub sin ella).

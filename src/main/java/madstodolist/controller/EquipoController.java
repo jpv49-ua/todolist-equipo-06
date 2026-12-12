@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.Objects;
 import java.util.HashMap;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Controller
@@ -608,17 +607,7 @@ public class EquipoController {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
 
-        Optional<TareaData> borrada = papeleraTareas.sacaUltimaDeEquipo(idEquipo);
-        if (borrada.isEmpty()) {
-            redirect.addFlashAttribute("error", "No hay ninguna tarea borrada que recuperar");
-        } else {
-            try {
-                tareaService.restauraTarea(borrada.get());
-                redirect.addFlashAttribute("mensaje", "Tarea «" + borrada.get().getTitulo() + "» recuperada");
-            } catch (TareaServiceException e) {
-                redirect.addFlashAttribute("error", "No se ha podido recuperar la tarea: " + e.getMessage());
-            }
-        }
+        TareaController.restauraLote(papeleraTareas.sacaUltimoLoteDeEquipo(idEquipo), tareaService, redirect);
         return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 

@@ -829,8 +829,9 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     }
 
     .tabla-tareas .celda-titulo { order: 0; flex-basis: 100%; }
-    .tabla-tareas .celda-descripcion { order: 1; flex-basis: 100%; padding-left: 1.5rem; }
-    .tabla-tareas .celda-categoria { order: 2; padding-left: 1.5rem; }
+    /* Alineadas bajo el título, que va detrás de la casilla de selección y la estrella */
+    .tabla-tareas .celda-descripcion { order: 1; flex-basis: 100%; padding-left: 3.4rem; }
+    .tabla-tareas .celda-categoria { order: 2; padding-left: 3.4rem; }
     .tabla-tareas .celda-prioridad { order: 2; }
     .tabla-tareas .celda-fechas { order: 2; }
     .tabla-tareas .celda-estado { order: 3; }
@@ -2022,5 +2023,102 @@ a.tarjeta-reparto-titulo:hover {
     /* Las acciones del líder (text-nowrap de Bootstrap lleva !important) pasan de línea si no caben */
     .tabla-miembros td.text-nowrap {
         white-space: normal !important;
+    }
+}
+
+/* ---------- Acciones en lote de Mis tareas ---------- */
+
+/* Barra que aparece abajo al marcar tareas, con el mismo aspecto que los avisos con Deshacer */
+.barra-lote {
+    position: fixed;
+    left: 50%;
+    bottom: 1.75rem;
+    z-index: 1070;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: max-content;
+    max-width: calc(100vw - 1.5rem);
+    padding: .5rem .75rem .5rem 1rem;
+    border-radius: 12px;
+    background-color: #1c1917;
+    color: #ffffff;
+    font-size: .875rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+}
+
+.barra-lote[hidden] {
+    display: none;
+}
+
+.barra-lote-contador {
+    font-weight: 600;
+    margin-right: .25rem;
+}
+
+[data-bs-theme="dark"] .barra-lote {
+    background-color: #f5f5f4;
+    color: #1c1917;
+}
+
+[data-bs-theme="dark"] .barra-lote .btn-close-white {
+    filter: none;
+}
+
+.barra-lote .btn {
+    min-height: 36px;
+}
+
+.barra-lote .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.casilla-lote,
+.casilla-lote-todas {
+    margin: 0 .25rem 0 0;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.tabla-tareas > tbody > tr.fila-seleccionada > td {
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+/* Que la barra no tape las últimas tareas */
+body.con-barra-lote #contenido {
+    padding-bottom: 7rem;
+}
+
+@media (min-width: 992px) {
+    .barra-lote {
+        left: calc(50% + 128px);
+        max-width: calc(100vw - 256px - 1.5rem);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .barra-lote {
+        bottom: 6rem;
+    }
+
+    body.con-barra-lote #contenido {
+        padding-bottom: 12rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    /* En las tarjetas, la casilla con más área táctil, y los datos alineados bajo el título */
+    .tabla-tareas .casilla-lote {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .tabla-tareas > tbody > tr.fila-seleccionada {
+        background-color: var(--bs-primary-bg-subtle);
     }
 }

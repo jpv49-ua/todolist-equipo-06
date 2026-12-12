@@ -94,10 +94,54 @@
        th:text="${estadoSeleccionado != null} ? 'No hay tareas en estado «' + ${estadoSeleccionado.descripcion} + '».'
                 : (${verCompletadas} ? 'No hay tareas que mostrar.' : 'No hay tareas pendientes.')">No hay tareas que mostrar.</p>
 
+    <!-- Acciones en lote: las casillas de cada fila van a este formulario (atributo form). Al marcar
+         alguna aparece la barra de acciones (lote.js). Prioridad y categoría van en la URL de su
+         botón (formaction), así cada opción del desplegable es un botón que envía el formulario. -->
+    <form id="formLote" method="post" th:action="@{/usuarios/{id}/tareas/lote(id=${usuario.id})}"
+          th:unless="${#lists.isEmpty(tareas)}">
+        <th:block th:replace="fragments :: filtrosListado"></th:block>
+    </form>
+    <div class="barra-lote" role="toolbar" aria-label="Acciones con las tareas seleccionadas"
+         th:unless="${#lists.isEmpty(tareas)}" hidden>
+        <span class="barra-lote-contador" aria-live="polite">0 seleccionadas</span>
+        <button class="btn btn-sm btn-light" type="submit" form="formLote" name="accion" value="hecha">Marcar hechas</button>
+        <button class="btn btn-sm btn-light" type="submit" form="formLote" name="accion" value="destacar">Destacar</button>
+        <div class="dropup">
+            <button class="btn btn-sm btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                    aria-expanded="false">Más</button>
+            <ul class="dropdown-menu">
+                <li><h6 class="dropdown-header">Prioridad</h6></li>
+                <li th:each="p : ${T(madstodolist.model.PrioridadTareaEnum).values()}">
+                    <button class="dropdown-item" type="submit" form="formLote"
+                            th:formaction="@{/usuarios/{id}/tareas/lote(id=${usuario.id},accion='prioridad',valor=${p.name()})}"
+                            th:text="${p.descripcion}"></button></li>
+                <li><button class="dropdown-item" type="submit" form="formLote"
+                            th:formaction="@{/usuarios/{id}/tareas/lote(id=${usuario.id},accion='prioridad',valor='')}">Sin prioridad</button></li>
+                <th:block th:unless="${#lists.isEmpty(categorias)}">
+                    <li><hr class="dropdown-divider"></li>
+                    <li><h6 class="dropdown-header">Añadir categoría</h6></li>
+                    <li th:each="categoria : ${categorias}">
+                        <button class="dropdown-item" type="submit" form="formLote"
+                                th:formaction="@{/usuarios/{id}/tareas/lote(id=${usuario.id},accion='categoria',valor=${categoria.id})}">
+                            <span class="punto-color" th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
+                            <span th:text="${categoria.nombre}"></span></button></li>
+                </th:block>
+                <li><hr class="dropdown-divider"></li>
+                <li><button class="dropdown-item" type="submit" form="formLote" name="accion" value="quitarDestacada">Quitar estrella</button></li>
+                <li><button class="dropdown-item" type="button" data-lote-todas>Seleccionar todas</button></li>
+            </ul>
+        </div>
+        <!-- Sin confirmación, como el borrado de una sola: se deshace con el aviso o con Ctrl+Z / ⌘+Z -->
+        <button class="btn btn-sm btn-danger" type="submit" form="formLote" name="accion" value="borrar">Borrar</button>
+        <button class="btn-close btn-close-white" type="button" data-lote-cancelar
+                aria-label="Cancelar la selección" title="Cancelar la selección (Esc)"></button>
+    </div>
+
     <table class="table tabla-tareas" th:unless="${#lists.isEmpty(tareas)}">
         <thead>
         <tr>
-            <th>Tarea</th>
+            <th><input class="form-check-input casilla-lote-todas" type="checkbox" id="loteTodas"
+                       aria-label="Seleccionar todas"/> Tarea</th>
             <th>Categoría</th>
             <th>Prioridad</th>
             <th>Fechas</th>
@@ -109,6 +153,8 @@
         <tbody>
         <tr th:each="tarea: ${tareas}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha' : (${tarea.estado?.name() == 'DESCARTADA'} ? 'tarea-descartada')">
             <td class="celda-titulo">
+                <input class="form-check-input casilla-lote" type="checkbox" form="formLote" name="ids"
+                       th:value="${tarea.id}" th:aria-label="'Seleccionar «' + ${tarea.titulo} + '»'"/>
                 <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/tareas/{id}/destacada(id=${tarea.id})})"></form>
                 <span class="tarea-titulo" th:text="${tarea.titulo}"></span>
             </td>
@@ -174,6 +220,7 @@
 <div th:replace="fragments::javascript"/>
 
 <th:block th:replace="fragments :: deshacerBorrado (url=@{/usuarios/{id}/tareas/deshacer-borrado(id=${usuario.id})})"></th:block>
+<script th:src="@{/js/lote.js}"></script>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción de una tarea -->
 <script type="text/javascript">
