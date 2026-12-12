@@ -115,6 +115,28 @@ public class CalendarioMesTest {
         assertThat(barras.get(0).getDias()).isEqualTo(4);
     }
 
+    @Test
+    public void unaTareaQuePasaDeUnaSemanaAOtraSeParteEnDosBarras() {
+        // GIVEN una tarea del viernes 18 al martes 22 de diciembre
+        TareaData mudanza = tarea("Preparar la mudanza", LocalDate.of(2026, 12, 18), LocalDate.of(2026, 12, 22));
+
+        // WHEN
+        CalendarioMes calendario = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7), List.of(mudanza));
+
+        // THEN en su semana va del viernes al domingo y sigue en la siguiente
+        BarraCalendario primera = calendario.getSemanasBarras().get(2).getBarras().get(0);
+        assertThat(primera.getColumna()).isEqualTo(5);
+        assertThat(primera.getDias()).isEqualTo(3);
+        assertThat(primera.isContinuaAntes()).isFalse();
+        assertThat(primera.isContinuaDespues()).isTrue();
+        // y en la siguiente va del lunes al martes, viniendo de la anterior
+        BarraCalendario segunda = calendario.getSemanasBarras().get(3).getBarras().get(0);
+        assertThat(segunda.getColumna()).isEqualTo(1);
+        assertThat(segunda.getDias()).isEqualTo(2);
+        assertThat(segunda.isContinuaAntes()).isTrue();
+        assertThat(segunda.isContinuaDespues()).isFalse();
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
