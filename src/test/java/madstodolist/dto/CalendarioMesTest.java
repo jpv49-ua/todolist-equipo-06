@@ -80,6 +80,26 @@ public class CalendarioMesTest {
                 .isEqualTo("Marzo de 2027");
     }
 
+    //
+    // Barras: cada tarea se dibuja como una barra por semana, del día que empieza al que acaba
+    //
+
+    @Test
+    public void unaTareaDeUnSoloDiaEsUnaBarraDeUnDiaEnSuColumna() {
+        // GIVEN una tarea solo el jueves 3 de diciembre (primera semana: del lunes 30 al domingo 6)
+        TareaData jueves = tarea("Pagar el seguro", LocalDate.of(2026, 12, 3), LocalDate.of(2026, 12, 3));
+
+        // WHEN
+        CalendarioMes calendario = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7), List.of(jueves));
+
+        // THEN en la primera semana hay una barra en la cuarta columna (jueves) que ocupa un día
+        List<BarraCalendario> barras = calendario.getSemanasBarras().get(0).getBarras();
+        assertThat(barras).hasSize(1);
+        assertThat(barras.get(0).getTarea()).isEqualTo(jueves);
+        assertThat(barras.get(0).getColumna()).isEqualTo(4);
+        assertThat(barras.get(0).getDias()).isEqualTo(1);
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
