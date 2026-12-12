@@ -97,11 +97,11 @@ public class EstadosVaciosWebTest {
                 .contains("href=\"/equipos/nuevo\">Crear equipo</a>");
         assertThat(html("/equipos?mios=true")).contains("Todavía no estás en ningún equipo");
         assertThat(html("/usuarios/" + ana + "/categorias")).contains("class=\"estado-vacio\"")
-                .contains("Todavía no hay categorías").contains("href=\"#nombre\">Crear una categoría</a>");
+                .contains("Todavía no hay categorías").contains("Créalas con el formulario de arriba.");
 
         Long equipo = equipoService.crearEquipo("Proyecto", ana).getId();
         assertThat(html("/equipos/" + equipo + "/hitos")).contains("class=\"estado-vacio\"")
-                .contains("Todavía no hay hitos").contains("href=\"#nombre\">Crear un hito</a>");
+                .contains("Todavía no hay hitos").contains("como una versión o una entrega");
     }
 
     @Test

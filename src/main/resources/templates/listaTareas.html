@@ -231,7 +231,8 @@
     </table>
 
     <!-- En móvil la nueva tarea se crea con el botón + de la barra de abajo -->
-    <p class="d-lg-none"><a data-atajo="nueva" class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a></p>
+    <!-- En el móvil, al final de la lista (si está vacía, ya lo ofrece el estado vacío) -->
+    <p class="d-lg-none" th:unless="${#lists.isEmpty(tareas) and #strings.isEmpty(buscar)}"><a data-atajo="nueva" class="btn btn-outline-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}">+ Nueva tarea</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>

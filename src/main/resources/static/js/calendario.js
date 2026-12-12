@@ -7,6 +7,23 @@
 (function () {
     'use strict';
 
+    // En el móvil (Agenda) el mes actual se abre en hoy, sin tener que bajar desde el día 1. Si hoy
+    // no tiene tareas, en el siguiente día que las tenga.
+    var agenda = document.querySelector('.agenda');
+    if (agenda && agenda.offsetParent !== null) {
+        var dias = agenda.querySelectorAll('.agenda-dia[data-fecha]');
+        var hoy = document.querySelector('.calendario td.hoy');
+        var desde = hoy ? hoy.dataset.fecha : null;
+        for (var i = 0; desde && i < dias.length; i++) {
+            if (dias[i].dataset.fecha >= desde) {
+                if (i > 0) {
+                    dias[i].scrollIntoView({block: 'start'});
+                }
+                break;
+            }
+        }
+    }
+
     var tabla = document.querySelector('.calendario');
     var form = document.getElementById('formMoverFechas');
     if (!tabla || !form) {

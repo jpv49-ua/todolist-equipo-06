@@ -69,8 +69,7 @@
             </form>
 
             <th:block th:if="${#lists.isEmpty(categorias)}"><div th:replace="fragments :: estadoVacio (icono='categorias', titulo='Todavía no hay categorías',
-                     texto='Las categorías agrupan tareas por tema, como «Trabajo» o «Casa», con un color para reconocerlas de un vistazo.',
-                     enlace='#nombre', textoEnlace='Crear una categoría', claseBoton='btn-outline-primary')"></div></th:block>
+                     texto='Las categorías agrupan tareas por tema, como «Trabajo» o «Casa», con un color para reconocerlas de un vistazo. Créalas con el formulario de arriba.')"></div></th:block>
 
             <ul class="list-group" th:unless="${#lists.isEmpty(categorias)}">
                 <li class="list-group-item d-flex justify-content-between align-items-center"

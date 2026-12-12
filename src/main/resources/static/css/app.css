@@ -993,6 +993,11 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
         border-radius: .5rem;
     }
 
+    /* Al situarse en hoy, que no quede debajo de la barra superior */
+    .agenda-dia {
+        scroll-margin-top: 5rem;
+    }
+
     .agenda-dia.hoy {
         border-color: var(--acento);
     }
@@ -1608,6 +1613,14 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 [data-bs-theme="dark"] .aviso-reparto {
     background-color: #f5f5f4;
     color: #1c1917;
+}
+
+/* El aviso flotante lleva alert-dismissible (para el data-bs-dismiss) pero su X va en la fila, junto
+   al texto, no en la esquina tapándolo */
+.aviso-reparto.alert-dismissible .btn-close {
+    position: static;
+    flex-shrink: 0;
+    padding: .5rem;
 }
 
 .aviso-reparto form {

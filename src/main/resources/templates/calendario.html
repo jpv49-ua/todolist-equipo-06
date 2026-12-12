@@ -75,7 +75,7 @@
     <th:block th:with="diasConTareas=${calendario.semanas.![#this.?[delMes and !tareas.isEmpty()]]}">
         <ol class="agenda" aria-label="Agenda del mes">
             <th:block th:each="semana : ${diasConTareas}">
-                <li class="agenda-dia" th:each="dia : ${semana}" th:classappend="${dia.hoy} ? 'hoy'">
+                <li class="agenda-dia" th:each="dia : ${semana}" th:classappend="${dia.hoy} ? 'hoy'" th:data-fecha="${dia.fecha}">
                     <h3 class="agenda-fecha" th:attr="aria-current=${dia.hoy} ? 'date'">
                         <span th:text="${dia.nombreLargo}">Lunes, 1 de diciembre</span>
                         <span class="agenda-hoy" th:if="${dia.hoy}">Hoy</span>
