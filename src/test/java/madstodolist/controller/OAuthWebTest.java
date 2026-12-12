@@ -227,7 +227,7 @@ public class OAuthWebTest {
         // WHEN, THEN
         mockMvc.perform(get("/login/google/callback")
                         .param("code", "codigo-123").param("state", state(sesion, "google")).session(sesion))
-                .andExpect(redirectedUrl("/usuarios/" + id + "/tareas"));
+                .andExpect(redirectedUrl("/usuarios/" + id + "/hoy"));
         assertThat(sesion.getAttribute(ID_SESION)).isEqualTo(id);
     }
 

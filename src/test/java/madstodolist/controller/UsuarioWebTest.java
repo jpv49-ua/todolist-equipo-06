@@ -54,13 +54,13 @@ public class UsuarioWebTest {
         // WHEN, THEN
         // Realizamos una petición POST al login pasando los datos
         // esperados en el mock, la petición devolverá una redirección a la
-        // URL con las tareas del usuario
+        // vista Hoy del usuario, la página de inicio de la app
 
         this.mockMvc.perform(post("/login")
                         .param("eMail", "ana.garcia@gmail.com")
                         .param("password", "12345678"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/usuarios/1/tareas"));
+                .andExpect(redirectedUrl("/usuarios/1/hoy"));
     }
 
     @Test
