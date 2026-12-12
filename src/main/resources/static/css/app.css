@@ -2122,3 +2122,44 @@ body.con-barra-lote #contenido {
         background-color: var(--bs-primary-bg-subtle);
     }
 }
+
+/* ---------- Vista previa del Markdown (pestañas Escribir / Vista previa) ---------- */
+
+.pestanas-markdown {
+    display: flex;
+    gap: .25rem;
+    margin: .25rem 0 .375rem;
+}
+
+.pestana-markdown {
+    min-height: 36px;
+    padding: .25rem .75rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: none;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.pestana-markdown:hover {
+    color: var(--bs-body-color);
+}
+
+.pestana-markdown[aria-selected="true"] {
+    border-color: var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.vista-previa-markdown {
+    padding: .5rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+}
+
+.vista-previa-markdown > :last-child {
+    margin-bottom: 0;
+}

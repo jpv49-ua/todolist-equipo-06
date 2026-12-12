@@ -39,7 +39,7 @@
         </div>
         <div class="mb-3">
             <label for="descripcion">Descripción (opcional, en Markdown)</label>
-            <textarea class="form-control" id="descripcion" name="descripcion" rows="5" th:text="${hito.descripcion}" maxlength="10000" data-contador></textarea>
+            <textarea class="form-control" id="descripcion" name="descripcion" rows="5" th:text="${hito.descripcion}" maxlength="10000" data-contador data-vista-previa></textarea>
         </div>
         <button class="btn btn-primary" type="submit">Guardar</button>
         <a class="btn btn-link" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Cancelar</a>

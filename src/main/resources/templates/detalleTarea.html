@@ -44,7 +44,7 @@
                     <label for="descripcion-texto"
                            th:text="${#strings.isEmpty(tarea.descripcion)} ? 'Añadir descripción:' : 'Modificar descripción:'"></label>
                     <textarea class="form-control font-monospace" id="descripcion-texto" name="descripcion" required
-                              th:text="*{descripcion}" rows="10" maxlength="10000" data-contador></textarea>
+                              th:text="*{descripcion}" rows="10" maxlength="10000" data-contador data-vista-previa></textarea>
                     <div class="form-text">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
                 </div>
                 <button class="btn btn-outline-primary" type="submit">Guardar descripción</button>

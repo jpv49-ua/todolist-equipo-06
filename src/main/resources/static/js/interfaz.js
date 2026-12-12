@@ -141,6 +141,102 @@
         actualiza();
     });
 
+    // ---------- Vista previa del Markdown ----------
+    // Encima de cada textarea con data-vista-previa (las descripciones) van las pestañas «Escribir»
+    // y «Vista previa», como en GitHub. La vista previa pide al servidor el HTML del texto
+    // (MarkdownController) y lo pinta con el mismo estilo que la descripción guardada.
+    var siguienteVistaPrevia = 0;
+    document.querySelectorAll('textarea[data-vista-previa]').forEach(function (campo) {
+        siguienteVistaPrevia++;
+        if (!campo.id) {
+            campo.id = 'campoMarkdown' + siguienteVistaPrevia;
+        }
+        var pestanas = document.createElement('div');
+        pestanas.className = 'pestanas-markdown';
+        pestanas.setAttribute('role', 'tablist');
+        pestanas.setAttribute('aria-label', 'Modo de la descripción');
+        var escribir = crearPestana('Escribir', campo.id, true);
+        var vistaPrevia = document.createElement('div');
+        vistaPrevia.id = campo.id + 'VistaPrevia';
+        vistaPrevia.className = 'descripcion-tarea vista-previa-markdown';
+        vistaPrevia.setAttribute('role', 'tabpanel');
+        vistaPrevia.setAttribute('tabindex', '0');
+        vistaPrevia.hidden = true;
+        var ver = crearPestana('Vista previa', vistaPrevia.id, false);
+        pestanas.append(escribir, ver);
+        campo.insertAdjacentElement('beforebegin', pestanas);
+        campo.insertAdjacentElement('afterend', vistaPrevia);
+        vistaPrevia.setAttribute('aria-labelledby', ver.id);
+
+        function crearPestana(texto, controla, activa) {
+            var boton = document.createElement('button');
+            boton.type = 'button';
+            boton.id = controla + 'Pestana';
+            boton.className = 'pestana-markdown';
+            boton.textContent = texto;
+            boton.setAttribute('role', 'tab');
+            boton.setAttribute('aria-controls', controla);
+            boton.setAttribute('aria-selected', activa ? 'true' : 'false');
+            boton.tabIndex = activa ? 0 : -1;
+            return boton;
+        }
+
+        function muestra(previa) {
+            escribir.setAttribute('aria-selected', previa ? 'false' : 'true');
+            ver.setAttribute('aria-selected', previa ? 'true' : 'false');
+            escribir.tabIndex = previa ? -1 : 0;
+            ver.tabIndex = previa ? 0 : -1;
+            if (previa) {
+                vistaPrevia.style.minHeight = campo.offsetHeight + 'px';
+                campo.hidden = true;
+                vistaPrevia.hidden = false;
+                pinta();
+            } else {
+                vistaPrevia.hidden = true;
+                campo.hidden = false;
+            }
+        }
+
+        function pinta() {
+            if (!campo.value.trim()) {
+                vistaPrevia.innerHTML = '<p class="text-body-secondary">Nada que mostrar.</p>';
+                return;
+            }
+            vistaPrevia.innerHTML = '<p class="text-body-secondary">Cargando…</p>';
+            fetch('/markdown/vista-previa', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+                body: new URLSearchParams({texto: campo.value})
+            }).then(function (respuesta) {
+                if (!respuesta.ok) {
+                    throw new Error(respuesta.status);
+                }
+                return respuesta.text();
+            }).then(function (html) {
+                // El servidor escapa el HTML que traiga el texto (ver Markdown.java)
+                vistaPrevia.innerHTML = html;
+            }).catch(function () {
+                vistaPrevia.innerHTML = '<p class="text-danger">No se ha podido cargar la vista previa.</p>';
+            });
+        }
+
+        escribir.addEventListener('click', function () {
+            muestra(false);
+            campo.focus();
+        });
+        ver.addEventListener('click', function () { muestra(true); });
+        // Flechas izquierda y derecha entre las dos pestañas, como en cualquier lista de pestañas
+        pestanas.addEventListener('keydown', function (evento) {
+            if (evento.key !== 'ArrowLeft' && evento.key !== 'ArrowRight') {
+                return;
+            }
+            evento.preventDefault();
+            var aVistaPrevia = campo.hidden === false;
+            muestra(aVistaPrevia);
+            (aVistaPrevia ? ver : escribir).focus();
+        });
+    });
+
     // ---------- Confirmaciones ----------
     // confirmar(texto, boton) abre la ventana #modalConfirmar (fragments :: javascript) y devuelve una
     // promesa con true si se acepta. El foco empieza en Cancelar y Esc cancela. Sin la ventana (o sin
