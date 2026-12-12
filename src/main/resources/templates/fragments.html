@@ -53,6 +53,13 @@
                        vencidas=${@contadoresTareas.vencidasOParaHoy(usuario.id)},
                        conGitHub=${@estadoGitHub.vinculado(usuario.id)},
                        enDestacadas=${ruta == rutaTareas and param.vista != null and param.vista[0] == 'destacadas'}">
+        <!-- Abre la paleta para buscar en toda la app (paleta.js; también con Ctrl/⌘+K) -->
+        <button type="button" class="menu-buscar" data-bs-toggle="modal" data-bs-target="#modalPaleta"
+                title="Buscar en toda la app (Ctrl+K)" aria-label="Buscar en toda la app">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span class="menu-buscar-texto">Buscar…</span><kbd class="menu-buscar-atajo" aria-hidden="true">Ctrl K</kbd>
+        </button>
         <ul class="menu-enlaces">
             <!-- Hoy lleva el número de vencidas o para hoy: son las que muestra arriba del todo -->
             <li><a class="menu-enlace icono-hoy" th:aria-current="${ruta == rutaHoy} ? 'page'" th:href="@{/usuarios/{id}/hoy(id=${usuario.id})}">Hoy<th:block
@@ -109,6 +116,31 @@
             <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a>
             <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}">Cuenta</a>
         </nav>
+        <!-- Paleta para buscar en toda la app (paleta.js la pasa al final del body, la abre con Ctrl/⌘+K y
+             pide los resultados a /buscar.json mientras se escribe). Es un combobox: las flechas mueven
+             el resultado activo (aria-activedescendant) y Enter lo abre. En el móvil ocupa la pantalla -->
+        <div class="modal fade" id="modalPaleta" tabindex="-1" aria-labelledby="tituloPaleta" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down paleta-dialogo">
+                <div class="modal-content">
+                    <h2 class="visually-hidden" id="tituloPaleta">Buscar en toda la app</h2>
+                    <div class="paleta-cabecera">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <input type="search" class="paleta-campo" id="paletaCampo" role="combobox" aria-expanded="true"
+                               aria-controls="paletaResultados" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+                               placeholder="Buscar tareas, equipos o páginas…" aria-label="Buscar en toda la app"/>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <ul class="paleta-resultados" id="paletaResultados" role="listbox" aria-label="Resultados"></ul>
+                        <p class="paleta-vacio" hidden>No hay nada que coincida.</p>
+                    </div>
+                    <p class="paleta-pie d-none d-sm-flex" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> moverse</span>
+                        <span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> cerrar</span></p>
+                </div>
+            </div>
+        </div>
+
         <!-- Ayuda de los atajos de teclado, solo con sesión (interfaz.js la abre con «?» y la pasa al final
              del body, fuera del menú; también se abre desde el menú de usuario) -->
         <div class="modal fade" id="modalAtajos" tabindex="-1" aria-labelledby="tituloAtajos" aria-hidden="true">
@@ -122,7 +154,8 @@
                         <table class="table table-sm mb-0 tabla-atajos">
                             <tbody>
                             <tr><td><kbd>n</kbd></td><td>Nueva tarea (en Equipos, nuevo equipo)</td></tr>
-                            <tr><td><kbd>/</kbd></td><td>Ir al buscador</td></tr>
+                            <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd> o <kbd>⌘</kbd> + <kbd>K</kbd></td><td>Buscar en toda la app</td></tr>
+                            <tr><td><kbd>/</kbd></td><td>Ir al buscador de la página</td></tr>
                             <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> o <kbd>⌘</kbd> + <kbd>Z</kbd></td><td>Deshacer lo último (un borrado o una acción en lote)</td></tr>
                             <tr><td><kbd>?</kbd></td><td>Ver esta ayuda</td></tr>
                             </tbody>
@@ -512,6 +545,7 @@
     <script th:src="@{/js/tema.js}"></script>
     <script th:src="@{/js/cargando.js}"></script>
     <script th:src="@{/js/interfaz.js}"></script>
+    <script th:src="@{/js/paleta.js}"></script>
 </div>
 
 <!-- Botón para cambiar entre modo claro y oscuro. Muestra una luna en modo claro y un sol en modo oscuro
