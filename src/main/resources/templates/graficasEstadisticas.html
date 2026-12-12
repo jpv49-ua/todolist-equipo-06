@@ -162,5 +162,54 @@
     </th:block>
 </section>
 
+<!--/* Evolución semanal: tareas creadas y hechas en las últimas 8 semanas. La pinta estadisticas.js con
+       Chart.js a partir del JSON de data-evolucion; el resumen y la tabla de «Ver datos» se ven aunque no
+       cargue el JS. El hueco del canvas empieza oculto y lo muestra estadisticas.js al pintar la gráfica */-->
+<section th:fragment="graficaEvolucion (evolucion)" class="grafica-estadisticas" aria-labelledby="grafica-evolucion">
+    <h2 id="grafica-evolucion" class="h5" th:text="#{estadisticas.evolucion.titulo}">Evolución semanal</h2>
+    <p th:if="${evolucion.vacia}" class="text-body-secondary" th:text="#{estadisticas.evolucion.sinDatos}"></p>
+    <th:block th:unless="${evolucion.vacia}"
+              th:with="resumen=#{estadisticas.evolucion.resumen(${evolucion.desde}, ${evolucion.hasta},
+                       ${evolucion.totalCreadas}, ${evolucion.totalHechas})}">
+        <p class="small text-body-secondary mb-1" th:text="#{estadisticas.evolucion.descripcion}"></p>
+        <p class="mb-2" th:text="${resumen}"></p>
+        <div class="lienzo-evolucion" hidden>
+            <canvas id="lienzo-evolucion" role="img"
+                    th:aria-label="#{estadisticas.evolucion.aria(${resumen})}"
+                    th:data-evolucion="${evolucion.json}"
+                    th:data-texto-creadas="#{estadisticas.evolucion.creadas}"
+                    th:data-texto-hechas="#{estadisticas.evolucion.hechas}"
+                    th:data-texto-eje="#{estadisticas.evolucion.eje}"></canvas>
+        </div>
+        <details class="datos-evolucion">
+            <summary th:text="#{estadisticas.evolucion.verDatos}">Ver datos</summary>
+            <table class="table table-sm w-auto mb-0">
+                <caption class="visually-hidden" th:text="#{estadisticas.evolucion.descripcion}"></caption>
+                <thead>
+                <tr>
+                    <th scope="col" th:text="#{estadisticas.evolucion.semana}">Semana</th>
+                    <th scope="col" class="text-end" th:text="#{estadisticas.evolucion.creadas}">Creadas</th>
+                    <th scope="col" class="text-end" th:text="#{estadisticas.evolucion.hechas}">Hechas</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="semana : ${evolucion.semanas}">
+                    <th scope="row" class="fw-normal" th:text="#{estadisticas.vencimientos.semana(${semana.etiqueta})}"></th>
+                    <td class="text-end" th:text="${semana.creadas}"></td>
+                    <td class="text-end" th:text="${semana.hechas}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </details>
+        <p class="small text-body-secondary mt-2 mb-0" th:text="#{estadisticas.evolucion.nota}"></p>
+    </th:block>
+</section>
+
+<!--/* Scripts de las páginas de estadísticas: Chart.js (copia local, sin CDN) y la gráfica de evolución */-->
+<th:block th:fragment="scriptsGraficas">
+    <script th:src="@{/js/vendor/chart.umd.min.js}"></script>
+    <script th:src="@{/js/estadisticas.js}"></script>
+</th:block>
+
 </body>
 </html>

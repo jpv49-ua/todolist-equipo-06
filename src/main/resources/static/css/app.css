@@ -1957,3 +1957,21 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
 }
+
+/* Evolución semanal: Chart.js necesita un contenedor con alto fijo y position: relative
+   para ajustar el canvas. Empieza oculto (hidden) y lo muestra estadisticas.js */
+.lienzo-evolucion {
+    position: relative;
+    height: 16rem;
+    margin-bottom: 0.75rem;
+}
+
+.datos-evolucion summary {
+    cursor: pointer;
+    color: var(--bs-link-color);
+}
+
+.datos-evolucion table {
+    margin-top: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}

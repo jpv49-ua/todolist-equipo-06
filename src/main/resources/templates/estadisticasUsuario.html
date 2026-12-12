@@ -32,11 +32,13 @@
             <section th:replace="graficasEstadisticas :: graficaVencimientos (vencimientos=${graficas.vencimientos})"></section>
             <section th:replace="graficasEstadisticas :: graficaCategorias (categorias=${graficas.categorias})"></section>
             <section th:replace="graficasEstadisticas :: graficaAntiguedad (antiguedad=${graficas.antiguedad})"></section>
+            <section th:replace="graficasEstadisticas :: graficaEvolucion (evolucion=${graficas.evolucion})"></section>
         </div>
     </div>
 </div>
 
 <div th:replace="fragments :: javascript"></div>
+<th:block th:replace="graficasEstadisticas :: scriptsGraficas"></th:block>
 
 </body>
 </html>

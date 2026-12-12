@@ -6,6 +6,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 
 // Evolución de las últimas 8 semanas, de lunes a domingo e incluida la actual: tareas creadas
 // (por creadaEn, en cualquier estado) y hechas (por completadaEn)
@@ -44,6 +46,38 @@ public class Evolucion {
     }
 
     public List<SemanaEvolucion> getSemanas() { return semanas; }
+
+    // Primer lunes de las semanas, «26/10»
+    public String getDesde() {
+        return Graficas.etiqueta(semanas.get(0).getLunes());
+    }
+
+    // Último domingo de las semanas, «20/12»
+    public String getHasta() {
+        return Graficas.etiqueta(semanas.get(semanas.size() - 1).getLunes().plusDays(6));
+    }
+
+    public int getTotalCreadas() {
+        return semanas.stream().mapToInt(SemanaEvolucion::getCreadas).sum();
+    }
+
+    public int getTotalHechas() {
+        return semanas.stream().mapToInt(SemanaEvolucion::getHechas).sum();
+    }
+
+    // Datos para la gráfica de estadisticas.js: {"semanas":["26/10",…],"creadas":[…],"hechas":[…]}.
+    // Las etiquetas solo tienen dígitos y «/», así que no hace falta escapar nada
+    public String getJson() {
+        return "{\"semanas\":" + semanas.stream().map(s -> "\"" + s.getEtiqueta() + "\"")
+                        .collect(Collectors.joining(",", "[", "]"))
+                + ",\"creadas\":" + serie(SemanaEvolucion::getCreadas)
+                + ",\"hechas\":" + serie(SemanaEvolucion::getHechas) + "}";
+    }
+
+    private String serie(ToIntFunction<SemanaEvolucion> valor) {
+        return semanas.stream().map(s -> String.valueOf(valor.applyAsInt(s)))
+                .collect(Collectors.joining(",", "[", "]"));
+    }
 
     // Ninguna tarea creada ni hecha en las 8 semanas
     public boolean isVacia() {
