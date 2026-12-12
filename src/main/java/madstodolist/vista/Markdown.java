@@ -50,4 +50,31 @@ public class Markdown {
         }
         return sigue ? linea + "…" : linea;
     }
+
+    // Subtareas: las casillas «- [ ]» y «- [x]» de la descripción (pendiente)
+    public static class Progreso {
+        private final int hechas;
+        private final int total;
+
+        public Progreso(int hechas, int total) {
+            this.hechas = hechas;
+            this.total = total;
+        }
+
+        public int getHechas() { return hechas; }
+        public int getTotal() { return total; }
+        public boolean isCompleto() { return hechas == total; }
+    }
+
+    public Progreso progreso(String markdown) {
+        return null;
+    }
+
+    public String marca(String markdown, int indice, boolean hecha) {
+        return null;
+    }
+
+    public String htmlEditable(String markdown) {
+        return html(markdown);
+    }
 }
