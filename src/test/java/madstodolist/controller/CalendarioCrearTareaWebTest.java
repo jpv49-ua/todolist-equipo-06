@@ -96,4 +96,22 @@ public class CalendarioCrearTareaWebTest {
         this.mockMvc.perform(get(calendario))
                 .andExpect(content().string(containsString("Estudiar")));
     }
+
+    @Test
+    public void masOpcionesLlevaAlFormularioConElTituloYLasFechasRellenos() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = usuarioLogeado();
+
+        // WHEN pulsa «Más opciones» en la ventanita, que lleva lo escrito al formulario completo
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-18")
+                        .param("volver", "/usuarios/" + usuarioId + "/calendario?mes=2026-12"))
+                // THEN el formulario sale con el título y las fechas rellenos, y vuelve al calendario
+                .andExpect(content().string(containsString("value=\"Estudiar\"")))
+                .andExpect(content().string(containsString("value=\"2026-12-15\"")))
+                .andExpect(content().string(containsString("value=\"2026-12-18\"")))
+                .andExpect(content().string(containsString("/usuarios/" + usuarioId + "/calendario?mes=2026-12")));
+    }
 }
