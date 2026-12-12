@@ -53,6 +53,10 @@ public class RolEquipoService {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new RolEquipoServiceException("El nombre del rol no puede estar vacío");
         }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new RolEquipoServiceException("El nombre del rol no puede tener más de "
+                    + Textos.MAX_NOMBRE + " caracteres");
+        }
         Equipo equipo = recuperarEquipo(equipoId);
         String limpio = nombre.trim();
         if (rolEquipoRepository.existsByEquipoIdAndNombreIgnoreCase(equipoId, limpio)) {
@@ -68,6 +72,10 @@ public class RolEquipoService {
     public RolEquipoData renombrarRol(Long rolId, String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new RolEquipoServiceException("El nombre del rol no puede estar vacío");
+        }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new RolEquipoServiceException("El nombre del rol no puede tener más de "
+                    + Textos.MAX_NOMBRE + " caracteres");
         }
         RolEquipo rol = recuperarRol(rolId);
         String limpio = nombre.trim();

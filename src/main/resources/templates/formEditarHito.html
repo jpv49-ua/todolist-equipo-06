@@ -24,7 +24,7 @@
     <form class="col-lg-6" method="post" th:action="@{/equipos/{id}/hitos/{idHito}/editar(id=${equipo.id},idHito=${hito.id})}">
         <div class="mb-3">
             <label for="nombre">Nombre</label>
-            <input class="form-control" id="nombre" name="nombre" type="text" required th:value="${hito.nombre}"/>
+            <input class="form-control" id="nombre" name="nombre" type="text" required th:value="${hito.nombre}" maxlength="255"/>
         </div>
         <div class="mb-3">
             <label for="fechaLimite">Fecha límite (opcional)</label>
@@ -32,7 +32,7 @@
         </div>
         <div class="mb-3">
             <label for="descripcion">Descripción (opcional, en Markdown)</label>
-            <textarea class="form-control" id="descripcion" name="descripcion" rows="5" th:text="${hito.descripcion}"></textarea>
+            <textarea class="form-control" id="descripcion" name="descripcion" rows="5" th:text="${hito.descripcion}" maxlength="10000" data-contador></textarea>
         </div>
         <button class="btn btn-primary" type="submit">Guardar</button>
         <a class="btn btn-link" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Cancelar</a>

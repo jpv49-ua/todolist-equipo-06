@@ -307,7 +307,7 @@
      de equipo). Va dentro de un formulario con th:object="${tareaData}". -->
 <div th:fragment="campoDescripcion" class="mb-3">
     <label for="descripcion">Descripción:</label>
-    <textarea class="form-control font-monospace" th:field="*{descripcion}" rows="6"></textarea>
+    <textarea class="form-control font-monospace" th:field="*{descripcion}" rows="6" maxlength="10000" data-contador></textarea>
     <div class="form-text">Opcional. Admite Markdown: **negrita**, listas con «-», enlaces…</div>
 </div>
 

@@ -1943,3 +1943,14 @@ a.tarjeta-reparto-titulo:hover {
         flex-basis: 100%;
     }
 }
+
+/* Contador de caracteres de las descripciones (interfaz.js), alineado a la derecha bajo el campo */
+.contador-caracteres {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.contador-caracteres.casi-lleno {
+    color: var(--bs-warning-text-emphasis);
+    font-weight: 600;
+}

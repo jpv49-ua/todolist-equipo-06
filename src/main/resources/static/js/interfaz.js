@@ -123,6 +123,24 @@
         programa();
     });
 
+    // ---------- Contador de caracteres ----------
+    // Debajo de cada textarea con data-contador (las descripciones) se ve «123 / 10000», según su
+    // maxlength. Pasado el 90 % se pinta de color de aviso. aria-live lo lee sin interrumpir.
+    document.querySelectorAll('textarea[data-contador][maxlength]').forEach(function (campo) {
+        var maximo = parseInt(campo.getAttribute('maxlength'), 10);
+        var contador = document.createElement('div');
+        contador.className = 'form-text contador-caracteres';
+        contador.setAttribute('aria-live', 'polite');
+        campo.insertAdjacentElement('afterend', contador);
+        function actualiza() {
+            var usados = campo.value.length;
+            contador.textContent = usados + ' / ' + maximo;
+            contador.classList.toggle('casi-lleno', usados >= maximo * 0.9);
+        }
+        campo.addEventListener('input', actualiza);
+        actualiza();
+    });
+
     // ---------- Confirmaciones ----------
     // confirmar(texto, boton) abre la ventana #modalConfirmar (fragments :: javascript) y devuelve una
     // promesa con true si se acepta. El foco empieza en Cancelar y Esc cancela. Sin la ventana (o sin

@@ -64,10 +64,19 @@ public class HitoService {
         if (nombre == null || nombre.isBlank()) {
             throw new HitoServiceException("El nombre del hito no puede estar vacío");
         }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new HitoServiceException("El nombre del hito no puede tener más de "
+                    + Textos.MAX_NOMBRE + " caracteres");
+        }
         return nombre.trim();
     }
 
+    // La descripción, opcional, del hito
     private static String textoOpcional(String texto) {
+        if (Textos.excede(texto, Textos.MAX_DESCRIPCION)) {
+            throw new HitoServiceException("La descripción del hito no puede tener más de "
+                    + Textos.MAX_DESCRIPCION + " caracteres");
+        }
         return texto == null || texto.isBlank() ? null : texto.trim();
     }
 

@@ -54,6 +54,7 @@ public class TareaService {
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
+        compruebaLongitudTitulo(tituloTarea);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
@@ -88,6 +89,7 @@ public class TareaService {
         if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
             throw new TareaServiceException("El título de la tarea no puede estar vacío");
         }
+        compruebaLongitudTitulo(tituloTarea);
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
         if (equipo == null) {
             throw new TareaServiceException("Equipo " + idEquipo + " no existe al crear tarea " + tituloTarea);
@@ -334,6 +336,7 @@ public class TareaService {
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
+        compruebaLongitudTitulo(nuevoTitulo);
         tarea.setTitulo(nuevoTitulo);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -346,6 +349,7 @@ public class TareaService {
         if (descripcion == null || descripcion.trim().isEmpty()) {
             throw new TareaServiceException("La descripción no puede estar vacía");
         }
+        compruebaLongitudDescripcion(descripcion);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
@@ -475,6 +479,7 @@ public class TareaService {
         if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
             throw new TareaServiceException("El título de la tarea no puede estar vacío");
         }
+        compruebaLongitudTitulo(nuevoTitulo);
         Tarea tarea = tareaDeEquipo(idTarea);
         Set<Usuario> responsables = miembros(tarea.getEquipo(), idsResponsables);
         tarea.setTitulo(nuevoTitulo.trim());
@@ -715,6 +720,27 @@ public class TareaService {
     // Comprueba que las fechas de una tarea son válidas: las dos son opcionales, pero
     // si están las dos, la de fin no puede ser anterior a la de inicio. Los controladores
     // la usan antes de crear o modificar una tarea, para no dejarla a medias.
+    // Comprueba la longitud del título y de la descripción que llegan de un formulario, antes de crear
+    // o modificar nada, para no dejar la tarea a medias si alguno se pasa
+    public void compruebaTextos(String titulo, String descripcion) {
+        compruebaLongitudTitulo(titulo);
+        compruebaLongitudDescripcion(descripcion);
+    }
+
+    private static void compruebaLongitudTitulo(String titulo) {
+        if (Textos.excede(titulo, Textos.MAX_NOMBRE)) {
+            throw new TareaServiceException("El título de la tarea no puede tener más de "
+                    + Textos.MAX_NOMBRE + " caracteres");
+        }
+    }
+
+    private static void compruebaLongitudDescripcion(String descripcion) {
+        if (Textos.excede(descripcion, Textos.MAX_DESCRIPCION)) {
+            throw new TareaServiceException("La descripción no puede tener más de "
+                    + Textos.MAX_DESCRIPCION + " caracteres");
+        }
+    }
+
     public void compruebaFechas(LocalDate fechaInicio, LocalDate fechaFin) {
         if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
             throw new TareaServiceException("La fecha de fin no puede ser anterior a la de inicio");

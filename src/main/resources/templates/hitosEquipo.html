@@ -36,7 +36,7 @@
                 <h2 class="h5">Nuevo hito</h2>
                 <div class="mb-2">
                     <label for="nombre">Nombre</label>
-                    <input class="form-control" id="nombre" name="nombre" type="text" required placeholder="Versión 1.0"/>
+                    <input class="form-control" id="nombre" name="nombre" type="text" required placeholder="Versión 1.0" maxlength="255"/>
                 </div>
                 <div class="mb-2">
                     <label for="fechaLimite">Fecha límite (opcional)</label>
@@ -44,7 +44,7 @@
                 </div>
                 <div class="mb-3">
                     <label for="descripcion">Descripción (opcional)</label>
-                    <textarea class="form-control" id="descripcion" name="descripcion" rows="3"></textarea>
+                    <textarea class="form-control" id="descripcion" name="descripcion" rows="3" maxlength="10000" data-contador></textarea>
                 </div>
                 <button class="btn btn-primary" type="submit">Crear hito</button>
             </form>

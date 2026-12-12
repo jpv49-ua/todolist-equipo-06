@@ -41,6 +41,10 @@ public class CategoriaService {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new CategoriaServiceException("El nombre de la categoría no puede estar vacío");
         }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new CategoriaServiceException("El nombre de la categoría no puede tener más de "
+                    + Textos.MAX_NOMBRE + " caracteres");
+        }
         return nombre.trim();
     }
 

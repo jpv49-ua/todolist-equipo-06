@@ -19,7 +19,7 @@
         </div>
         <div class="mb-3">
             <label for="titulo">Título de la tarea:</label>
-            <input class="form-control" id="titulo" autofocus name="titulo" required th:field="*{titulo}" type="text"/>
+            <input class="form-control" id="titulo" autofocus name="titulo" required th:field="*{titulo}" type="text" maxlength="255"/>
         </div>
         <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
         <div class="mb-3">

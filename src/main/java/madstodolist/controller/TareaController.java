@@ -81,6 +81,7 @@ public class TareaController {
         // Las fechas y la recurrencia se comprueban antes de crear la tarea, para no crearla a medias.
         // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
         try {
+            tareaService.compruebaTextos(tareaData.getTitulo(), tareaData.getDescripcion());
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
                     tareaData.getFechaInicio(), tareaData.getFechaFin());
@@ -213,6 +214,7 @@ public class TareaController {
         // Las fechas y la recurrencia se comprueban antes de tocar la tarea, para no dejarla a medias.
         // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
         try {
+            tareaService.compruebaTextos(tareaData.getTitulo(), tareaData.getDescripcion());
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
                     tareaData.getFechaInicio(), tareaData.getFechaFin());

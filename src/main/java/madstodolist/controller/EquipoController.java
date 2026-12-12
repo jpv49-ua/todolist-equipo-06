@@ -486,6 +486,7 @@ public class EquipoController {
 
         try {
             // Las fechas y la recurrencia se comprueban antes de crear la tarea, para no crearla a medias
+            tareaService.compruebaTextos(tareaData.getTitulo(), tareaData.getDescripcion());
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
                     tareaData.getFechaInicio(), tareaData.getFechaFin());
@@ -552,6 +553,7 @@ public class EquipoController {
 
         try {
             // Se comprueban las fechas y la recurrencia antes de cambiar nada
+            tareaService.compruebaTextos(tareaData.getTitulo(), tareaData.getDescripcion());
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
                     tareaData.getFechaInicio(), tareaData.getFechaFin());

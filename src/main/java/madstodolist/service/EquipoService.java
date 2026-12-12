@@ -57,6 +57,10 @@ public class EquipoService {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
         }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new EquipoServiceException("El nombre del equipo no puede tener más de "
+                    + Textos.MAX_NOMBRE + " caracteres");
+        }
     }
 
     //Password == null  => equipo público
