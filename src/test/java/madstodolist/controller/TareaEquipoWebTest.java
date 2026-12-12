@@ -1462,6 +1462,28 @@ public class TareaEquipoWebTest {
     }
 
     @Test
+    public void calendarioDelEquipoMuestraElAvatarDelResponsableEnCadaTarea() throws Exception {
+        // GIVEN un equipo con una tarea de Ana en diciembre, y Luis, otro miembro, logeado
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long luisId = addUsuarioBD("luis.perez@gmail.com", "Luis Pérez");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.añadirUsuarioAEquipo(equipoId, luisId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        when(managerUserSession.usuarioLogeado()).thenReturn(luisId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN la tarea del calendario lleva el avatar de Ana, con su nombre al pasar el ratón
+        assertThat(html).containsPattern("(?s)class=\"calendario-tarea[^\"]*\"[^>]*>(?:(?!</a>).)*"
+                + "class=\"avatar avatar-pequeno[^\"]*\" title=\"Ana García\"[^>]*>AG</span>");
+    }
+
+    @Test
     public void calendarioDelEquipoDeUnNoMiembroDevuelveUnauthorized() throws Exception {
         // GIVEN un equipo del que el usuario logeado no es miembro
         Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
