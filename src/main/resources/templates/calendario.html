@@ -92,7 +92,10 @@
                 <td colspan="7" class="calendario-semana-celda">
                     <div class="calendario-semana"
                          th:style="'grid-template-rows: 2rem ' + (${barras.carriles} > 0 ? 'repeat(' + ${barras.carriles} + ', auto) ' : '') + '1fr'">
+                        <!-- Al pulsar un día (con el ratón o con Intro) se abre la ventanita de nueva tarea -->
                         <div th:each="dia, iterDia : ${semana}" class="calendario-dia" th:data-fecha="${dia.fecha}"
+                             th:attr="tabindex=${urlNuevaTarea != null} ? 0, role=${urlNuevaTarea != null} ? 'button',
+                                      aria-label=${urlNuevaTarea != null} ? #{calendario.nuevaTarea.dia(${#temporals.format(dia.fecha, #messages.msg('calendario.nuevaTarea.formatoDia'))})}"
                              th:classappend="${(dia.delMes ? '' : 'fuera-del-mes ') + (dia.hoy ? 'hoy' : '')}"
                              th:style="'grid-column: ' + ${iterDia.count}">
                             <span class="calendario-numero" th:text="${dia.fecha.dayOfMonth}"
