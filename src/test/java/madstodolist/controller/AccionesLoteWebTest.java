@@ -131,16 +131,29 @@ public class AccionesLoteWebTest {
     }
 
     @Test
-    public void unaTareaAjenaDa404YNoCambiaNada() throws Exception {
+    public void unaTareaAjenaOBorradaAvisaDelMotivoYNoCambiaNada() throws Exception {
         Long ana = registra("ana@ua");
         Long luis = registra("luis@ua");
         Long deAna = tareaService.nuevaTareaUsuario(ana, "De Ana").getId();
         Long deLuis = tareaService.nuevaTareaUsuario(luis, "De Luis").getId();
         when(managerUserSession.usuarioLogeado()).thenReturn(ana);
 
+        // Sin 404: vuelve al listado, con los filtros, y explica por qué no se ha hecho nada
+        // (sin decir el título de la tarea ajena)
         mockMvc.perform(post("/usuarios/" + ana + "/tareas/lote")
-                        .param("ids", deAna.toString(), deLuis.toString()).param("accion", "hecha"))
-                .andExpect(status().isNotFound());
+                        .param("ids", deAna.toString(), deLuis.toString()).param("accion", "hecha")
+                        .param("completadas", "true"))
+                .andExpect(redirectedUrl("/usuarios/" + ana + "/tareas?completadas=true"))
+                .andExpect(flash().attribute("error", "No se ha cambiado ninguna tarea: 1 de las elegidas "
+                        + "no es una de tus tareas o ya no existe (quizá se borró en otra pestaña). Recarga la página y vuelve a probar."));
+
+        // Una que ya no existe, igual
+        mockMvc.perform(post("/usuarios/" + ana + "/tareas/lote")
+                        .param("ids", deAna.toString(), "999999").param("accion", "destacar"))
+                .andExpect(redirectedUrl("/usuarios/" + ana + "/tareas"))
+                .andExpect(flash().attribute("error", "No se ha cambiado ninguna tarea: 1 de las elegidas "
+                        + "no es una de tus tareas o ya no existe (quizá se borró en otra pestaña). Recarga la página y vuelve a probar."));
+        assertThat(tareaService.findById(deAna).isDestacada()).isFalse();
 
         assertThat(tareaService.findById(deAna).getEstado()).isNotEqualTo(EstadoTareaEnum.DONE);
         assertThat(tareaService.findById(deLuis).getEstado()).isNotEqualTo(EstadoTareaEnum.DONE);
