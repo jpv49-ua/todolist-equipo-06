@@ -174,6 +174,25 @@ public class CalendarioMesTest {
     }
 
     @Test
+    public void lasTareasQueVienenDeLaSemanaAnteriorConservanSuOrdenAunqueAcabenAntes() {
+        // GIVEN una tarea del 5 al 11 de diciembre y otra del 6 al 20, que empezó un día después
+        // pero acaba más tarde
+        TareaData gimnasio = tarea("Ir al gimnasio", LocalDate.of(2026, 12, 5), LocalDate.of(2026, 12, 11));
+        TareaData mudanza = tarea("Preparar la mudanza", LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 20));
+
+        // WHEN
+        List<BarrasSemana> semanas = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7),
+                List.of(mudanza, gimnasio)).getSemanasBarras();
+
+        // THEN en la semana del 7 al 13, donde las dos vienen de la anterior, siguen en el mismo
+        // orden que en esa: arriba la que empezó antes, aunque ahora ocupe menos días
+        assertThat(semanas.get(0).getBarras()).extracting(barra -> barra.getTarea().getTitulo() + " " + barra.getCarril())
+                .containsExactly("Ir al gimnasio 1", "Preparar la mudanza 2");
+        assertThat(semanas.get(1).getBarras()).extracting(barra -> barra.getTarea().getTitulo() + " " + barra.getCarril())
+                .containsExactly("Ir al gimnasio 1", "Preparar la mudanza 2");
+    }
+
+    @Test
     public void unaTareaQueSeSaleDelMesVisibleEmpiezaYAcabaEnElBordeDeLaCuadricula() {
         // GIVEN una tarea del 20 de noviembre al 10 de enero (diciembre se ve del 30 de noviembre al 3 de enero)
         TareaData larga = tarea("Hacer la declaración", LocalDate.of(2026, 11, 20), LocalDate.of(2027, 1, 10));
