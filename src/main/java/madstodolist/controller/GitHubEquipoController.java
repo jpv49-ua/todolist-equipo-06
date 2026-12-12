@@ -118,6 +118,12 @@ public class GitHubEquipoController {
         return "redirect:/equipos/" + idEquipo + "/github";
     }
 
+    // Las acciones del tablero vuelven a su sección (#tablero), con el mensaje allí, junto a sus
+    // botones (mensajeTablero / errorTablero), en vez de arriba del todo, lejos de donde se pulsó
+    private static String volverAlTablero(Long idEquipo) {
+        return "redirect:/equipos/" + idEquipo + "/github#tablero";
+    }
+
     @GetMapping("/equipos/{id}/github")
     public String github(@PathVariable("id") Long idEquipo, Model model) {
         UsuarioData usuario = comprobarMiembro(idEquipo, model);
@@ -196,11 +202,11 @@ public class GitHubEquipoController {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         try {
             ProyectoGitHub proyecto = sincronizacion.ponTablero(idEquipo, url, usuario.getId());
-            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.tableroPuesto", proyecto.getTitulo()));
+            flash.addFlashAttribute("mensajeTablero", mensajes.texto("githubEquipo.aviso.tableroPuesto", proyecto.getTitulo()));
         } catch (SincronizacionGitHubException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("errorTablero", e.getMessage());
         }
-        return volver(idEquipo);
+        return volverAlTablero(idEquipo);
     }
 
     @PostMapping("/equipos/{id}/github/tablero/campos")
@@ -209,11 +215,11 @@ public class GitHubEquipoController {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         try {
             sincronizacion.eligeCampos(idEquipo, campos, usuario.getId());
-            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.camposGuardados"));
+            flash.addFlashAttribute("mensajeTablero", mensajes.texto("githubEquipo.aviso.camposGuardados"));
         } catch (SincronizacionGitHubException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("errorTablero", e.getMessage());
         }
-        return volver(idEquipo);
+        return volverAlTablero(idEquipo);
     }
 
     @PostMapping("/equipos/{id}/github/tablero/quitar")
@@ -221,11 +227,11 @@ public class GitHubEquipoController {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         try {
             sincronizacion.quitaTablero(idEquipo, usuario.getId());
-            flash.addFlashAttribute("mensaje", mensajes.texto("githubEquipo.aviso.tableroQuitado"));
+            flash.addFlashAttribute("mensajeTablero", mensajes.texto("githubEquipo.aviso.tableroQuitado"));
         } catch (SincronizacionGitHubException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("errorTablero", e.getMessage());
         }
-        return volver(idEquipo);
+        return volverAlTablero(idEquipo);
     }
 
     // Confirmación: cuántas tareas se borrarán
@@ -277,6 +283,7 @@ public class GitHubEquipoController {
     // «Subir a GitHub» una tarea del equipo que solo está en la app
     @PostMapping("/equipos/{id}/github/subir/{idTarea}")
     public String subir(@PathVariable("id") Long idEquipo, @PathVariable("idTarea") Long idTarea,
+                        @RequestParam(value="volver", required=false) String volver,
                         RedirectAttributes flash) {
         UsuarioData usuario = comprobarMiembro(idEquipo, null);
         TareaData tarea = tareaService.findById(idTarea);
@@ -289,6 +296,6 @@ public class GitHubEquipoController {
         } catch (SincronizacionGitHubException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return Volver.redirige(volver, "/equipos/" + idEquipo);
     }
 }

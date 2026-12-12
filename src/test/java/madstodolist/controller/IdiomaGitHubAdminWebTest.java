@@ -134,7 +134,7 @@ public class IdiomaGitHubAdminWebTest {
         this.mockMvc.perform(get("/equipos/" + equipo + "/github").cookie(INGLES))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
-                        containsString("<title>Team GitHub"),
+                        containsString("<title>Desarrollo · GitHub</title>"),
                         containsString("← Teams"),
                         containsString("Team Desarrollo"),
                         containsString("Not connected to GitHub"),
@@ -156,7 +156,8 @@ public class IdiomaGitHubAdminWebTest {
         // WHEN, THEN
         this.mockMvc.perform(get("/equipos/" + equipo + "/github").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("To connect it, <a href=\"/cuenta/github/vincular\">link your GitHub account</a>."),
+                        containsString("To connect it, <a href=\"/cuenta/github/vincular?volver="),
+                        containsString("\">link your GitHub account</a>."),
                         not(containsString("Para conectarlo")))));
     }
 
@@ -229,7 +230,7 @@ public class IdiomaGitHubAdminWebTest {
                 CampoGitHub.fecha("F", "Start")));
         when(api.proyecto(anyString(), eq(URL_TABLERO))).thenReturn(proyecto);
         this.mockMvc.perform(post("/equipos/" + equipo + "/github/tablero").param("url", URL_TABLERO).cookie(INGLES))
-                .andExpect(flash().attribute("mensaje",
+                .andExpect(flash().attribute("mensajeTablero",
                         "Project board “Tablero del equipo” set. Check which column and which fields match each thing"));
         jdbc.update("UPDATE equipos SET github_campo_estado_id = 'E', github_campo_prioridad_id = 'P' WHERE id = ?", equipo);
 
@@ -263,9 +264,9 @@ public class IdiomaGitHubAdminWebTest {
 
         this.mockMvc.perform(post("/equipos/" + equipo + "/github/tablero/campos")
                         .param("campoEstado", "E").cookie(INGLES))
-                .andExpect(flash().attribute("mensaje", "Project board fields saved"));
+                .andExpect(flash().attribute("mensajeTablero", "Project board fields saved"));
         this.mockMvc.perform(post("/equipos/" + equipo + "/github/tablero/quitar").cookie(INGLES))
-                .andExpect(flash().attribute("mensaje", "Project board removed: status and priority go back to labels"));
+                .andExpect(flash().attribute("mensajeTablero", "Project board removed: status and priority go back to labels"));
     }
 
     @Test

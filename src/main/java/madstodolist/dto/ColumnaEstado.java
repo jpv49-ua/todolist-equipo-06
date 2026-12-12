@@ -7,19 +7,19 @@ import madstodolist.model.EstadoTareaEnum;
 import java.util.List;
 import java.util.Locale;
 
-// Una columna del tablero del equipo: las tareas que están en un estado
-public class ColumnaTablero {
+// Una columna de la vista de estados del equipo: las tareas que están en un estado
+public class ColumnaEstado {
 
     private final EstadoTareaEnum estado;
     private final List<TareaData> tareas;
     // Idioma de sus textos (el nombre del estado y el resumen)
     private final Locale idioma;
 
-    public ColumnaTablero(EstadoTareaEnum estado, List<TareaData> tareas) {
+    public ColumnaEstado(EstadoTareaEnum estado, List<TareaData> tareas) {
         this(estado, tareas, WebConfig.IDIOMA_POR_DEFECTO);
     }
 
-    public ColumnaTablero(EstadoTareaEnum estado, List<TareaData> tareas, Locale idioma) {
+    public ColumnaEstado(EstadoTareaEnum estado, List<TareaData> tareas, Locale idioma) {
         this.estado = estado;
         this.tareas = tareas;
         this.idioma = idioma;

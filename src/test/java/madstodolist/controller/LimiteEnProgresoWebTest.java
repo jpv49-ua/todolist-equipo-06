@@ -96,17 +96,17 @@ public class LimiteEnProgresoWebTest {
     }
 
     @Test
-    public void elTableroMarcaLaColumnaEnProgresoSiSuperaElLimite() throws Exception {
+    public void laVistaDeEstadosMarcaLaColumnaEnProgresoSiSuperaElLimite() throws Exception {
         Escenario e = new Escenario();
         equipoService.cambiaLimiteEnProgreso(e.equipo, 2);
 
-        this.mockMvc.perform(get("/equipos/" + e.equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + e.equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("2 / 2"),
                         not(containsString("columna-sobre-limite")))));
 
         tareaService.cambiaEstadoTarea(e.porHacer, EstadoTareaEnum.IN_PROGRESS);
-        this.mockMvc.perform(get("/equipos/" + e.equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + e.equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("3 / 2"),
                         containsString("columna-sobre-limite"))));
@@ -130,7 +130,7 @@ public class LimiteEnProgresoWebTest {
         this.mockMvc.perform(get("/equipos/" + e.equipo)
                         .flashAttr("aviso", "El equipo ya tiene 3 tareas en progreso (límite 2)"))
                 .andExpect(content().string(containsString("El equipo ya tiene 3 tareas en progreso (límite 2)")));
-        this.mockMvc.perform(get("/equipos/" + e.equipo + "/tablero")
+        this.mockMvc.perform(get("/equipos/" + e.equipo + "/estados")
                         .flashAttr("aviso", "El equipo ya tiene 3 tareas en progreso (límite 2)"))
                 .andExpect(content().string(containsString("El equipo ya tiene 3 tareas en progreso (límite 2)")));
     }

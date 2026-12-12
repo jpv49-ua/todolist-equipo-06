@@ -1,7 +1,9 @@
 package madstodolist.dto;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 // Un día de la cuadrícula del calendario
 public class DiaCalendario {
@@ -22,6 +24,12 @@ public class DiaCalendario {
 
     public LocalDate getFecha() {
         return fecha;
+    }
+
+    // «Jueves, 10 de diciembre»: el encabezado de cada día en la vista Agenda
+    public String getNombreLargo() {
+        String nombre = fecha.format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", new Locale("es", "ES")));
+        return Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
     }
 
     public boolean isDelMes() {

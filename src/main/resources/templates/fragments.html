@@ -37,27 +37,55 @@
      quede solo. -->
 <nav th:fragment="menu (usuario, logeado)" class="menu-lateral" th:aria-label="#{menu.principal}"
      th:with="ruta=${#httpServletRequest.requestURI}">
+    <!-- Accesibilidad: primer enlace al tabular, lleva a la zona principal (el contenedor #contenido con role main)
+         para no recorrer el menú. Solo se ve con el foco -->
+    <a class="visually-hidden-focusable saltar-contenido" href="#contenido" th:text="#{menu.saltarContenido}">Saltar al contenido</a>
     <a class="menu-logo" th:href="@{/about}">ToDoList</a>
     <span th:replace="fragments :: etiquetaEntorno"></span>
 
     <!-- Menú de usuario logeado -->
     <th:block th:if="${logeado}"
               th:with="nombreUsuario=${usuario.nombre != null and !#strings.isEmpty(usuario.nombre)} ? ${usuario.nombre} : ${usuario.email},
+                       rutaHoy=${'/usuarios/' + usuario.id + '/hoy'},
                        rutaTareas=${'/usuarios/' + usuario.id + '/tareas'},
                        rutaCategorias=${'/usuarios/' + usuario.id + '/categorias'},
                        rutaCalendario=${'/usuarios/' + usuario.id + '/calendario'},
-                       enDestacadas=${ruta == rutaTareas and param.destacadas != null and param.destacadas[0] == 'true'}">
+                       vencidas=${@contadoresTareas.vencidasOParaHoy(usuario.id)},
+                       conGitHub=${@estadoGitHub.vinculado(usuario.id)},
+                       rutaEstadisticas=${'/usuarios/' + usuario.id + '/estadisticas'},
+                       enDestacadas=${ruta == rutaTareas and param.vista != null and param.vista[0] == 'destacadas'}">
+        <!-- Abre la paleta para buscar en toda la app (paleta.js; también con Ctrl/⌘+K) -->
+        <button type="button" class="menu-buscar" data-bs-toggle="modal" data-bs-target="#modalPaleta"
+                th:title="#{menu.buscarTitulo}" th:aria-label="#{menu.buscarEtiqueta}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <span class="menu-buscar-texto" th:text="#{menu.buscar}">Buscar…</span><kbd class="menu-buscar-atajo" aria-hidden="true">Ctrl K</kbd>
+        </button>
         <ul class="menu-enlaces">
+            <!-- Hoy lleva el número de vencidas o para hoy: son las que muestra arriba del todo -->
+            <li><a class="menu-enlace icono-hoy" th:aria-current="${ruta == rutaHoy} ? 'page'" th:href="@{/usuarios/{id}/hoy(id=${usuario.id})}"><th:block th:text="#{menu.hoy}">Hoy</th:block><th:block
+                    th:replace="this :: contadorVencidas (${vencidas})"></th:block></a></li>
             <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a></li>
-            <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}" th:text="#{menu.destacadas}">Destacadas</a></li>
+            <li><a class="menu-enlace icono-estadisticas" th:aria-current="${ruta == rutaEstadisticas} ? 'page'" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}" th:text="#{menu.estadisticas}">Estadísticas</a></li>
+            <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true,vista='destacadas')}" th:text="#{menu.destacadas}">Destacadas</a></li>
             <li><a class="menu-enlace icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}" th:text="#{menu.calendario}">Calendario</a></li>
             <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a></li>
-            <li><a class="menu-enlace icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}" th:text="#{menu.misCategorias}">Mis categorías</a></li>
+            <li><a class="menu-enlace icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}" th:text="#{menu.misCategorias}">Mis categorías</a></li>
             <li th:if="${usuario.admin}"><a class="menu-enlace icono-usuarios" th:aria-current="${#strings.startsWith(ruta, '/registrados')} ? 'page'" th:href="@{/registrados}" th:text="#{menu.usuarios}">Usuarios</a></li>
         </ul>
 
         <!-- Botón de modo claro/oscuro y desplegable con el nombre del usuario (o su email si no tiene nombre) -->
         <div class="menu-pie">
+            <!-- Cuenta conectada con GitHub (solo en escritorio; en el móvil va en el menú de usuario) -->
+            <a class="menu-github d-none d-lg-flex" th:if="${conGitHub}" th:href="@{/cuenta}"
+               th:title="#{menu.githubActivo}">
+                <svg th:replace="this :: iconoGitHub"></svg>
+                <span class="menu-github-texto">
+                    <span th:text="#{menu.conectadoGitHub}">Conectado con GitHub</span>
+                    <small th:if="${usuario.githubLogin != null}" th:text="'@' + ${usuario.githubLogin}">@usuario</small>
+                </span>
+                <span class="punto-conectado" aria-hidden="true"></span>
+            </a>
             <button th:replace="fragments :: botonTema ('menu-boton-tema')"></button>
             <nav th:replace="fragments :: selectorIdioma ('menu-selector-idioma')"></nav>
             <div class="dropdown dropup menu-usuario">
@@ -66,7 +94,16 @@
                    data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
                    th:text="${nombreUsuario}"></a>
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
+                    <a class="dropdown-item menu-github-movil d-lg-none" th:if="${conGitHub}" th:href="@{/cuenta}">
+                        <svg th:replace="this :: iconoGitHub"></svg>
+                        <span><th:block th:text="#{menu.conectadoGitHub}">Conectado con GitHub</th:block><th:block th:if="${usuario.githubLogin != null}"><br/><small
+                                class="text-body-secondary" th:text="'@' + ${usuario.githubLogin}">@usuario</small></th:block></span>
+                    </a>
+                    <div class="dropdown-divider d-lg-none" th:if="${conGitHub}"></div>
                     <a class="dropdown-item" th:href="@{/cuenta}" th:text="#{menu.cuenta}">Cuenta</a>
+                    <!-- En el móvil, Categorías no cabe en la barra inferior (está Hoy) -->
+                    <a class="dropdown-item d-lg-none" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}" th:text="#{menu.misCategorias}">Mis categorías</a>
+                    <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#modalAtajos"><th:block th:text="#{menu.atajos}">Atajos de teclado</th:block> <kbd>?</kbd></button>
                     <a class="dropdown-item" th:href="@{/logout}" th:text="#{menu.cerrarSesion(${nombreUsuario})}"></a>
                 </div>
             </div>
@@ -74,14 +111,65 @@
 
         <!-- Barra de pestañas inferior (solo en móvil) -->
         <nav class="barra-inferior d-lg-none" th:aria-label="#{menu.accesosRapidos}">
+            <a class="icono-hoy" th:aria-current="${ruta == rutaHoy} ? 'page'" th:href="@{/usuarios/{id}/hoy(id=${usuario.id})}"><th:block th:text="#{menu.hoy}">Hoy</th:block><th:block
+                    th:replace="this :: contadorVencidas (${vencidas})"></th:block></a>
             <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a>
             <a class="icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}" th:text="#{menu.calendario}">Calendario</a>
-            <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
-            <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
+            <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}"
                th:title="#{menu.nuevaTarea}"><span class="visually-hidden" th:text="#{menu.nuevaTarea}">Nueva tarea</span></a>
-            <a class="icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id})}" th:text="#{menu.categorias}">Categorías</a>
+            <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
             <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}" th:text="#{menu.cuenta}">Cuenta</a>
         </nav>
+        <!-- Paleta para buscar en toda la app (paleta.js la pasa al final del body, la abre con Ctrl/⌘+K y
+             pide los resultados a /buscar.json mientras se escribe). Es un combobox: las flechas mueven
+             el resultado activo (aria-activedescendant) y Enter lo abre. En el móvil ocupa la pantalla -->
+        <div class="modal fade" id="modalPaleta" tabindex="-1" aria-labelledby="tituloPaleta" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down paleta-dialogo">
+                <div class="modal-content">
+                    <h2 class="visually-hidden" id="tituloPaleta" th:text="#{menu.buscarEtiqueta}">Buscar en toda la app</h2>
+                    <div class="paleta-cabecera">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <input type="search" class="paleta-campo" id="paletaCampo" role="combobox" aria-expanded="true"
+                               aria-controls="paletaResultados" aria-autocomplete="list" autocomplete="off" spellcheck="false"
+                               th:placeholder="#{paleta.placeholder}" th:aria-label="#{menu.buscarEtiqueta}"/>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" th:aria-label="#{comun.cerrar}"></button>
+                    </div>
+                    <div class="modal-body p-0">
+                        <ul class="paleta-resultados" id="paletaResultados" role="listbox" th:aria-label="#{paleta.resultados}"></ul>
+                        <p class="paleta-vacio" hidden th:text="#{paleta.vacio}">No hay nada que coincida.</p>
+                    </div>
+                    <p class="paleta-pie d-none d-sm-flex" aria-hidden="true"><span><kbd>↑</kbd> <kbd>↓</kbd> <th:block th:text="#{paleta.moverse}">moverse</th:block></span>
+                        <span><kbd>Enter</kbd> <th:block th:text="#{paleta.abrir}">abrir</th:block></span><span><kbd>Esc</kbd> <th:block th:text="#{paleta.cerrar}">cerrar</th:block></span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ayuda de los atajos de teclado, solo con sesión (interfaz.js la abre con «?» y la pasa al final
+             del body, fuera del menú; también se abre desde el menú de usuario) -->
+        <div class="modal fade" id="modalAtajos" tabindex="-1" aria-labelledby="tituloAtajos" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="tituloAtajos" th:text="#{menu.atajos}">Atajos de teclado</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" th:aria-label="#{comun.cerrar}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <table class="table table-sm mb-0 tabla-atajos">
+                            <tbody>
+                            <tr><td><kbd>n</kbd></td><td th:text="#{atajos.nueva}">Nueva tarea (en Equipos, nuevo equipo)</td></tr>
+                            <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd> <th:block th:text="#{atajos.o}">o</th:block> <kbd>⌘</kbd> + <kbd>K</kbd></td><td th:text="#{atajos.paleta}">Buscar en toda la app</td></tr>
+                            <tr><td><kbd>/</kbd></td><td th:text="#{atajos.buscar}">Ir al buscador de la página</td></tr>
+                            <tr><td><kbd>F2</kbd></td><td th:text="#{atajos.titulo}">Cambiar el título de la tarea</td></tr>
+                            <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> <th:block th:text="#{atajos.o}">o</th:block> <kbd>⌘</kbd> + <kbd>Z</kbd></td><td th:text="#{atajos.deshacer}">Deshacer lo último</td></tr>
+                            <tr><td><kbd>?</kbd></td><td th:text="#{atajos.ayuda}">Ver esta ayuda</td></tr>
+                            </tbody>
+                        </table>
+                        <p class="text-body-secondary small mt-3 mb-0" th:text="#{atajos.nota}">No funcionan mientras escribes en un campo.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </th:block>
 
     <!-- Menú sin usuario logeado -->
@@ -94,21 +182,32 @@
 </nav>
 
 <!-- Selector de vista Lista | Calendario, como el de Google Calendar. Va en la cabecera del listado
-     y del calendario (personal o de equipo); activa es 'lista' o 'calendario'. -->
+     y del calendario (personal o de equipo); activa es 'lista', 'calendario' o 'estadisticas'.
+     Con el parámetro opcional urlEstadisticas sale una tercera opción, Estadísticas (sin él, no sale):
+     en móvil es la forma de llegar a las estadísticas personales, que no están en la barra inferior. -->
 <nav th:fragment="selectorVista (urlLista, urlCalendario, activa)" class="selector-vista" th:aria-label="#{vista.etiqueta}">
     <a class="selector-vista-opcion icono-tareas" th:href="@{${urlLista}}"
        th:aria-current="${activa == 'lista'} ? 'page'" th:text="#{vista.lista}">Lista</a>
     <a class="selector-vista-opcion icono-calendario" th:href="@{${urlCalendario}}"
        th:aria-current="${activa == 'calendario'} ? 'page'" th:text="#{vista.calendario}">Calendario</a>
+    <a th:if="${urlEstadisticas != null}" class="selector-vista-opcion icono-estadisticas" th:href="@{${urlEstadisticas}}"
+       th:aria-current="${activa == 'estadisticas'} ? 'page'" th:text="#{vista.estadisticas}">Estadísticas</a>
 </nav>
 
-<!-- Pestañas del detalle de un equipo: Miembros (detalle) y Reparto (tablero por miembro) -->
+<!-- Pestañas del detalle de un equipo: Miembros (detalle), Estados (kanban por estado), Reparto (kanban por miembro),
+     Cronograma, Hitos, Estadísticas y GitHub. Miembros, Estados (tareas pendientes) e Hitos (abiertos) llevan su
+     número; al líder, Miembros le avisa de las solicitudes para entrar -->
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" th:aria-label="#{equipo.pestanas}">
-    <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="#{equipo.pestana.miembros}">Miembros</a>
-    <a class="pestana" role="tab" th:aria-selected="${activa == 'tablero'}" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}" th:text="#{equipo.pestana.tablero}">Tablero</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}"
+       th:with="solicitudes=${@contadoresEquipo.solicitudesParaElLider(equipo.id)},
+                textoSolicitudes=${solicitudes == 1} ? #{equipo.pestana.solicitudesUna(${'' + solicitudes})} : #{equipo.pestana.solicitudesVarias(${'' + solicitudes})}"><th:block th:text="#{equipo.pestana.miembros}">Miembros</th:block><span class="contador-pestana"><th:block th:text="${@contadoresEquipo.miembros(equipo.id)}"></th:block><span class="visually-hidden" th:text="#{equipo.pestana.miembrosNum}"> miembros</span></span><span class="aviso-pestana" th:if="${solicitudes > 0}"
+            th:title="${textoSolicitudes}"><span class="visually-hidden" th:text="${textoSolicitudes}"></span></span></a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'estados'}" th:href="@{/equipos/{id}/estados(id=${equipo.id})}"><th:block th:text="#{equipo.pestana.estados}">Estados</th:block><span class="contador-pestana"><th:block th:text="${@contadoresEquipo.pendientes(equipo.id)}"></th:block><span class="visually-hidden" th:text="#{equipo.pestana.pendientesNum}"> tareas pendientes</span></span></a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}" th:text="#{equipo.pestana.reparto}">Reparto</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'cronograma'}" th:href="@{/equipos/{id}/cronograma(id=${equipo.id})}" th:text="#{equipo.pestana.cronograma}">Cronograma</a>
-    <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="#{equipo.pestana.hitos}">Hitos</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}"
+       th:with="hitos=${@contadoresEquipo.hitosAbiertos(equipo.id)}"><th:block th:text="#{equipo.pestana.hitos}">Hitos</th:block><span class="contador-pestana" th:if="${hitos > 0}"><th:block th:text="${hitos}"></th:block><span class="visually-hidden" th:text="#{equipo.pestana.hitosNum}"> hitos abiertos</span></span></a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'estadisticas'}" th:href="@{/equipos/{id}/estadisticas(id=${equipo.id})}" th:text="#{equipo.pestana.estadisticas}">Estadísticas</a>
     <a class="pestana" role="tab" th:if="${@tokensGitHub.estaActivo()}" th:aria-selected="${activa == 'github'}"
        th:href="@{/equipos/{id}/github(id=${equipo.id})}">GitHub</a>
 </nav>
@@ -119,7 +218,7 @@
     <div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status"
          th:if="${equipo.githubRepo != null and @tokensGitHub.estaActivo() and !@tokensGitHub.estaVinculado(@managerUserSession.usuarioLogeado())}">
         <span th:text="#{equipo.avisoVincularGitHub}">Este equipo está conectado a GitHub.</span>
-        <a class="btn btn-sm btn-primary" th:href="@{/cuenta/github/vincular}" th:text="#{cuenta.github.vincular}">Vincular GitHub</a>
+        <a class="btn btn-sm btn-primary" th:href="@{/cuenta/github/vincular(volver=${urlActual})}" th:text="#{cuenta.github.vincular}">Vincular GitHub</a>
     </div>
     <div class="alert alert-warning alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(avisoGitHub)}">
         <span th:text="${avisoGitHub}"></span>
@@ -139,17 +238,6 @@
     <a th:href="|${equipo.githubUrl}/pull/${tarea.githubCerradaPorPr}|" th:text="|PR #${tarea.githubCerradaPorPr}|"
        target="_blank" rel="noopener">PR</a></small>
 
-<!-- En un equipo conectado, la issue de la tarea o el botón para subirla a GitHub -->
-<th:block th:fragment="githubTarea (tarea, equipo)">
-    <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
-    <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
-    <form class="d-inline" method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
-          th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">
-        <button class="btn btn-link btn-sm p-0 ms-1 align-baseline" type="submit"
-                th:title="#{github.crearIssue(${equipo.githubRepo})}" th:text="#{github.subir}">Subir a GitHub</button>
-    </form>
-</th:block>
-
 <!-- Filtros del reparto que se conservan al reasignar una tarea -->
 <th:block th:fragment="filtrosReparto">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
@@ -159,13 +247,15 @@
     <input type="hidden" name="hito" th:if="${hitoSeleccionado != null}" th:value="${hitoSeleccionado}"/>
 </th:block>
 
-<!-- Filtros del tablero que se conservan al mover una tarjeta -->
-<th:block th:fragment="filtrosTablero">
+<!-- Filtros de la vista de estados que se conservan al mover una tarjeta -->
+<th:block th:fragment="filtrosEstados">
     <input type="hidden" name="categoria" th:if="${filtros.categoria != null}" th:value="${filtros.categoria}"/>
     <input type="hidden" name="responsable" th:if="${filtros.responsable != null}" th:value="${filtros.responsable}"/>
     <input type="hidden" name="hito" th:if="${filtros.hito != null}" th:value="${filtros.hito}"/>
     <input type="hidden" name="destacadas" value="true" th:if="${filtros.destacadas}"/>
+    <input type="hidden" name="vencidas" value="true" th:if="${filtros.vencidas}"/>
     <input type="hidden" name="descartadas" value="true" th:if="${filtros.descartadas}"/>
+    <input type="hidden" name="buscar" th:if="${filtros.buscar != null}" th:value="${filtros.buscar}"/>
 </th:block>
 
 <!-- Deshacer el borrado de tareas. El formulario está siempre que haya tareas borradas que
@@ -174,27 +264,22 @@
 <th:block th:fragment="deshacerBorrado (url)">
     <form id="formDeshacerBorrado" method="post" th:action="${url}" th:if="${hayTareasBorradas}" hidden>
         <th:block th:replace="fragments :: filtrosListado"></th:block>
+        <!-- Para volver a la pantalla desde la que se deshace (Estados); el listado personal no lo usa -->
+        <input type="hidden" name="volver" th:value="${urlActual}"/>
     </form>
-    <div class="aviso-reparto aviso-deshacer" role="status" th:if="${!#strings.isEmpty(tareaBorrada) and hayTareasBorradas}">
-        <span th:text="#{tarea.borrada(${tareaBorrada})}"></span>
+    <div class="aviso-reparto aviso-deshacer" role="status"
+         th:if="${(!#strings.isEmpty(tareaBorrada) or !#strings.isEmpty(avisoDeshacer)) and hayTareasBorradas}">
+        <!-- Tras otra acción en lote (destacar, prioridad…), lo que hizo; tras un borrado en lote,
+             cuántas; si no, el título de la borrada -->
+        <span th:text="${!#strings.isEmpty(avisoDeshacer)} ? ${avisoDeshacer}
+                       : (${tareasBorradas != null and tareasBorradas > 1} ? #{deshacer.tareasBorradas(${'' + tareasBorradas})}
+                       : #{tarea.borrada(${tareaBorrada})})"></span>
         <button class="aviso-reparto-deshacer" type="submit" form="formDeshacerBorrado"><th:block th:text="#{deshacer.boton}">Deshacer</th:block>
             <kbd class="atajo-deshacer">Ctrl+Z</kbd></button>
         <button type="button" class="btn-close btn-close-white" th:aria-label="#{deshacer.cerrarAviso}"></button>
     </div>
     <script th:src="@{/js/deshacer.js}"></script>
 </th:block>
-
-<!-- Selector de estado de una tarea: envía el cambio a la url recibida y conserva los filtros del listado -->
-<form th:fragment="selectorEstado (tarea, url)" method="post" th:action="${url}"
-      class="estado-tarea" th:classappend="'estado-' + ${tarea.estado?.name()}">
-    <th:block th:replace="fragments :: filtrosListado"></th:block>
-    <select class="form-select form-select-sm" name="estado"
-            th:aria-label="#{tarea.estado}" onchange="this.form.submit()">
-        <option th:each="estado : ${estados}"
-                th:value="${estado}" th:text="#{${'enum.EstadoTareaEnum.' + estado.name()}}"
-                th:selected="${estado == tarea.estado}"></option>
-    </select>
-</form>
 
 <!-- Campos de fecha de inicio y de fin de los formularios de tareas (personales y de equipo).
      Va dentro de un formulario con th:object="${tareaData}"; las dos fechas son opcionales. -->
@@ -205,7 +290,9 @@
     </div>
     <div class="col mb-3">
         <label for="fechaFin" th:text="#{fechas.fin}">Fecha de fin:</label>
-        <input class="form-control" type="date" th:field="*{fechaFin}"/>
+        <!-- min: el selector no deja elegir días anteriores al inicio (interfaz.js lo cambia al cambiar
+             el inicio); el servidor lo comprueba igualmente -->
+        <input class="form-control" type="date" th:field="*{fechaFin}" th:min="${tareaData.fechaInicio}"/>
     </div>
     <!-- Una tarea recurrente necesita al menos una de las dos fechas -->
     <div class="col mb-3">
@@ -278,6 +365,40 @@
       fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1v14h1.5V9.5h8L10 6.75 11.5 4h-8V1z"/></svg><span
       th:text="${tarea.hitoNombre}"></span></span>
 
+<!-- Estado vacío con guía: lo que sale cuando una lista no tiene nada. Un icono, un título, una
+     frase que explica para qué sirve la sección y un botón para empezar (o para quitar los filtros).
+     Se llama con parámetros con nombre; los que falten son null:
+       icono (tareas, estrella, filtro, equipos, categorias, hitos), titulo, texto,
+       enlace y textoEnlace (el botón, opcional), claseBoton (por defecto btn-primary) y
+       compacto (true: en una línea, encima de un tablero) -->
+<div th:fragment="estadoVacio" class="estado-vacio" th:classappend="${compacto} ? 'estado-vacio-compacto'">
+    <span class="estado-vacio-icono" aria-hidden="true" th:switch="${icono}">
+        <svg th:case="'estrella'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>
+        <svg th:case="'filtro'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5h16l-6.2 7.4V19l-3.6-1.8v-4.8z"/></svg>
+        <svg th:case="'equipos'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9.5" r="2.4"/><path d="M16 14.2c2.4-.2 4 1.4 4.5 4"/></svg>
+        <svg th:case="'categorias'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3-8.7 8.7z"/><circle cx="8" cy="8" r="1.4"/></svg>
+        <svg th:case="'hitos'" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M5 21V3.5M5 4h12l-2.5 4.2L17 12.5H5"/></svg>
+        <svg th:case="*" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 9l1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H16M14.5 15.5H16"/></svg>
+    </span>
+    <div class="estado-vacio-texto">
+        <p class="estado-vacio-titulo" th:text="${titulo}">No hay nada</p>
+        <p class="estado-vacio-frase" th:if="${texto != null}" th:text="${texto}"></p>
+    </div>
+    <a th:if="${enlace != null}" class="btn" th:classappend="${claseBoton} ?: 'btn-primary'" th:href="@{${enlace}}"
+       th:text="${textoEnlace}">Empezar</a>
+</div>
+
+<!-- Logo de GitHub (Octicons, licencia MIT), para el aviso de cuenta conectada -->
+<svg th:fragment="iconoGitHub" class="icono-github" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+     fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/>
+</svg>
+
+<!-- Aviso de «Tareas» en el menú: cuántas pendientes vencieron o vencen hoy (ContadoresTareas). Se ve
+     el número; el lector de pantalla lee «Tareas: 3 vencidas o para hoy». Nada si no hay ninguna. -->
+<th:block th:fragment="contadorVencidas (vencidas)" th:if="${vencidas > 0}"><span class="contador-vencidas" aria-hidden="true"
+        th:text="${vencidas}">3</span><span class="visually-hidden" th:text="#{menu.vencidasOParaHoy(${'' + vencidas})}"></span></th:block>
+
 <!-- Avatares de los responsables de una tarea de equipo, con su nombre al pasar el ratón -->
 <span th:fragment="avataresResponsables (tarea)" class="avatares-responsables"
       th:unless="${tarea.sinAsignar}"><span class="avatar avatar-pequeno"
@@ -286,6 +407,14 @@
         class="avatar avatar-pequeno avatar-github" th:each="l : ${tarea.githubAjenos}"
         th:text="${#strings.toUpperCase(#strings.substring(l, 0, 1))}" th:title="#{responsables.ajeno(${l})}"
         th:aria-label="|@${l}|" role="img"></span></span>
+
+<!-- Lo que va dentro de una tarea del calendario (cuadrícula y Agenda): su título y, en el del
+     equipo, los avatares de sus responsables, o el neutro si está sin asignar. Las condiciones van en
+     th:block porque th:replace se procesa antes que th:if y lo ignoraría. -->
+<th:block th:fragment="contenidoTareaCalendario (tarea, deEquipo)"><span class="calendario-tarea-titulo"
+        th:text="${tarea.titulo}"></span><th:block th:if="${deEquipo}"><span
+        th:replace="fragments :: avataresResponsables (tarea=${tarea})"></span><th:block th:if="${tarea.sinAsignar}"><span
+        th:replace="fragments :: avatarSinAsignar ('avatar-pequeno')"></span></th:block></th:block></th:block>
 
 <!-- Etiquetas de las categorías de una tarea en los listados, con su color -->
 <th:block th:fragment="etiquetasCategorias (tarea)"><span class="etiqueta-categoria"
@@ -296,20 +425,25 @@
      de equipo). Va dentro de un formulario con th:object="${tareaData}". -->
 <div th:fragment="campoDescripcion" class="mb-3">
     <label for="descripcion" th:text="#{descripcion.etiqueta}">Descripción:</label>
-    <textarea class="form-control font-monospace" th:field="*{descripcion}" rows="6"></textarea>
+    <textarea class="form-control font-monospace" th:field="*{descripcion}" rows="6" maxlength="10000" data-contador data-vista-previa></textarea>
     <div class="form-text" th:text="#{descripcion.ayuda}">Opcional. Admite Markdown: **negrita**, listas con «-», enlaces…</div>
 </div>
 
 <!-- Fechas de una tarea en los listados, en formato dd/MM/yyyy: «inicio → fin», «Desde inicio»,
      «Hasta fin» o nada si no tiene ninguna; y, detrás, cada cuánto se repite si es recurrente
-     (una tarea recurrente siempre tiene alguna fecha) -->
-<th:block th:fragment="fechasTarea (tarea)"><span class="fechas-tarea small text-body-secondary"
+     (una tarea recurrente siempre tiene alguna fecha). Si está sin hacer y su fecha de fin ya
+     pasó, en rojo y con «Vencida»; si vence hoy, en naranja y con «Vence hoy». La etiqueta es
+     texto, no solo color, para que se entienda sin distinguir colores -->
+<th:block th:fragment="fechasTarea (tarea)"><span
+      th:class="'fechas-tarea small ' + (${tarea.vencida} ? 'text-danger' : (${tarea.venceHoy} ? 'text-warning-emphasis' : 'text-body-secondary'))"
       th:if="${tarea.fechaInicio != null or tarea.fechaFin != null}"
       th:text="${tarea.fechaInicio != null and tarea.fechaFin != null}
                 ? ${#temporals.format(tarea.fechaInicio, 'dd/MM/yyyy') + ' → ' + #temporals.format(tarea.fechaFin, 'dd/MM/yyyy')}
                 : (${tarea.fechaInicio != null}
                    ? #{fechas.desde(${#temporals.format(tarea.fechaInicio, 'dd/MM/yyyy')})}
                    : #{fechas.hasta(${#temporals.format(tarea.fechaFin, 'dd/MM/yyyy')})})"></span><span
+      class="badge text-bg-danger ms-1" th:if="${tarea.vencida}" th:text="#{fechas.vencida}">Vencida</span><span
+      class="badge text-bg-warning ms-1" th:if="${tarea.venceHoy}" th:text="#{fechas.venceHoy}">Vence hoy</span><span
       th:replace="fragments :: recurrenciaTarea (tarea=${tarea})"></span></th:block>
 
 <!-- Indicador de tarea recurrente («↻ Semanal»), con la explicación para el lector de pantalla
@@ -357,7 +491,7 @@
 <!-- Caja de búsqueda del formulario de filtros: busca en el título y la descripción de las tareas.
      Se lanza con Enter (es el único campo de texto del formulario) y se envía junto al resto de filtros. -->
 <th:block th:fragment="cajaBuscar">
-    <input class="form-control chip-buscar" type="search" name="buscar" th:value="${buscar}"
+    <input data-atajo="buscar" class="form-control chip-buscar" type="search" name="buscar" th:value="${buscar}"
            th:aria-label="#{filtro.buscar}" th:placeholder="#{filtro.buscarPlaceholder}"
            th:classappend="${!#strings.isEmpty(buscar)} ? 'activo'"/>
 </th:block>
@@ -365,6 +499,7 @@
 <th:block th:fragment="filtrosListado">
     <input type="hidden" name="categoria" th:if="${categoriaSeleccionada != null}" th:value="${categoriaSeleccionada}"/>
     <input type="hidden" name="destacadas" value="true" th:if="${soloDestacadas}"/>
+    <input type="hidden" name="vencidas" value="true" th:if="${soloVencidas}"/>
     <input type="hidden" name="completadas" value="true" th:if="${verCompletadas}"/>
     <!-- El estado del filtro va como filtroEstado: estado es el estado nuevo de la tarea en su formulario -->
     <input type="hidden" name="filtroEstado" th:if="${estadoSeleccionado != null}" th:value="${estadoSeleccionado}"/>
@@ -399,9 +534,69 @@
 </th:block>
 
 <div th:fragment="javascript">
+    <!-- Ventana para confirmar una acción peligrosa (borrar, expulsar, salir…), en lugar de la ventana del navegador.
+         interfaz.js la abre para los formularios con data-confirmar y con confirmar(texto, boton) -->
+    <div class="modal fade" id="modalConfirmar" tabindex="-1" aria-labelledby="textoConfirmar" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <p class="mb-0" id="textoConfirmar"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" th:text="#{comun.cancelar}">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="botonConfirmar" th:text="#{confirmar.aceptar}">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Aviso flotante con el mensaje de éxito de la acción anterior («Tarea creada correctamente»…),
+         común a todas las páginas: abajo, encima de la barra de pestañas en el móvil, y se cierra solo
+         (interfaz.js). Estados y Reparto tienen su propio aviso, con Deshacer, para el mismo mensaje.
+         Los errores no van aquí: son alertas fijas en cada página. -->
+    <div class="aviso-reparto aviso-flotante alert-dismissible fade show" role="status"
+         th:if="${!#strings.isEmpty(mensaje) and #execInfo.processedTemplateName != 'estadosEquipo'
+                  and #execInfo.processedTemplateName != 'repartoEquipo'}">
+        <span th:text="${mensaje}"></span>
+        <!-- Lo cierra interfaz.js: data-bs-dismiss="alert" busca un .alert y este aviso no lo es -->
+        <button type="button" class="btn-close btn-close-white" data-cerrar-aviso th:aria-label="#{deshacer.cerrarAviso}"></button>
+    </div>
+    <!-- Los textos que escriben los scripts, en el idioma de la página. texto('clave', a, b) da el
+         de la clave con {0}, {1}... sustituidos; si falta, la clave (así se nota en la página). -->
+    <script th:inline="javascript">
+        window.TEXTOS = {
+            'js.lote.una': [[#{js.lote.una}]],
+            'js.lote.varias': [[#{js.lote.varias}]],
+            'js.password.mostrar': [[#{js.password.mostrar}]],
+            'js.password.ocultar': [[#{js.password.ocultar}]],
+            'js.fechas.finAntes': [[#{js.fechas.finAntes}]],
+            'js.markdown.modo': [[#{js.markdown.modo}]],
+            'js.markdown.escribir': [[#{js.markdown.escribir}]],
+            'js.markdown.vistaPrevia': [[#{js.markdown.vistaPrevia}]],
+            'js.markdown.nada': [[#{js.markdown.nada}]],
+            'js.markdown.cargando': [[#{js.markdown.cargando}]],
+            'js.markdown.error': [[#{js.markdown.error}]],
+            'js.confirmar.aceptar': [[#{js.confirmar.aceptar}]],
+            'js.subtareas.error': [[#{js.subtareas.error}]],
+            'js.titulo.error': [[#{js.titulo.error}]],
+            'js.titulo.cambiado': [[#{js.titulo.cambiado}]],
+            'js.titulo.comoAntes': [[#{js.titulo.comoAntes}]],
+            'js.titulo.campo': [[#{js.titulo.campo}]],
+            'js.deshacer': [[#{js.deshacer}]],
+            'js.cerrarAviso': [[#{js.cerrarAviso}]]
+        };
+        window.texto = function (clave) {
+            var argumentos = Array.prototype.slice.call(arguments, 1);
+            var plantilla = window.TEXTOS[clave] || clave;
+            return plantilla.replace(/\{(\d+)\}/g, function (todo, i) {
+                return argumentos[i] !== undefined ? argumentos[i] : todo;
+            });
+        };
+    </script>
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/js/tema.js}"></script>
     <script th:src="@{/js/cargando.js}"></script>
+    <script th:src="@{/js/interfaz.js}"></script>
+    <script th:src="@{/js/paleta.js}"></script>
 </div>
 
 <!-- Botón para cambiar entre modo claro y oscuro. Muestra una luna en modo claro y un sol en modo oscuro
@@ -439,6 +634,12 @@
     <path d="M12.146.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1 0 .708l-10 10a.5.5 0 0 1-.168.11l-5 2a.5.5 0 0 1-.65-.65l2-5a.5.5 0 0 1 .11-.168l10-10zM11.207 2.5 13.5 4.793 14.793 3.5 12.5 1.207 11.207 2.5zm1.586 3L10.5 3.207 4 9.707V10h.5a.5.5 0 0 1 .5.5v.5h.5a.5.5 0 0 1 .5.5v.5h.293l6.5-6.5zm-9.761 5.175-.106.106-1.528 3.821 3.821-1.528.106-.106A.5.5 0 0 1 5 12.5V12h-.5a.5.5 0 0 1-.5-.5V11h-.5a.5.5 0 0 1-.468-.325z"/>
 </svg>
 
+<!-- Copiar, para Duplicar una tarea (Bootstrap Icons copy, licencia MIT) -->
+<svg th:fragment="iconoDuplicar" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
+     viewBox="0 0 16 16" aria-hidden="true">
+    <path fill-rule="evenodd" d="M4 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zm2-1a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1zM2 5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-1h1v1a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h1v1z"/>
+</svg>
+
 <!-- Estrellas vacía y llena para las tareas destacadas (Bootstrap Icons star y star-fill, licencia MIT) -->
 <svg th:fragment="iconoEstrella" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor"
      viewBox="0 0 16 16" aria-hidden="true">
@@ -456,14 +657,46 @@
 <form th:fragment="botonDestacada (tarea, url)" class="d-inline" method="post" th:action="${url}">
     <input type="hidden" name="destacada" th:value="${!tarea.destacada}"/>
     <th:block th:replace="fragments :: filtrosListado"></th:block>
-    <button type="submit" class="btn btn-link btn-sm p-0 me-1 boton-destacada"
+    <button th:replace="fragments :: botonEstrella (tarea=${tarea})"></button>
+</form>
+
+<!-- La misma estrella en las tarjetas de los equipos (Estados y Reparto): vuelve a volver -->
+<form th:fragment="botonDestacadaEquipo (tarea, url, volver)" class="d-inline" method="post" th:action="${url}">
+    <input type="hidden" name="destacada" th:value="${!tarea.destacada}"/>
+    <input type="hidden" name="volver" th:value="${volver}"/>
+    <button th:replace="fragments :: botonEstrella (tarea=${tarea})"></button>
+</form>
+
+<button th:fragment="botonEstrella (tarea)" type="submit" class="btn btn-link btn-sm p-0 me-1 boton-destacada"
             th:classappend="${tarea.destacada} ? 'text-warning' : 'text-body-secondary'"
             th:title="${tarea.destacada} ? #{tarea.quitarDestacada} : #{tarea.destacar}"
             th:attr="aria-label=${tarea.destacada} ? #{tarea.quitarDestacada} : #{tarea.destacar},aria-pressed=${tarea.destacada}">
         <th:block th:if="${tarea.destacada}"><svg th:replace="fragments :: iconoEstrellaLlena"></svg></th:block>
         <th:block th:unless="${tarea.destacada}"><svg th:replace="fragments :: iconoEstrella"></svg></th:block>
-    </button>
-</form>
+</button>
+
+<!-- Subtareas: las casillas «- [ ]» de la descripción (Markdown.progreso). En las listas, un contador
+     «2/5» (verde si están todas); en el detalle, una barra con «2 de 5 subtareas hechas» que
+     subtareas.js actualiza al marcar. Sin casillas, nada -->
+<th:block th:fragment="contadorSubtareas (tarea)" th:with="p=${@markdown.progreso(tarea.descripcion)}"><span
+        th:if="${p != null}" th:class="${p.completo} ? 'contador-subtareas completo' : 'contador-subtareas'"
+        th:title="#{subtareas.hechasDe(${'' + p.hechas}, ${'' + p.total})}"><svg xmlns="http://www.w3.org/2000/svg"
+        width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path
+        d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2z"/><path
+        d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z"/></svg><span
+        aria-hidden="true" th:text="${p.hechas} + '/' + ${p.total}">1/3</span><span class="visually-hidden"
+        th:text="#{subtareas.hechasDe(${'' + p.hechas}, ${'' + p.total})}"></span></span></th:block>
+
+<th:block th:fragment="progresoSubtareas (tarea)" th:with="p=${@markdown.progreso(tarea.descripcion)}">
+    <div class="progreso-subtareas" th:if="${p != null}" th:classappend="${p.completo} ? 'completo'">
+        <div class="progress" role="progressbar" th:aria-label="#{subtareas.etiqueta}" aria-valuemin="0"
+             th:aria-valuenow="${p.hechas}" th:aria-valuemax="${p.total}">
+            <div class="progress-bar" th:style="'width: ' + ${100 * p.hechas / p.total} + '%'"></div>
+        </div>
+        <small class="text-body-secondary" aria-live="polite"><span class="progreso-subtareas-texto"
+               th:text="#{subtareas.de(${'' + p.hechas}, ${'' + p.total})}">1 de 3</span> <th:block th:text="#{subtareas.hechas}">subtareas hechas</th:block></small>
+    </div>
+</th:block>
 
 <!-- Etiqueta con la prioridad de una tarea: su descripción sobre su color. Sin prioridad, nada -->
 <span th:fragment="insigniaPrioridad (prioridad)" th:if="${prioridad != null}" class="badge"
@@ -475,6 +708,53 @@
     <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
 </svg>
 
+<!-- Barra de unas estadísticas (EstadisticasTareas): hechas y pendientes apiladas (Bootstrap
+     .progress-stacked) y, al lado, los números y el porcentaje, para que el color no sea la única
+     información. Cada segmento es una progressbar con su texto («3 hechas de 10») y su ancho es su
+     porcentaje. Lleva el número dentro solo si cabe (15 % o más): .progress-stacked deja que el texto
+     se salga del segmento. text-bg-success y text-bg-warning ponen un texto con contraste sobre el
+     color, igual en modo claro y oscuro. Las descartadas van aparte y no cuentan en el porcentaje.
+     Sin pendientes ni hechas no hay barra, sino «No hay tareas». -->
+<div th:fragment="barraEstadisticas (estadisticas)" class="barra-estadisticas">
+    <div th:unless="${estadisticas.vacia}" class="progress-stacked">
+        <div class="progress" role="progressbar"
+             th:aria-valuenow="${estadisticas.hechas}" aria-valuemin="0" th:aria-valuemax="${estadisticas.totalContado}"
+             th:aria-label="#{estadisticas.aria.hechas(${estadisticas.hechas}, ${estadisticas.totalContado})}"
+             th:style="|width: ${estadisticas.porcentajeHechas}%|">
+            <div class="progress-bar text-bg-success"
+                 th:text="${estadisticas.porcentajeHechas >= 15} ? ${estadisticas.hechas} : ''"></div>
+        </div>
+        <div class="progress" role="progressbar"
+             th:aria-valuenow="${estadisticas.pendientes}" aria-valuemin="0" th:aria-valuemax="${estadisticas.totalContado}"
+             th:aria-label="#{estadisticas.aria.pendientes(${estadisticas.pendientes}, ${estadisticas.totalContado})}"
+             th:style="|width: ${estadisticas.porcentajePendientes}%|">
+            <div class="progress-bar text-bg-warning"
+                 th:text="${estadisticas.porcentajePendientes >= 15} ? ${estadisticas.pendientes} : ''"></div>
+        </div>
+    </div>
+    <p class="numeros-estadisticas small mb-0">
+        <span th:if="${estadisticas.vacia}" class="text-body-secondary" th:text="#{estadisticas.noHayTareas}">No hay tareas</span>
+        <th:block th:unless="${estadisticas.vacia}">
+            <span class="fw-semibold" th:text="#{estadisticas.hechasDe(${estadisticas.hechas}, ${estadisticas.totalContado}, ${estadisticas.porcentajeHechas})}"></span>
+            <span aria-hidden="true">·</span>
+            <span th:text="#{estadisticas.numPendientes(${estadisticas.pendientes})}"></span>
+        </th:block>
+        <th:block th:if="${estadisticas.descartadas > 0}">
+            <span aria-hidden="true">·</span>
+            <span class="text-body-secondary" th:text="#{estadisticas.numDescartadas(${estadisticas.descartadas})}"></span>
+        </th:block>
+    </p>
+</div>
+
+<!-- Leyenda de las barras de estadísticas: qué color es cada parte -->
+<ul th:fragment="leyendaEstadisticas" class="leyenda-estadisticas list-inline small mb-3"
+    th:aria-label="#{estadisticas.leyenda}">
+    <li class="list-inline-item"><span class="muestra-leyenda text-bg-success" aria-hidden="true"></span>
+        <span th:text="#{estadisticas.hechas}">Hechas</span></li>
+    <li class="list-inline-item"><span class="muestra-leyenda text-bg-warning" aria-hidden="true"></span>
+        <span th:text="#{estadisticas.pendientes}">Pendientes</span></li>
+</ul>
+
 <!-- Avatar de una persona: sus iniciales sobre su color fijo.
      'clases' permite añadir modificadores, por ejemplo 'avatar-pequeno'. -->
 <span th:fragment="avatarUsuario (persona, clases)" class="avatar"
@@ -482,42 +762,7 @@
       th:title="${persona.nombre} ?: ${persona.email}"
       th:text="${persona.iniciales}"></span>
 
-<!-- Avatar neutro para las tareas que todavía no tiene nadie -->
+<!-- Avatar neutro para las tareas que todavía no tiene nadie (estadísticas del equipo) -->
 <span th:fragment="avatarSinAsignar (clases)" class="avatar avatar-sin-asignar"
       th:classappend="${clases} ?: ''" th:title="#{responsables.sinAsignar}">?</span>
-
-<!-- Tareas de una fila de la ficha del equipo (un miembro o un @usuario de GitHub que no es del
-     equipo). conQuien: el id del miembro, o @usuario, para decir con quién más es la tarea. -->
-    <ul th:fragment="tareasDeFila (tareasFila, conQuien)" class="list-unstyled mb-0">
-        <li class="d-flex align-items-start justify-content-between py-1 border-bottom"
-            th:each="tarea, iter: ${tareasFila}"
-            th:classappend="${iter.last} ? 'border-bottom-0'">
-            <span class="me-2" style="overflow-wrap: break-word;">
-                <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})})"></form>
-                <span th:text="${tarea.titulo}"></span>
-                <th:block th:replace="fragments :: githubTarea (tarea=${tarea}, equipo=${equipo})"></th:block>
-                <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
-                <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
-                <span th:replace="fragments :: etiquetaHito (tarea=${tarea})"></span>
-                <span class="badge rounded-pill text-white ms-1" th:each="categoria : ${tarea.categorias}"
-          th:style="'background-color: ' + ${categoria.color.hex}"
-          th:text="${categoria.nombre}"></span>
-                <!-- Si es compartida, con quién -->
-                <th:block th:with="otros=${conQuien == null} ? '' : (${conQuien.startsWith('@')} ? ${tarea.otrosResponsablesDeGitHub(conQuien.substring(1))} : ${tarea.otrosResponsables(T(java.lang.Long).valueOf(conQuien))})"><small class="text-body-secondary ms-1" th:unless="${#strings.isEmpty(otros)}" th:text="#{responsables.con(${otros})}"></small></th:block>
-            </span>
-            <span class="flex-shrink-0 text-nowrap">
-            <form th:replace="fragments :: selectorEstado (tarea=${tarea}, url=@{/equipos/{id}/tareas/{idTarea}/estado(id=${equipo.id},idTarea=${tarea.id})})"></form>
-            <a class="boton-icono"
-               th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id})}"
-               th:title="#{tarea.editar}" th:aria-label="#{tarea.editar}"><svg th:replace="fragments :: iconoEditar"></svg></a>
-                <form class="d-inline" method="post"
-                      th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
-                    <th:block th:replace="fragments :: filtrosListado"></th:block>
-                    <button class="boton-icono peligro" type="submit"
-                            th:title="#{tarea.borrar}" th:aria-label="#{tarea.borrar}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
-                </form>
-            </span>
-        </li>
-    </ul>
-
 </html>

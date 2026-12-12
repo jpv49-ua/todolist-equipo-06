@@ -3,6 +3,10 @@ package madstodolist.controller;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -79,6 +83,41 @@ public class PaginasErrorTest {
                     .doesNotContain("405")
                     .doesNotContain("400");
         }
+    }
+
+    // Una dirección que falla, solo para este test. No lleva @Controller para que el escaneo de
+    // componentes no la añada a los demás tests: basta @RequestMapping en la clase y declararla como bean
+    @TestConfiguration
+    static class ConFallo {
+        @Bean
+        Fallo fallo() {
+            return new Fallo();
+        }
+    }
+
+    @RequestMapping("/prueba-error")
+    static class Fallo {
+        @GetMapping("/500")
+        public String falla() {
+            throw new IllegalStateException("Detalle interno que no se debe ver");
+        }
+    }
+
+    @Test
+    public void paginaDeErrorDelServidorSinDetallesInternos() {
+        // WHEN
+        // una página falla en el servidor (500)
+        ResponseEntity<String> respuesta = pedirHtml(HttpMethod.GET, "/prueba-error/500");
+
+        // THEN
+        // sale una página de la app, no la «Whitelabel Error Page», sin el código ni el detalle del fallo
+        assertThat(respuesta.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(textoVisible(respuesta.getBody()))
+                .contains("Algo ha ido mal")
+                .contains("Volver al inicio")
+                .doesNotContain("Whitelabel")
+                .doesNotContain("Detalle interno")
+                .doesNotContain("500");
     }
 
     // El texto de la página sin las etiquetas: los códigos no pueden salir en lo que se lee, pero sí

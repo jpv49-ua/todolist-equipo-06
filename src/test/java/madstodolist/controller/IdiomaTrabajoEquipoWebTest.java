@@ -28,6 +28,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 
 // Trabajo en equipo en inglés (cookie «idioma» = en): tareas del equipo, tablero, reparto,
 // cronograma, hitos y calendario del equipo
@@ -95,7 +96,7 @@ public class IdiomaTrabajoEquipoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("<title>New team task</title>"),
                         containsString(">New task</h2>"),
-                        containsString(">Team Proyecto</p>"),
+                        containsString("<a href=\"/equipos/" + equipoId + "/estados\">Proyecto</a>"),
                         containsString(">Task details</strong>"),
                         containsString(">What needs to be done?</label>"),
                         containsString("placeholder=\"e.g. Chop the onion\""),
@@ -103,12 +104,12 @@ public class IdiomaTrabajoEquipoWebTest {
                         containsString(">No priority</option>"),
                         containsString(">High</option>"),
                         containsString(">Create task</button>"),
-                        containsString(">← Back to the team</a>"))));
+                        containsString(">← Back</a>"))));
 
         // y también el de editarla
         this.mockMvc.perform(get(equipo + "/tareas/" + tareaId + "/editar").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Edit team task</title>"),
+                        containsString("<title>Crear la API · Edit</title>"),
                         containsString(">Edit task</h2>"),
                         containsString(">Save changes</button>"))));
     }
@@ -125,15 +126,15 @@ public class IdiomaTrabajoEquipoWebTest {
         tareaService.cambiaDestacada(apiId, true);
 
         // WHEN, THEN
-        // el tablero sale en inglés
-        this.mockMvc.perform(get(equipo + "/tablero").cookie(INGLES))
+        // la vista de estados sale en inglés
+        this.mockMvc.perform(get(equipo + "/estados").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Team board</title>"),
+                        containsString("<title>Proyecto · Statuses</title>"),
                         containsString(">← Teams</a>"),
                         containsString(">Team Proyecto</h1>"),
                         containsString(">2 tasks</p>"),
                         containsString(">+ New task</a>"),
-                        containsString("aria-label=\"Filter the board\""),
+                        containsString("aria-label=\"Filter the statuses view\""),
                         containsString(">All assignees</option>"),
                         containsString(">Show discarded</label>"),
                         containsString("Drag tasks to change their status or order"),
@@ -142,7 +143,8 @@ public class IdiomaTrabajoEquipoWebTest {
                         containsString(">In progress</span>"))))
                 .andExpect(content().string(allOf(
                         containsString("title=\"Limit: 1\""),
-                        containsString("aria-label=\"Starred\""),
+                        containsString("aria-label=\"Remove from starred\""),
+                        containsString(">Rename</button>"),
                         containsString("title=\"Move to…\""),
                         containsString("aria-label=\"Move “Crear la API” to another status\""),
                         containsString(">Move to…</h6>"),
@@ -163,7 +165,7 @@ public class IdiomaTrabajoEquipoWebTest {
         // el reparto sale en inglés
         this.mockMvc.perform(get(equipo + "/reparto").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Team workload</title>"),
+                        containsString("<title>Proyecto · Assignment</title>"),
                         containsString(">2 members · 2 tasks</p>"),
                         containsString("aria-label=\"Filter the workload\""),
                         containsString(">Show completed</label>"),
@@ -203,7 +205,7 @@ public class IdiomaTrabajoEquipoWebTest {
                 hoy.plusDays(3).getMonthValue(), hoy.plusDays(3).getYear());
         this.mockMvc.perform(get(equipo + "/cronograma").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Team timeline</title>"),
+                        containsString("<title>Proyecto · Timeline</title>"),
                         containsString("aria-label=\"Filter the timeline\""),
                         containsString(">Group</label>"),
                         containsString(">No grouping</option>"),
@@ -249,7 +251,7 @@ public class IdiomaTrabajoEquipoWebTest {
         // la página de hitos sale en inglés
         this.mockMvc.perform(get(equipo + "/hitos").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Team milestones</title>"),
+                        containsString("<title>Proyecto · Milestones</title>"),
                         containsString(">2 milestones</p>"),
                         containsString(">New milestone</h2>"),
                         containsString(">Name</label>"),
@@ -283,12 +285,12 @@ public class IdiomaTrabajoEquipoWebTest {
         this.mockMvc.perform(get(equipo + "/hitos").cookie(INGLES))
                 .andExpect(content().string(allOf(
                         containsString(">0 milestones</p>"),
-                        containsString("There are no milestones yet."))));
+                        containsString("There are no milestones yet"))));
         // y el formulario para editar un hito también sale en inglés
         this.mockMvc.perform(get("/equipos/" + otroId + "/hitos/" + hitoId + "/editar").cookie(INGLES))
                 .andExpect(content().string(allOf(
                         containsString("<title>Edit milestone</title>"),
-                        containsString(">← Milestones</a>"),
+                        containsString("<a href=\"/equipos/" + otroId + "/hitos\">Milestones</a>"),
                         containsString(">Edit milestone Versión 1.0</h1>"),
                         containsString(">Due date (optional)</label>"),
                         containsString(">Description (optional, in Markdown)</label>"),
@@ -321,11 +323,11 @@ public class IdiomaTrabajoEquipoWebTest {
         this.mockMvc.perform(post(equipo + "/tareas/nueva").cookie(INGLES).param("titulo", "Probar"))
                 .andExpect(flash().attribute("mensaje", "Task added to the team"));
         this.mockMvc.perform(post(equipo + "/tareas/nueva").cookie(INGLES).param("titulo", " "))
-                .andExpect(flash().attribute("error", "The task title cannot be empty"));
+                .andExpect(model().attribute("error", "The task title cannot be empty"));
         this.mockMvc.perform(post(equipo + "/tareas/" + webId + "/editar").cookie(INGLES).param("titulo", "La web"))
                 .andExpect(flash().attribute("mensaje", "Task updated"));
         this.mockMvc.perform(post(equipo + "/tareas/" + webId + "/editar").cookie(INGLES).param("titulo", ""))
-                .andExpect(flash().attribute("error", "The task title cannot be empty"));
+                .andExpect(model().attribute("error", "The task title cannot be empty"));
         this.mockMvc.perform(post(equipo + "/tareas/" + webId + "/asignarme").cookie(INGLES))
                 .andExpect(flash().attribute("mensaje", "You have taken the task"));
         this.mockMvc.perform(post(equipo + "/tareas/" + webId + "/estado").cookie(INGLES)
@@ -433,9 +435,9 @@ public class IdiomaTrabajoEquipoWebTest {
 
         // WHEN, THEN
         // sin la cookie del idioma, las páginas y los avisos salen en español
-        this.mockMvc.perform(get(equipo + "/tablero"))
+        this.mockMvc.perform(get(equipo + "/estados"))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Tablero del equipo</title>"),
+                        containsString("<title>Proyecto · Estados</title>"),
                         containsString("aria-label=\"Por hacer: 1 tarea\""))));
         this.mockMvc.perform(get(equipo + "/reparto"))
                 .andExpect(content().string(containsString("aria-label=\"Sin asignar: 1 tarea\"")));

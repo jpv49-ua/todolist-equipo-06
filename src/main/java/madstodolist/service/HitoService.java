@@ -66,10 +66,17 @@ public class HitoService {
         if (nombre == null || nombre.isBlank()) {
             throw new HitoServiceException("hito.error.nombreVacio", args());
         }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new HitoServiceException("textos.hitoNombreLargo", args(String.valueOf(Textos.MAX_NOMBRE)));
+        }
         return nombre.trim();
     }
 
+    // La descripción, opcional, del hito
     private static String textoOpcional(String texto) {
+        if (Textos.excede(texto, Textos.MAX_DESCRIPCION)) {
+            throw new HitoServiceException("textos.hitoDescripcionLarga", args(String.valueOf(Textos.MAX_DESCRIPCION)));
+        }
         return texto == null || texto.isBlank() ? null : texto.trim();
     }
 

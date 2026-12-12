@@ -659,7 +659,7 @@ public class TareaWebTest {
         this.mockMvc.perform(get(listado).session(sesion)
                         .flashAttrs(borrado.getFlashMap()))
                 .andExpect(content().string(allOf(
-                        not(containsString("<span class=\"tarea-titulo\">Lavar coche</span>")),
+                        not(containsString(">Lavar coche</a>")),
                         containsString("Tarea «Lavar coche» borrada"),
                         containsString("Deshacer"),
                         containsString("id=\"formDeshacerBorrado\""),
@@ -736,11 +736,13 @@ public class TareaWebTest {
     @Test
     public void listaTareasMuestraLaPrioridadConSuColor() throws Exception {
         // GIVEN
-        // Un usuario con dos tareas en la BD, una de ellas con prioridad ALTA
-        // y la otra con la prioridad por defecto (MEDIA)
+        // Un usuario con tres tareas en la BD: una con prioridad ALTA, otra con MEDIA
+        // y otra sin prioridad (como empieza una tarea nueva)
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
         tareaService.asignaPrioridad(ids.get("tareaId"), PrioridadTareaEnum.ALTA);
+        tareaService.asignaPrioridad(tareaService.nuevaTareaUsuario(usuarioId, "Pedir cita").getId(),
+                PrioridadTareaEnum.MEDIA);
 
         // Ver el comentario en el primer test
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
@@ -757,7 +759,7 @@ public class TareaWebTest {
     }
 
     @Test
-    public void getNuevaTareaMuestraLasPrioridadesConMediaSeleccionada() throws Exception {
+    public void getNuevaTareaMuestraLasPrioridadesSinNingunaSeleccionada() throws Exception {
         // GIVEN
         // Un usuario en la BD
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
@@ -767,12 +769,13 @@ public class TareaWebTest {
 
         // WHEN, THEN
         // el formulario de nueva tarea tiene un selector con las tres
-        // prioridades y MEDIA sale seleccionada.
+        // prioridades y sale seleccionada «Sin prioridad».
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(content().string(allOf(
                         containsString("name=\"prioridad\""),
                         containsString("<option value=\"BAJA\">Baja</option>"),
-                        containsString("<option value=\"MEDIA\" selected=\"selected\">Media</option>"),
+                        containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>"),
+                        containsString("<option value=\"MEDIA\">Media</option>"),
                         containsString("<option value=\"ALTA\">Alta</option>")
                 )));
     }
@@ -857,11 +860,11 @@ public class TareaWebTest {
         tareaService.asignaPrioridad(tareaId, null);
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
-        // Al crear, Media sigue saliendo seleccionada; al editar una tarea sin prioridad, sale «Sin prioridad»
+        // Al crear sale seleccionada «Sin prioridad»; al editar una tarea sin prioridad, también
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(content().string(allOf(
-                        containsString("<option value=\"\">Sin prioridad</option>"),
-                        containsString("<option value=\"MEDIA\" selected=\"selected\">Media</option>"))));
+                        containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>"),
+                        containsString("<option value=\"MEDIA\">Media</option>"))));
         this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
                 .andExpect(content().string(
                         containsString("<option value=\"\" selected=\"selected\">Sin prioridad</option>")));
@@ -1647,8 +1650,56 @@ public class TareaWebTest {
         String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        assertThat(html).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Calendario</a>\\s*</nav>");
+        assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*aria-current=\"page\"[^>]*>Calendario</a>");
         assertThat(html).containsPattern("<a[^>]*class=\"[^\"]*selector-vista-opcion[^\"]*\"[^>]*href=\"/usuarios/"
                 + usuarioId + "/tareas\"[^>]*>Lista</a>");
+    }
+
+    // Las tareas sin hacer con la fecha de fin pasada salen marcadas como vencidas; las de hoy, «Vence hoy»
+    @Test
+    public void laListaMarcaLasTareasVencidasYLasQueVencenHoy() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        java.time.LocalDate hoy = java.time.LocalDate.now();
+        Long vencida = ids.get("tareaId");
+        tareaService.asignaFechas(vencida, hoy.minusDays(5), hoy.minusDays(1));
+        Long hecha = tareaService.nuevaTareaUsuario(usuarioId, "Pagar la luz").getId();
+        tareaService.asignaFechas(hecha, hoy.minusDays(5), hoy.minusDays(1));
+        tareaService.cambiaEstadoTarea(hecha, madstodolist.model.EstadoTareaEnum.DONE);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas?completadas=true"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).containsOnlyOnce(">Vencida<").doesNotContain(">Vence hoy<");
+
+        tareaService.asignaFechas(vencida, hoy.minusDays(5), hoy);
+        html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains(">Vence hoy<").doesNotContain(">Vencida<");
+    }
+
+    // El selector de la fecha de fin no deja elegir días anteriores a la fecha de inicio (min)
+    @Test
+    public void laFechaDeFinNoDejaElegirDiasAnterioresAlInicio() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        java.util.regex.Pattern campoFin = java.util.regex.Pattern.compile("<input[^>]*id=\"fechaFin\"[^>]*>");
+
+        // Sin fecha de inicio, sin mínimo
+        String html = this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andReturn().getResponse().getContentAsString();
+        java.util.regex.Matcher m = campoFin.matcher(html);
+        assertThat(m.find()).isTrue();
+        assertThat(m.group()).doesNotContain("min=");
+
+        // Con fecha de inicio, el mínimo es ese día
+        tareaService.asignaFechas(tareaId, java.time.LocalDate.of(2026, 12, 1), null);
+        html = this.mockMvc.perform(get("/tareas/" + tareaId + "/editar"))
+                .andReturn().getResponse().getContentAsString();
+        m = campoFin.matcher(html);
+        assertThat(m.find()).isTrue();
+        assertThat(m.group()).contains("min=\"2026-12-01\"");
     }
 }

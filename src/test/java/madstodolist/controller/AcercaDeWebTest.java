@@ -67,6 +67,17 @@ public class AcercaDeWebTest {
     }
 
     @Test
+    public void elLoginMuestraLaVersionDelPom() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        // La versión sale del pom.xml (app.version=@project.version@), no de un texto fijo
+        this.mockMvc.perform(get("/login"))
+                .andExpect(content().string(allOf(
+                        containsString("Versión 1.4.0-SNAPSHOT"),
+                        not(containsString("@project.version@")))));
+    }
+
+    @Test
     public void getAboutMuestraPerfilYBaseDatos() throws Exception {
         when(managerUserSession.usuarioLogeado()).thenReturn(null);
 

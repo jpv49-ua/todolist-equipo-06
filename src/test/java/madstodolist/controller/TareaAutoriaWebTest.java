@@ -118,19 +118,4 @@ public class TareaAutoriaWebTest {
         assertThat(html).contains("<option value=\"recientes\" selected=\"selected\">Más recientes</option>");
         assertThat(html.indexOf("Tarea nueva")).isLessThan(html.indexOf("Tarea vieja"));
     }
-
-    @Test
-    public void elDetalleDelEquipoSePuedeOrdenarPorMasRecientes() throws Exception {
-        Long anaId = addUsuario("ana@ua", "Ana García");
-        Long equipoId = equipoService.crearEquipo("Proyecto").getId();
-        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
-        Long vieja = tareaService.nuevaTareaEquipo(equipoId, anaId, "Tarea vieja").getId();
-        tareaService.nuevaTareaEquipo(equipoId, anaId, "Tarea nueva");
-        jdbcTemplate.update("UPDATE tareas SET creada_en = ? WHERE id = ?", LocalDateTime.now().minusDays(5), vieja);
-        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
-
-        String html = this.mockMvc.perform(get("/equipos/" + equipoId).param("orden", "recientes"))
-                .andReturn().getResponse().getContentAsString();
-        assertThat(html.indexOf("Tarea nueva")).isLessThan(html.indexOf("Tarea vieja"));
-    }
 }

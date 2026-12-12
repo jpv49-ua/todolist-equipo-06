@@ -107,17 +107,6 @@ public class TareaResponsablesWebTest {
     }
 
     @Test
-    public void elDetalleDelEquipoMuestraLaTareaEnCadaResponsable() throws Exception {
-        Escenario e = new Escenario();
-
-        String html = this.mockMvc.perform(get("/equipos/" + e.equipo))
-                .andReturn().getResponse().getContentAsString();
-        // Una vez en Ana y otra en Luis, diciendo con quién la comparte
-        assertThat(veces(html, ">Crear la API<")).isEqualTo(2);
-        assertThat(html).contains("con Luis Pérez").contains("con Ana García");
-    }
-
-    @Test
     public void asignarmeUnaTareaMeAnadeSinQuitarALosDemas() throws Exception {
         Escenario e = new Escenario();
         when(managerUserSession.usuarioLogeado()).thenReturn(e.marta);
@@ -133,7 +122,9 @@ public class TareaResponsablesWebTest {
 
         String html = this.mockMvc.perform(get("/equipos/" + e.equipo + "/reparto"))
                 .andReturn().getResponse().getContentAsString();
-        assertThat(veces(html, "class=\"tarjeta-reparto-titulo\">Crear la API<")).isEqualTo(2);
+        // Una tarjeta por responsable; su título enlaza al detalle de la tarea
+        assertThat(veces(html, "/tareas/" + e.tarea + "?volver=/equipos/" + e.equipo + "/reparto\">Crear la API<"))
+                .isEqualTo(2);
         assertThat(html).contains("class=\"tarjeta-reparto-responsables\"");
         // El menú permite añadir y quitar responsables, además de mover
         assertThat(html).contains("Añadir a…").contains("Quitar a…")

@@ -1,4 +1,4 @@
-// Tablero del equipo por estado (tableroEquipo.html).
+// Vista de estados del equipo: kanban por estado (estadosEquipo.html).
 // - Arrastrar una tarjeta a otra columna, o a otro sitio de la suya, cambia su estado y su orden:
 //   se envía #formMover a la URL de la tarjeta con el estado de la columna de destino y la tarjeta
 //   que queda justo delante (vacío si va la primera). Una línea marca dónde caerá.
@@ -55,7 +55,7 @@
         }
     }
 
-    tablero.querySelectorAll('.columna-tablero').forEach(function (columna) {
+    tablero.querySelectorAll('.columna-estado').forEach(function (columna) {
         columna.addEventListener('dragover', function (e) {
             if (!arrastrada) {
                 return;
@@ -85,7 +85,7 @@
             }
             quitarMarca();
             var anterior = anteriorA(columna, e.clientY);
-            var origen = arrastrada.closest('.columna-tablero');
+            var origen = arrastrada.closest('.columna-estado');
             // Soltada donde ya estaba: no cambia nada
             var previa = arrastrada.previousElementSibling;
             if (origen === columna && (anterior ? previa === anterior : !previa || !previa.classList.contains('tarjeta-reparto'))) {

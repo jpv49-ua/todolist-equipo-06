@@ -171,9 +171,10 @@ public class BarraMenuWebTest {
                 .andExpect(content().string(stringContainsInOrder(
                         "class=\"menu-lateral",
                         "href=\"/usuarios/" + usuarioId + "/tareas\">Tareas</a>",
-                        "href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true\">Destacadas</a>",
+                        "href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true&amp;vista=destacadas\">Destacadas</a>",
                         "href=\"/equipos\">Equipos</a>",
-                        "href=\"/usuarios/" + usuarioId + "/categorias\">Mis categorías</a>")));
+                        // «Volver» de las categorías lleva a la página en la que se pulsó (ver Volver)
+                        "href=\"/usuarios/" + usuarioId + "/categorias?volver=/about\">Mis categorías</a>")));
     }
 
     @Test
@@ -199,14 +200,16 @@ public class BarraMenuWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
-        // la barra inferior (solo en móvil) tiene tareas, equipos, nueva tarea, categorías y cuenta
+        // la barra inferior (solo en móvil) tiene hoy, tareas, nueva tarea, equipos y cuenta
+        // (categorías pasa al menú de usuario)
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(stringContainsInOrder(
                         "class=\"barra-inferior",
+                        "href=\"/usuarios/" + usuarioId + "/hoy\"",
                         "href=\"/usuarios/" + usuarioId + "/tareas\"",
+                        // vuelve a la página en la que se pulsó (ver Volver)
+                        "href=\"/usuarios/" + usuarioId + "/tareas/nueva?volver=/usuarios/" + usuarioId + "/tareas\"",
                         "href=\"/equipos\"",
-                        "href=\"/usuarios/" + usuarioId + "/tareas/nueva\"",
-                        "href=\"/usuarios/" + usuarioId + "/categorias\"",
                         "href=\"/cuenta\"")));
     }
 

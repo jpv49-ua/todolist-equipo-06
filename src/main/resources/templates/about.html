@@ -7,11 +7,11 @@
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid mt-3">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid mt-3">
     <h1>ToDoList-equipo-06</h1>
     <ul>
         <li th:text="#{about.desarrollada}">Desarrollada por Nuria, Jose Antonio, Jesús, Zakaria</li>
-        <li th:text="#{about.version('1.4.0-SNAPSHOT')}">Versión 1.4.0-SNAPSHOT</li>
+        <li th:text="#{about.version(${@entornoInfo.version})}"></li>
         <li th:text="#{about.fechaRelease('18-11-2026')}">Fecha de release: 18-11-2026</li>
         <li th:text="#{about.perfil(${@entornoInfo.perfil})}"></li>
         <li th:text="#{about.baseDatos(${@entornoInfo.baseDatos})}"></li>

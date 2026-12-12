@@ -313,4 +313,22 @@ public class EquipoServiceTest {
         assertThat(tareaService.findById(tarea2)).isNull();
         assertThat(tareaService.findById(personal)).isNotNull();
     }
+
+    // ---------- Buscar equipos por nombre ----------
+
+    @Test
+    public void buscarEquiposPorNombreSinDistinguirMayusculasNiTildes() {
+        equipoService.crearEquipo("Proyecto Web");
+        equipoService.crearEquipo("App Móvil");
+        equipoService.crearEquipo("Marketing");
+
+        assertThat(equipoService.buscarEquipos("MOVIL")).extracting(EquipoData::getNombre).containsExactly("App Móvil");
+        assertThat(equipoService.buscarEquipos("e")).extracting(EquipoData::getNombre)
+                .containsExactly("Marketing", "Proyecto Web");
+        // Sin texto, todos, ordenados por nombre
+        assertThat(equipoService.buscarEquipos("  ")).extracting(EquipoData::getNombre)
+                .containsExactly("App Móvil", "Marketing", "Proyecto Web");
+        assertThat(equipoService.buscarEquipos(null)).hasSize(3);
+        assertThat(equipoService.buscarEquipos("diseño")).isEmpty();
+    }
 }

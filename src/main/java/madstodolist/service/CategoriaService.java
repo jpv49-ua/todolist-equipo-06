@@ -43,6 +43,9 @@ public class CategoriaService {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new CategoriaServiceException("categoria.error.nombreVacio", args());
         }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new CategoriaServiceException("textos.categoriaNombreLarga", args(String.valueOf(Textos.MAX_NOMBRE)));
+        }
         return nombre.trim();
     }
 

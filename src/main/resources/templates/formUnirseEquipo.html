@@ -7,7 +7,7 @@
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid mt-3">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid mt-3">
 
     <h2 th:text="#{unirse.encabezado(${equipo.nombre})}"></h2>
 
@@ -16,22 +16,24 @@
     <p class="text-body-secondary" th:text="#{unirse.privado}">Este equipo es privado. Pide la contraseña a su líder.</p>
 
     <form method="post" th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
-        <div class="col-6">
+        <input type="hidden" name="volver" th:value="${volver}"/>
+        <div class="col-12 col-lg-6">
             <div class="mb-3">
                 <label for="password" th:text="#{equipoForm.password}">Contraseña del equipo:</label>
                 <input class="form-control" id="password" name="password" type="password"
                        required autocomplete="off" autofocus/>
             </div>
             <button class="btn btn-outline-primary" type="submit" th:text="#{unirse.boton}">Unirme</button>
-            <a class="btn btn-link" th:href="@{/equipos}" th:text="#{comun.cancelar}">Cancelar</a>
+            <a class="btn btn-link" th:href="@{${volver}}" th:text="#{comun.cancelar}">Cancelar</a>
         </div>
     </form>
 
-    <hr class="col-6 my-4">
+    <hr class="col-12 col-lg-6 my-4">
 
-    <div class="col-6">
+    <div class="col-12 col-lg-6">
         <p class="mb-2" th:text="#{unirse.noLaTienes}">¿No la tienes? Pídele al líder que te deje entrar.</p>
         <form method="post" th:action="@{/equipos/{id}/solicitar(id=${equipo.id})}">
+            <input type="hidden" name="volver" th:value="${volver}"/>
             <button class="btn btn-outline-secondary" type="submit" th:text="#{unirse.solicitar}">Solicitar acceso</button>
         </form>
     </div>

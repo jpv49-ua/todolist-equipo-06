@@ -143,9 +143,9 @@ public class GitHubEquipoWebTest {
         Long soloApp = tareaService.nuevaTareaEquipo(equipo, (Long) null, "De antes", ana).getId();
         conectaConUnaIssue();
 
-        this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(containsString("href=\"https://github.com/" + REPO + "/issues/1\"")));
-        this.mockMvc.perform(get("/equipos/" + equipo))
+        this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("href=\"https://github.com/" + REPO + "/issues/1\""),
                         containsString("action=\"/equipos/" + equipo + "/github/subir/" + soloApp + "\""))));
@@ -178,10 +178,11 @@ public class GitHubEquipoWebTest {
         Long sincronizada = conectaConUnaIssue();
         when(managerUserSession.usuarioLogeado()).thenReturn(eva);
 
-        this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("Vincula tu cuenta de GitHub"),
-                        containsString("href=\"/cuenta/github/vincular\""))));
+                        // al terminar de vincular se vuelve a esta pestaña (ver Volver)
+                        containsString("href=\"/cuenta/github/vincular?volver=/equipos/" + equipo + "/estados\""))));
 
         this.mockMvc.perform(post("/equipos/" + equipo + "/tareas/" + sincronizada + "/estado").param("estado", "DONE"))
                 .andExpect(status().is3xxRedirection())
@@ -282,12 +283,10 @@ public class GitHubEquipoWebTest {
         Long idTarea = conectaConUnaIssue();
         jdbc.update("UPDATE tareas SET estado = 'DONE', github_cerrada_por_pr = 91 WHERE id = ?", idTarea);
 
-        this.mockMvc.perform(get("/equipos/" + equipo + "/tablero"))
+        this.mockMvc.perform(get("/equipos/" + equipo + "/estados"))
                 .andExpect(content().string(allOf(
                         containsString("Hecha al mergear la"),
                         containsString("href=\"https://github.com/" + REPO + "/pull/91\""))));
-        this.mockMvc.perform(get("/equipos/" + equipo + "?completadas=true"))
-                .andExpect(content().string(containsString("href=\"https://github.com/" + REPO + "/pull/91\"")));
     }
 
     static final String URL_TABLERO = "https://github.com/users/dueno/projects/9";
@@ -344,7 +343,7 @@ public class GitHubEquipoWebTest {
     }
 
     @Test
-    public void losAssigneesAjenosTienenSuColumnaEnElRepartoYSuFilaEnLaFichaDelEquipo() throws Exception {
+    public void losAssigneesAjenosTienenSuColumnaEnElReparto() throws Exception {
         conectaConUnaIssueAjena();
 
         this.mockMvc.perform(get("/equipos/" + equipo + "/reparto"))
@@ -352,12 +351,6 @@ public class GitHubEquipoWebTest {
                 .andExpect(content().string(allOf(
                         containsString("data-github-login=\"pepe-gh\""),
                         containsString("@pepe-gh"),
-                        containsString("No está en el equipo"),
-                        containsString("Desplegar en Render"))));
-        this.mockMvc.perform(get("/equipos/" + equipo))
-                .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("href=\"https://github.com/pepe-gh\""),
                         containsString("No está en el equipo"),
                         containsString("Desplegar en Render"))));
     }

@@ -342,14 +342,14 @@ public class TareaTest {
     }
 
     @Test
-    public void unaTareaNuevaTienePrioridadMedia() {
+    public void unaTareaNuevaNoTienePrioridad() {
         // GIVEN, WHEN
         // una tarea nueva creada en memoria,
         Tarea tarea = new Tarea(new Usuario("user@ua"), "Práctica 1 de MADS");
 
         // THEN
-        // tiene la prioridad por defecto, MEDIA.
-        assertThat(tarea.getPrioridad()).isEqualTo(PrioridadTareaEnum.MEDIA);
+        // empieza sin prioridad (null), como una issue de GitHub sin ella.
+        assertThat(tarea.getPrioridad()).isNull();
     }
 
     @Test

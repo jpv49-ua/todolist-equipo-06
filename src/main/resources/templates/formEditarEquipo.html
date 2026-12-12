@@ -1,23 +1,24 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{equipoForm.editar})"></head>
+<head th:replace="fragments :: head (titulo=#{equipoForm.tituloPestana(${equipoData.nombre})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid mt-3">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid mt-3">
 
     <h2 th:text="#{equipoForm.editar}">Editar equipo</h2>
 
     <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
 
     <form method="post" th:action="@{/equipos/{id}/editar(id=${equipoData.id})}" th:object="${equipoData}">
-        <div class="col-6">
+        <input type="hidden" name="volver" th:value="${volver}"/>
+        <div class="col-12 col-lg-6">
             <div class="mb-3">
                 <label for="nombre" th:text="#{equipoForm.nombre}">Nombre del equipo:</label>
-                <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text"/>
+                <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text" maxlength="255"/>
             </div>
 
             <div class="mb-3">
@@ -50,14 +51,15 @@
                 <input class="form-control w-auto" id="limiteEnProgreso" name="limiteEnProgreso" type="number" min="1"
                        th:value="${equipoData.limiteEnProgreso}"/>
                 <div class="form-text"><th:block th:text="#{equipoForm.limiteAyuda.antes}">Si el equipo tiene más tareas en
-                    progreso, el tablero lo marca y avisa al pasar otra a</th:block>
+                    progreso, la pestaña</th:block> <em th:text="#{equipoForm.limiteAyuda.estados}">Estados</em>
+                    <th:block th:text="#{equipoForm.limiteAyuda.medio}">lo marca y avisa al pasar otra a</th:block>
                     <em th:text="#{enum.EstadoTareaEnum.IN_PROGRESS}">En progreso</em>
                     <th:block th:text="#{equipoForm.limiteAyuda.despues}">(no lo impide). Déjalo en blanco para no tener
                     límite.</th:block></div>
             </div>
 
             <button class="btn btn-outline-primary" type="submit" th:text="#{equipoForm.guardar}">Guardar cambios</button>
-            <a class="btn btn-link" th:href="@{/equipos}" th:text="#{comun.cancelar}">Cancelar</a>
+            <a class="btn btn-link" th:href="@{${volver}}" th:text="#{comun.cancelar}">Cancelar</a>
         </div>
     </form>
 </div>

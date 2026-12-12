@@ -2,6 +2,7 @@ package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.model.RecurrenciaTareaEnum;
 import madstodolist.service.TareaService;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 
 // Tareas personales en inglés (cookie «idioma» = en): listado, formularios, detalle y avisos
 @SpringBootTest
@@ -88,7 +90,7 @@ public class IdiomaTareasWebTest {
                         containsString(">Most recent</option>"),
                         containsString(">Starred only</label>"),
                         containsString(">Show done and discarded</label>"),
-                        containsString("<th>Task</th>"),
+                        containsString("aria-label=\"Select all\"/> Task</th>"),
                         containsString("<th>Priority</th>"),
                         containsString("<th>Dates</th>"),
                         containsString("<th>Status</th>"),
@@ -124,7 +126,8 @@ public class IdiomaTareasWebTest {
                         containsString("Until 20/12/2026"),
                         containsString("↻ Weekly"),
                         containsString("title=\"Repeats every week\""),
-                        containsString("title=\"View or edit the description\""),
+                        containsString("title=\"See the description of “Regar”\""),
+                        containsString("title=\"Edit the description\""),
                         containsString("title=\"Delete description\""),
                         containsString("data-confirmar=\"Are you sure you want to delete the description?\""))));
     }
@@ -132,13 +135,25 @@ public class IdiomaTareasWebTest {
     @Test
     public void losMensajesDeListadoVacioSalenEnIngles() throws Exception {
         // WHEN, THEN
-        // sin tareas, cada mensaje sale en inglés
+        // sin tareas, el estado vacío sale en inglés
         this.mockMvc.perform(get(listado()).cookie(INGLES))
-                .andExpect(content().string(containsString("No pending tasks.")));
-        this.mockMvc.perform(get(listado()).cookie(INGLES).param("completadas", "true"))
-                .andExpect(content().string(containsString("No tasks to show.")));
-        this.mockMvc.perform(get(listado()).cookie(INGLES).param("estado", "DONE"))
-                .andExpect(content().string(containsString("No tasks with status “Done”.")));
+                .andExpect(content().string(allOf(
+                        containsString("have any tasks yet"),
+                        containsString("Write down here what you have to do."))));
+
+        // con una tarea hecha, cada mensaje de «no hay» sale en inglés
+        Long hecha = tareaService.nuevaTareaUsuario(usuarioId, "Hecha").getId();
+        tareaService.cambiaEstadoTarea(hecha, EstadoTareaEnum.DONE);
+        this.mockMvc.perform(get(listado()).cookie(INGLES))
+                .andExpect(content().string(allOf(
+                        containsString("No pending tasks."),
+                        containsString("All caught up! Done tasks show up with “Show done and discarded”."))));
+        this.mockMvc.perform(get(listado()).cookie(INGLES).param("estado", "IN_PROGRESS"))
+                .andExpect(content().string(allOf(
+                        containsString("No tasks with status “In progress”."),
+                        containsString("Try another status or clear the filters."))));
+        this.mockMvc.perform(get(listado()).cookie(INGLES).param("destacadas", "true"))
+                .andExpect(content().string(containsString("No task matches the filters")));
         this.mockMvc.perform(get(listado()).cookie(INGLES).param("buscar", "coche"))
                 .andExpect(content().string(allOf(
                         containsString("No tasks match “coche”."),
@@ -152,7 +167,7 @@ public class IdiomaTareasWebTest {
         this.mockMvc.perform(get(listado() + "/nueva").cookie(INGLES))
                 .andExpect(content().string(allOf(
                         containsString("<title>New task</title>"),
-                        containsString("New task for user Ana"),
+                        containsString("aria-current=\"page\">New task</li>"),
                         containsString(">Task title:</label>"),
                         containsString(">Categories:</legend>"),
                         containsString("No categories yet."),
@@ -189,8 +204,8 @@ public class IdiomaTareasWebTest {
         Long id = tareaService.allTareasUsuario(usuarioId).get(0).getId();
         this.mockMvc.perform(get("/tareas/" + id + "/editar").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Edit task</title>"),
-                        containsString("Editing task " + id),
+                        containsString("<title>T · Edit</title>"),
+                        containsString("<h2>Edit task</h2>"),
                         containsString(">Update task</button>"))));
         this.mockMvc.perform(post("/tareas/" + id + "/editar").cookie(INGLES).param("titulo", "T2"))
                 .andExpect(flash().attribute("mensaje", "Task updated"));
@@ -208,20 +223,28 @@ public class IdiomaTareasWebTest {
         // el detalle sale en inglés, con la autoría como en GitHub
         this.mockMvc.perform(get("/tareas/" + sin).cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Task details</title>"),
-                        containsString("Task: Sin nada"),
+                        containsString("<title>Sin nada · Task</title>"),
+                        containsString(">My tasks</a>"),
                         containsString("Created"),
                         containsString("a few seconds ago"),
-                        containsString("<h4>Description</h4>"),
+                        containsString(">Status</dt>"),
+                        containsString(">Description</h4>"),
                         containsString("This task has no description."),
-                        containsString(">Add description:</label>"),
-                        containsString("Supports Markdown"),
-                        containsString(">Save description</button>"),
-                        containsString(">Back to tasks</a>"))));
+                        containsString(" Add description</a>"),
+                        containsString(">← Back</a>"),
+                        not(containsString(">Descripción<")))));
         this.mockMvc.perform(get("/tareas/" + con).cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString(">Edit description:</label>"),
-                        containsString("Delete description"))));
+                        containsString(" Edit description</a>"),
+                        containsString(" Delete description</button>"),
+                        containsString("data-confirmar=\"Are you sure you want to delete the description?\""))));
+        // y al editar la descripción, el formulario
+        this.mockMvc.perform(get("/tareas/" + con).cookie(INGLES).param("editar", "descripcion"))
+                .andExpect(content().string(allOf(
+                        containsString(">Change description</label>"),
+                        containsString("Supports Markdown"),
+                        containsString(">Save description</button>"),
+                        containsString(">Cancel</a>"))));
     }
 
     @Test
@@ -233,7 +256,7 @@ public class IdiomaTareasWebTest {
         // WHEN, THEN
         // guardar una descripción vacía da un error en inglés y una válida, un aviso
         this.mockMvc.perform(post("/tareas/" + id + "/descripcion").cookie(INGLES).param("descripcion", " "))
-                .andExpect(flash().attribute("error", "The description cannot be empty"));
+                .andExpect(model().attribute("error", "The description cannot be empty"));
         this.mockMvc.perform(post("/tareas/" + id + "/descripcion").cookie(INGLES).param("descripcion", "Hola"))
                 .andExpect(flash().attribute("mensaje", "Description saved"));
     }

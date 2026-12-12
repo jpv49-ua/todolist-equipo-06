@@ -1,79 +1,132 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{detalle.titulo})"></head>
+<!-- Detalle de una tarea personal (TareaController.detalleTarea), de solo lectura como el de las
+     tareas de equipo: sus datos y la descripción en Markdown. Con editandoDescripcion (al pulsar
+     «Editar descripción», o si al guardarla hubo un error) sale el formulario en lugar del texto. -->
+<head th:replace="fragments :: head (titulo=#{detalle.tituloPestana(${tarea.titulo})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid detalle-tarea-equipo"
+     th:with="urlDetalle=@{/tareas/{id}(id=${tarea.id},volver=${volver})},
+              urlEditarDescripcion=@{/tareas/{id}(id=${tarea.id},editar='descripcion',volver=${volver})}">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2 th:text="#{detalle.encabezado(${tarea.titulo})}"></h2>
-            <p class="mb-0"><span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span></p>
+    <nav class="migas mt-3" th:aria-label="#{migas.aria}">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}" th:text="#{lista.encabezado}">Mis tareas</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="${tarea.titulo}">Tarea</li>
+        </ol>
+    </nav>
+
+    <div class="cabecera-pagina">
+        <div>
+            <h2 class="detalle-tarea-titulo">
+                <span th:text="${tarea.titulo}">Título</span>
+                <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" th:aria-label="#{tarjeta.destacada}" th:title="#{tarjeta.destacada}"></span>
+            </h2>
             <p class="mb-0"><span th:replace="fragments :: autoriaTarea (tarea=${tarea})"></span></p>
         </div>
+        <div class="cabecera-acciones">
+            <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tarea.id},volver=${volver})}">
+                <svg th:replace="fragments :: iconoEditar"></svg> <th:block th:text="#{detalle.editar}">Editar</th:block></a>
+            <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas/nueva(id=${tarea.usuarioId},copiar=${tarea.id},volver=${volver})}">
+                <svg th:replace="fragments :: iconoDuplicar"></svg> <th:block th:text="#{detalle.duplicar}">Duplicar</th:block></a>
+        </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <h4 th:text="#{detalle.descripcion}">Descripción</h4>
-            <p th:if="${#strings.isEmpty(tarea.descripcion)}" th:text="#{detalle.sinDescripcion}">La tarea no tiene descripción.</p>
-            <div th:unless="${#strings.isEmpty(tarea.descripcion)}">
-                <!-- Markdown convertido a HTML: el HTML que traiga el texto se escapa (ver Markdown.java) -->
-                <div id="descripcion" class="descripcion-tarea" th:utext="${@markdown.html(tarea.descripcion)}"></div>
-                <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
-                        th:data-confirmar="#{lista.confirmarBorrarDescripcion}"
+    <!-- Los datos de la tarea, como en el detalle de las de equipo (en el móvil, en una columna) -->
+    <dl class="datos-tarea">
+        <dt th:text="#{detalle.estado}">Estado</dt>
+        <dd><span class="estado-tarea-texto"><span class="estado-tarea" th:classappend="'estado-' + ${tarea.estado}" aria-hidden="true"></span>
+            <span th:text="#{${'enum.EstadoTareaEnum.' + tarea.estado.name()}}">Por hacer</span></span></dd>
+
+        <dt th:text="#{detalle.prioridad}">Prioridad</dt>
+        <dd><span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+            <span class="text-body-secondary" th:if="${tarea.prioridad == null}" th:text="#{detalle.sinPrioridad}">Sin prioridad</span></dd>
+
+        <dt th:text="#{detalle.fechas}">Fechas</dt>
+        <dd>
+            <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
+            <span class="text-body-secondary" th:if="${tarea.fechaInicio == null and tarea.fechaFin == null}" th:text="#{detalle.sinFechas}">Sin fechas</span>
+        </dd>
+
+        <dt th:text="#{detalle.categorias}">Categorías</dt>
+        <dd>
+            <span class="d-inline-flex flex-wrap column-gap-2"><th:block
+                    th:replace="fragments :: etiquetasCategorias (tarea=${tarea})"></th:block></span>
+            <span class="text-body-secondary" th:if="${#lists.isEmpty(tarea.categorias)}" th:text="#{detalle.sinCategoria}">Sin categoría</span>
+        </dd>
+    </dl>
+
+    <h4 class="mt-4" th:text="#{detalle.descripcion}">Descripción</h4>
+
+    <!-- Leyendo: la descripción en Markdown (el HTML que traiga el texto se escapa, ver Markdown.java) -->
+    <th:block th:unless="${editandoDescripcion}">
+        <th:block th:if="${#strings.isEmpty(tarea.descripcion)}">
+            <p class="text-body-secondary" th:text="#{detalle.sinDescripcion}">La tarea no tiene descripción.</p>
+            <a class="btn btn-outline-primary btn-sm" th:href="${urlEditarDescripcion}">
+                <svg th:replace="fragments :: iconoEditar"></svg> <th:block th:text="#{detalle.anyadirDescripcion}">Añadir descripción</th:block></a>
+        </th:block>
+        <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
+            <th:block th:replace="fragments :: progresoSubtareas (tarea=${tarea})"></th:block>
+            <!-- Las casillas «- [ ]» se marcan aquí mismo (subtareas.js) -->
+            <div id="descripcion" class="descripcion-tarea" th:data-url-subtareas="@{/tareas/{id}/subtareas(id=${tarea.id})}"
+                 th:utext="${@markdown.htmlEditable(tarea.descripcion)}"></div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <a class="btn btn-outline-primary btn-sm" th:href="${urlEditarDescripcion}">
+                    <svg th:replace="fragments :: iconoEditar"></svg> <th:block th:text="#{detalle.editarDescripcion}">Editar descripción</th:block></a>
+                <button class="btn btn-outline-danger btn-sm" type="button"
+                        th:data-confirmar="#{lista.confirmarBorrarDescripcion}" th:data-confirmar-boton="#{lista.borrarDescripcion}"
                         th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg> <th:block th:text="#{lista.borrarDescripcion}">Borrar descripción</th:block></button>
             </div>
-        </div>
-    </div>
+        </th:block>
+    </th:block>
 
-    <div class="row mt-3">
-        <div class="col-6">
-            <form method="post" th:action="@{/tareas/{id}/descripcion(id=${tarea.id})}" th:object="${tareaData}">
-                <div class="mb-3">
-                    <label for="descripcion-texto"
-                           th:text="${#strings.isEmpty(tarea.descripcion)} ? #{detalle.anyadir} : #{detalle.modificar}"></label>
-                    <textarea class="form-control font-monospace" id="descripcion-texto" name="descripcion" required
-                              th:text="*{descripcion}" rows="10"></textarea>
-                    <div class="form-text" th:text="#{descripcion.ayudaMarkdown}">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
-                </div>
-                <button class="btn btn-outline-primary" type="submit" th:text="#{detalle.guardar}">Guardar descripción</button>
-                <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}" th:text="#{detalle.volver}">Volver a las tareas</a>
-            </form>
-        </div>
-    </div>
-
-    <div class="row mt-2">
-        <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
-            </div>
+    <!-- Editando: el formulario, con lo escrito si al guardarlo hubo un error -->
+    <div class="row" th:if="${editandoDescripcion}">
+        <div class="col-12 col-lg-8">
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
             </div>
+            <form method="post" th:action="@{/tareas/{id}/descripcion(id=${tarea.id})}" th:object="${tareaData}">
+                <input type="hidden" name="volver" th:value="${volver}"/>
+                <div class="mb-3">
+                    <label class="visually-hidden" for="descripcion-texto"
+                           th:text="${#strings.isEmpty(tarea.descripcion)} ? #{detalle.anyadirDescripcion} : #{detalle.modificarDescripcion}"></label>
+                    <textarea class="form-control font-monospace" id="descripcion-texto" name="descripcion" required autofocus
+                              th:text="*{descripcion}" rows="10" maxlength="10000" data-contador data-vista-previa></textarea>
+                    <div class="form-text" th:text="#{descripcion.ayudaMarkdown}">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
+                </div>
+                <button class="btn btn-primary" type="submit" th:text="#{detalle.guardar}">Guardar descripción</button>
+                <a class="btn btn-link" th:href="${urlDetalle}" th:text="#{comun.cancelar}">Cancelar</a>
+            </form>
         </div>
     </div>
+
+    <p class="mt-4"><a class="btn btn-link ps-0" th:href="@{${volver}}" th:text="'← ' + #{comun.volver}">&larr; Volver</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>
+<script th:src="@{/js/subtareas.js}"></script>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción -->
 <script type="text/javascript">
     function del(urlBorrar, boton) {
-        // El texto de la confirmación viene del botón (data-confirmar), en el idioma de la página
-        if (confirm(boton.getAttribute('data-confirmar'))) {
+        // Los textos de la confirmación vienen del botón (data-confirmar), en el idioma de la página
+        confirmar(boton.getAttribute('data-confirmar'), boton.getAttribute('data-confirmar-boton')).then(function (acepta) {
+            if (!acepta) {
+                return;
+            }
             marcarCargando(boton, true);
             fetch(urlBorrar, {
                 method: 'DELETE'
             }).then((res) => location.reload())
               .catch(() => marcarCargando(boton, false));
-        }
+        });
     }
 </script>
 

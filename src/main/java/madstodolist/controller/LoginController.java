@@ -42,9 +42,12 @@ public class LoginController {
         return proveedoresOAuth.configurados();
     }
 
+    // La raíz: con sesión, a la página de inicio del usuario (Hoy); sin sesión, al login
     @GetMapping("/")
     public String home(Model model) {
-        return "redirect:/login";
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        UsuarioData usuario = idUsuario == null ? null : usuarioService.findById(idUsuario);
+        return usuario == null ? "redirect:/login" : paginaInicial(usuario);
     }
 
     @GetMapping("/login")
@@ -123,11 +126,11 @@ public class LoginController {
    }
 
    // El administrador entra directamente al listado de usuarios
-   // y el resto de usuarios a su lista de tareas
+   // y el resto de usuarios a su vista Hoy (lo que vence hoy y esta semana)
    static String paginaInicial(UsuarioData usuario) {
         if (usuario.isAdmin())
             return "redirect:/registrados";
-        return "redirect:/usuarios/" + usuario.getId() + "/tareas";
+        return "redirect:/usuarios/" + usuario.getId() + "/hoy";
    }
 
    @GetMapping("/logout")

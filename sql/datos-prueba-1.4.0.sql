@@ -37,16 +37,24 @@ UPDATE public.equipos SET administrador_id = 1 WHERE id = 1;
 UPDATE public.equipos SET administrador_id = 5 WHERE id = 2;
 UPDATE public.equipos SET administrador_id = 4 WHERE id = 3;
 
--- Roles de los equipos y su reparto entre los miembros
+-- Roles de los equipos (dos en cada uno) y su reparto entre los miembros
 INSERT INTO public.roles_equipo (id, nombre, equipo_id) VALUES
-                                                            (1, 'Frontend', 1),
-                                                            (2, 'Backend',  1),
-                                                            (3, 'Diseño',   2);
+    (1, 'Frontend',       1),
+    (2, 'Backend',        1),
+    (3, 'Diseño',         2),
+    (4, 'Desarrollo',     2),
+    (5, 'Redes sociales', 3),
+    (6, 'Contenidos',     3);
 
+-- Frontend: Ana; Backend: Luis y user; Diseño: Marta; Desarrollo: user y Ana;
+-- Redes sociales: Marta; Contenidos: Luis
 INSERT INTO public.rol_usuario (fk_rol, fk_usuario) VALUES
-                                                        (1, 3),
-                                                        (2, 4), (2, 1),
-                                                        (3, 5);
+    (1, 3),
+    (2, 4), (2, 1),
+    (3, 5),
+    (4, 1), (4, 3),
+    (5, 5),
+    (6, 4);
 
 -- Categorías: personales de user, Ana, Luis y Marta, y de los equipos Proyecto Web y App Móvil
 INSERT INTO public.categorias (id, nombre, color, usuario_id, equipo_id) VALUES
@@ -85,7 +93,7 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, destacada,
     (9,  'Arreglar la bicicleta',                   4,    NULL, 'TODO', false, NULL, CURRENT_DATE + 3, CURRENT_DATE + 10),
     -- Equipo Proyecto Web
     (10, 'Diseñar el modelo de datos',              1,    1,    'DONE',    false, NULL, CURRENT_DATE - 21, CURRENT_DATE - 14),
-    (11, 'Maquetar la página de inicio',            3,    1,    'IN_PROGRESS',    true,  'Seguir el prototipo de Figma', CURRENT_DATE - 7, CURRENT_DATE + 5),
+    (11, 'Maquetar la página de inicio',            3,    1,    'IN_PROGRESS',    true,  E'Seguir el prototipo de Figma\n\n- [x] Cabecera\n- [ ] Portada\n- [ ] Pie', CURRENT_DATE - 7, CURRENT_DATE + 5),
     (12, 'Crear la API de usuarios',                4,    1,    'IN_PROGRESS',    false, NULL, CURRENT_DATE - 5, CURRENT_DATE + 9),
     (13, 'Añadir validación a los formularios',     1,    1,    'TODO',    false, NULL, CURRENT_DATE + 6, CURRENT_DATE + 13),
     (14, 'Configurar la integración continua',      NULL, 1,    'TODO',    false, NULL, CURRENT_DATE + 3, CURRENT_DATE + 8),
@@ -105,7 +113,7 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, destacada,
     (25, 'Actualizar la página Acerca de',          2,    NULL, 'DONE', false, NULL, CURRENT_DATE - 6, CURRENT_DATE - 4),
     -- Más tareas personales de user
     (26, 'Llamar al fontanero',                     1,    NULL, 'TODO',    false, NULL, CURRENT_DATE + 1, CURRENT_DATE + 1),
-    (27, 'Hacer la declaración de la renta',        1,    NULL, 'IN_PROGRESS',    true,  'Plazo hasta el 30 de junio', CURRENT_DATE - 15, CURRENT_DATE + 30),
+    (27, 'Hacer la declaración de la renta',        1,    NULL, 'IN_PROGRESS',    true,  E'Plazo hasta el 30 de junio\n\n- [x] Descargar el borrador\n- [ ] Revisar las deducciones\n- [ ] Presentarla', CURRENT_DATE - 15, CURRENT_DATE + 30),
     -- Más tareas personales del administrador
     (28, 'Revisar el registro de nuevos usuarios',  2,    NULL, 'TODO', false, NULL, CURRENT_DATE + 2, CURRENT_DATE + 4),
     (29, 'Eliminar los equipos sin miembros',       2,    NULL, 'DONE', false, NULL, CURRENT_DATE - 9, CURRENT_DATE - 9),
@@ -127,7 +135,15 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, destacada,
     -- Más tareas de equipo
     (41, 'Escribir los tests de la API',            4,    1,    'TODO',    false, NULL, CURRENT_DATE + 9, CURRENT_DATE + 16),
     (42, 'Añadir el modo oscuro',                   5,    2,    'IN_PROGRESS', false, NULL, CURRENT_DATE - 4, CURRENT_DATE + 10),
-    (43, 'Publicar el anuncio en redes sociales',   4,    3,    'DONE', false, NULL, CURRENT_DATE - 10, CURRENT_DATE - 7);
+    (43, 'Publicar el anuncio en redes sociales',   4,    3,    'DONE', false, NULL, CURRENT_DATE - 10, CURRENT_DATE - 7),
+    -- Tareas con subtareas (casillas en la descripción): a medias, sin empezar y todas hechas
+    (44, 'Preparar la mudanza',                     1,    NULL, 'IN_PROGRESS', false, E'Al piso nuevo a final de mes\n\n- [x] Pedir presupuesto a dos empresas\n- [x] Comprar cajas\n- [ ] Dar de baja la luz y el agua\n- [ ] Empaquetar la cocina\n- [ ] Cambiar la dirección en el banco', CURRENT_DATE - 6, CURRENT_DATE + 9),
+    (45, 'Organizar el viaje a Lisboa',             1,    NULL, 'TODO',    true,  E'- [ ] Reservar el vuelo\n- [ ] Buscar alojamiento\n- [ ] Mirar qué visitar', CURRENT_DATE + 8, CURRENT_DATE + 12),
+    (46, 'Hacer la compra de la semana',            1,    NULL, 'DONE',    false, E'- [x] Fruta\n- [x] Leche\n- [x] Pan\n- [x] Detergente', CURRENT_DATE - 3, CURRENT_DATE - 2),
+    (47, 'Estudiar para el examen de inglés',       3,    NULL, 'IN_PROGRESS', false, E'Examen oral y escrito\n\n- [x] Repasar el vocabulario\n- [ ] Hacer dos exámenes de práctica\n- [ ] Preparar la presentación oral', CURRENT_DATE - 4, CURRENT_DATE + 6),
+    (48, 'Preparar la versión 1.1',                 5,    2,    'TODO',    false, E'- [ ] Actualizar las dependencias\n- [ ] Probar en Android\n- [ ] Probar en iOS\n- [ ] Escribir las notas de la versión', CURRENT_DATE + 2, CURRENT_DATE + 9),
+    (49, 'Preparar la demo para el cliente',        4,    1,    'TODO',    false, E'Reunión con el cliente al acabar la primera versión\n\n- [ ] Preparar los datos de ejemplo\n- [ ] Ensayar la demo\n- [ ] Grabar un vídeo por si falla la conexión', CURRENT_DATE + 11, CURRENT_DATE + 13),
+    (50, 'Planificar las publicaciones de diciembre', 4,  3,    'IN_PROGRESS', false, E'- [x] Calendario de publicaciones\n- [x] Textos de la primera semana\n- [ ] Imágenes\n- [ ] Programar en las redes', CURRENT_DATE - 3, CURRENT_DATE + 6);
 
 -- Categorías de las tareas. Algunas tienen dos: Renovar DNI (Trámites y Personal) y
 -- Añadir validación a los formularios (Frontend y Backend)
@@ -154,7 +170,10 @@ INSERT INTO public.tarea_categoria (fk_tarea, fk_categoria) VALUES
     (32, 7),
     (34, 8),
     (38, 9),
-    (41, 4);
+    (41, 4),
+    (44, 1),
+    (47, 7),
+    (49, 5);
 
 -- Cada tarea la creó su usuario (las de equipo sin asignar quedan sin creador)
 UPDATE public.tareas SET creada_por_id = usuario_id;
@@ -168,8 +187,13 @@ INSERT INTO public.tarea_responsable (fk_tarea, fk_usuario) VALUES (12, 3);
 
 -- Hito de algunas tareas de equipo
 UPDATE public.tareas SET hito_id = 1 WHERE id = 10;
-UPDATE public.tareas SET hito_id = 2 WHERE id IN (11, 12, 13, 41);
+UPDATE public.tareas SET hito_id = 2 WHERE id IN (11, 12, 13, 41, 49);
 UPDATE public.tareas SET hito_id = 3 WHERE id IN (16, 17, 18);
+
+-- Prioridades: tareas de las tres y sin prioridad (las demás), para ver las etiquetas de colores
+UPDATE public.tareas SET prioridad = 'ALTA'  WHERE id IN (2, 3, 7, 12, 16, 20, 23, 27, 30, 33, 44, 48);
+UPDATE public.tareas SET prioridad = 'MEDIA' WHERE id IN (5, 8, 11, 13, 14, 17, 21, 24, 26, 31, 37, 41, 45, 47, 49);
+UPDATE public.tareas SET prioridad = 'BAJA'  WHERE id IN (1, 6, 9, 15, 22, 28, 34, 38, 50);
 
 -- Proyecto Web tiene un límite de 2 tareas en progreso (y ya tiene 2)
 UPDATE public.equipos SET limite_en_progreso = 2 WHERE id = 1;
@@ -180,6 +204,9 @@ UPDATE public.tareas t SET posicion = n.fila
           FROM public.tareas WHERE equipo_id IS NOT NULL) n
     WHERE t.id = n.id;
 UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;
+
+-- Las hechas se completaron al cargarlas, como en InitDbService
+UPDATE public.tareas SET completada_en = actualizada_en WHERE estado = 'DONE';
 
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
 SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios));

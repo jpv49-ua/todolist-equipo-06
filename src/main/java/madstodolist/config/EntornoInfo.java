@@ -11,7 +11,8 @@ import java.util.Locale;
 
 // Perfil activo y base de datos a la que está conectada la aplicación, para
 // mostrarlos en las plantillas con ${@entornoInfo...}: el detalle en la página
-// Acerca de y una etiqueta en el menú (salvo en producción).
+// Acerca de y una etiqueta en el menú (salvo en producción). También la versión
+// de la aplicación, la del pom.xml, que sale en el login y en Acerca de.
 // Nunca se muestran el usuario, la contraseña ni los parámetros de la conexión.
 // Los textos («en memoria», «desconocida») salen en el idioma de la petición y, fuera de una
 // petición (o en los tests de la clase), en español aunque el sistema esté en otro idioma.
@@ -22,10 +23,14 @@ public class EntornoInfo {
 
     private final Environment environment;
     private final String urlBaseDatos;
+    private final String version;
 
-    public EntornoInfo(Environment environment, @Value("${spring.datasource.url:}") String urlBaseDatos) {
+    // app.version la rellena Maven al compilar con la <version> del pom.xml (app.version=@project.version@)
+    public EntornoInfo(Environment environment, @Value("${spring.datasource.url:}") String urlBaseDatos,
+                       @Value("${app.version:}") String version) {
         this.environment = environment;
         this.urlBaseDatos = urlBaseDatos;
+        this.version = version;
     }
 
     // Perfiles activos separados por comas, o "default" si no hay ninguno
@@ -41,6 +46,11 @@ public class EntornoInfo {
     // Texto corto para el menú, p.ej. "dev · H2"
     public String getEtiqueta() {
         return getPerfil() + " · " + motor(urlBaseDatos, idiomaPeticion());
+    }
+
+    // Versión de la aplicación, p.ej. "1.4.0-SNAPSHOT"
+    public String getVersion() {
+        return version;
     }
 
     public boolean isProduccion() {

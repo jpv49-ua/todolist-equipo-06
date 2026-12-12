@@ -60,8 +60,17 @@ public class InitDbService {
         // Con un límite de 2 tareas en progreso (y ya tiene 2)
         web.setLimiteEnProgreso(2);
         web = equipoRepository.save(web);
-        Equipo movil = crearEquipo("App Móvil", user, marta, ana);
+        // user lidera Proyecto Web; en App Móvil es un miembro más (para probar los dos casos de permisos)
+        Equipo movil = crearEquipo("App Móvil", marta, user, ana);
         Equipo marketing = crearEquipo("Marketing", luis, marta);
+
+        // Roles de los equipos y su reparto entre los miembros
+        crearRol(web, "Frontend", ana);
+        crearRol(web, "Backend", luis, user);
+        crearRol(movil, "Diseño", marta);
+        crearRol(movil, "Desarrollo", user, ana);
+        crearRol(marketing, "Redes sociales", marta);
+        crearRol(marketing, "Contenidos", luis);
 
         // Categorías personales de user
         Categoria personal = crearCategoria(new Categoria(user, "Personal"), ColorCategoriaEnum.AZUL);
@@ -96,7 +105,7 @@ public class InitDbService {
 
         // Tareas del equipo Proyecto Web
         enHito(prototipo, crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null, -21, -14));
-        enHito(primeraVersion, crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma", -7, 5));
+        enHito(primeraVersion, crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma\n\n- [x] Cabecera\n- [ ] Portada\n- [ ] Pie", -7, 5));
         // Compartida: Luis y Ana
         Tarea api = enHito(primeraVersion, crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9));
         api.getResponsables().add(ana);
@@ -123,7 +132,7 @@ public class InitDbService {
 
         // Más tareas personales de user
         crearTarea(user, null, "Llamar al fontanero", TODO, personal, false, null, 1, 1);
-        crearTarea(user, null, "Hacer la declaración de la renta", IN_PROGRESS, tramites, true, "Plazo hasta el 30 de junio", -15, 30);
+        crearTarea(user, null, "Hacer la declaración de la renta", IN_PROGRESS, tramites, true, "Plazo hasta el 30 de junio\n\n- [x] Descargar el borrador\n- [ ] Revisar las deducciones\n- [ ] Presentarla", -15, 30);
         // Más tareas personales del administrador
         crearTarea(admin, null, "Revisar el registro de nuevos usuarios", TODO, null, false, null, 2, 4);
         crearTarea(admin, null, "Eliminar los equipos sin miembros", DONE, null, false, null, -9, -9);
@@ -146,12 +155,91 @@ public class InitDbService {
         enHito(primeraVersion, crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null, 9, 16));
         crearTarea(marta, movil, "Añadir el modo oscuro", IN_PROGRESS, null, false, null, -4, 10);
         crearTarea(luis, marketing, "Publicar el anuncio en redes sociales", DONE, null, false, null, -10, -7);
+        // Tareas con subtareas (casillas en la descripción): a medias, sin empezar y todas hechas
+        crearTarea(user, null, "Preparar la mudanza", IN_PROGRESS, personal, false,
+                "Al piso nuevo a final de mes\n\n- [x] Pedir presupuesto a dos empresas\n- [x] Comprar cajas\n"
+                        + "- [ ] Dar de baja la luz y el agua\n- [ ] Empaquetar la cocina\n- [ ] Cambiar la dirección en el banco",
+                -6, 9);
+        crearTarea(user, null, "Organizar el viaje a Lisboa", TODO, null, true,
+                "- [ ] Reservar el vuelo\n- [ ] Buscar alojamiento\n- [ ] Mirar qué visitar", 8, 12);
+        crearTarea(user, null, "Hacer la compra de la semana", DONE, null, false,
+                "- [x] Fruta\n- [x] Leche\n- [x] Pan\n- [x] Detergente", -3, -2);
+        crearTarea(ana, null, "Estudiar para el examen de inglés", IN_PROGRESS, universidad, false,
+                "Examen oral y escrito\n\n- [x] Repasar el vocabulario\n- [ ] Hacer dos exámenes de práctica\n"
+                        + "- [ ] Preparar la presentación oral", -4, 6);
+        crearTarea(marta, movil, "Preparar la versión 1.1", TODO, null, false,
+                "- [ ] Actualizar las dependencias\n- [ ] Probar en Android\n- [ ] Probar en iOS\n"
+                        + "- [ ] Escribir las notas de la versión", 2, 9);
+        enHito(primeraVersion, crearTarea(luis, web, "Preparar la demo para el cliente", TODO, frontend, false,
+                "Reunión con el cliente al acabar la primera versión\n\n- [ ] Preparar los datos de ejemplo\n"
+                        + "- [ ] Ensayar la demo\n- [ ] Grabar un vídeo por si falla la conexión", 11, 13));
+        crearTarea(luis, marketing, "Planificar las publicaciones de diciembre", IN_PROGRESS, null, false,
+                "- [x] Calendario de publicaciones\n- [x] Textos de la primera semana\n- [ ] Imágenes\n"
+                        + "- [ ] Programar en las redes", -3, 6);
 
         // Algunas tareas tienen dos categorías
         dni.getCategorias().add(personal);
         tareaRepository.save(dni);
         validacion.getCategorias().add(backend);
         tareaRepository.save(validacion);
+
+        // Prioridades: tareas de las tres y sin prioridad (las demás), para ver las etiquetas
+        // de colores. Las mismas que en sql/datos-prueba-1.4.0.sql
+        prioridad(PrioridadTareaEnum.ALTA,
+                "Renovar DNI",
+                "Pedir cita con el dentista",
+                "Hacer la declaración de la renta",
+                "Preparar el examen de MADS",
+                "Crear la API de usuarios",
+                "Corregir el cierre al girar la pantalla",
+                "Preparar la campaña de lanzamiento",
+                "Revisar los usuarios bloqueados",
+                "Entregar la práctica de MADS",
+                "Preparar la presentación del TFG",
+                "Preparar la mudanza",
+                "Preparar la versión 1.1");
+        prioridad(PrioridadTareaEnum.MEDIA,
+                "Comprar regalo de cumpleaños",
+                "Llamar al fontanero",
+                "Devolver libros a la biblioteca",
+                "Maquetar la página de inicio",
+                "Añadir validación a los formularios",
+                "Configurar la integración continua",
+                "Las notificaciones llegan duplicadas",
+                "Escribir la nota de prensa",
+                "Preparar la copia de seguridad",
+                "Comprar los billetes de tren",
+                "Pedir las vacaciones",
+                "Escribir los tests de la API",
+                "Organizar el viaje a Lisboa",
+                "Estudiar para el examen de inglés",
+                "Preparar la demo para el cliente");
+        prioridad(PrioridadTareaEnum.BAJA,
+                "Lavar coche",
+                "Ir al gimnasio",
+                "Arreglar la bicicleta",
+                "Revisar la accesibilidad",
+                "Diseñar los carteles",
+                "Revisar el registro de nuevos usuarios",
+                "Apuntarse a pádel",
+                "Revisar el contrato de la luz",
+                "Planificar las publicaciones de diciembre");
+    }
+
+    // Pone la prioridad a las tareas con esos títulos (en los datos de prueba no se repiten)
+    private void prioridad(PrioridadTareaEnum prioridad, String... titulos) {
+        java.util.Set<String> buscados = java.util.Set.of(titulos);
+        int puestas = 0;
+        for (Tarea tarea : tareaRepository.findAll()) {
+            if (buscados.contains(tarea.getTitulo())) {
+                tarea.setPrioridad(prioridad);
+                tareaRepository.save(tarea);
+                puestas++;
+            }
+        }
+        if (puestas != titulos.length) {
+            throw new IllegalStateException("Datos de prueba: no se encuentran todas las tareas de prioridad " + prioridad);
+        }
     }
 
     private Usuario crearUsuario(String email, String nombre, String password, String fechaNacimiento) {

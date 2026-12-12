@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+
+<head th:replace="fragments :: head (titulo=#{error.5xx.titulo})"></head>
+
+<body>
+
+<!-- Fallo en el servidor (5xx). No se muestra el mensaje ni la traza de la excepción -->
+<div class="container text-center mt-5">
+    <h2 th:text="#{error.5xx.encabezado}">Algo ha ido mal</h2>
+    <p class="lead mt-3" th:text="#{error.5xx.texto}">Ha habido un problema en el servidor. Inténtalo de nuevo en un momento.</p>
+    <a class="btn btn-outline-primary" th:href="@{/}" th:text="#{error.volverInicio}">Volver al inicio</a>
+</div>
+
+</body>
+</html>

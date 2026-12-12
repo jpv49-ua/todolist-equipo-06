@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{reparto.titulo})"></head>
+<head th:replace="fragments :: head (titulo=#{reparto.tituloPestana(${equipo.nombre})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="cabecera-pagina">
         <div>
@@ -17,7 +17,7 @@
                th:text="(${numMiembros == 1} ? #{contador.miembros.una} : #{contador.miembros.varias(${'' + numMiembros})})
                         + ' · ' + (${numTareas == 1} ? #{contador.tareas.una} : #{contador.tareas.varias(${'' + numTareas})})"></p>
         </div>
-        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a>
+        <a data-atajo="nueva" class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a>
     </div>
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='reparto')"></nav>
@@ -75,7 +75,9 @@
     <div class="tablero-contenedor">
         <div class="tablero-reparto" id="tableroReparto">
             <!-- Las columnas de los @usuario de GitHub que no son del equipo (columna-ajena) no reciben tareas -->
+            <!-- id miembro-<id>: el enlace «N tareas pendientes» de Miembros lleva a la columna de esa persona -->
             <section class="columna-reparto" data-usuario-id="" th:attrappend="data-usuario-id=${c.usuarioId}" th:each="c : ${columnas}"
+                     th:id="${c.usuarioId != null and !c.deGitHub} ? 'miembro-' + ${c.usuarioId}"
                      th:attr="data-github-login=${c.githubLogin}"
                      th:classappend="${c.sinAsignar} ? 'columna-sin-asignar' : (${c.deGitHub} ? 'columna-ajena' : '')" th:aria-label="${c.resumen}">
                 <h2 class="columna-reparto-cabecera">
@@ -88,11 +90,24 @@
                 </h2>
 
                 <article class="tarjeta-reparto" draggable="true" th:each="tarea : ${c.tareas}"
+                         th:data-url-titulo="@{/equipos/{id}/tareas/{idTarea}/titulo(id=${equipo.id},idTarea=${tarea.id})}"
+                         th:classappend="${tarea.estado.name() == 'DONE'} ? 'tarjeta-hecha'"
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
-                        <span class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"></span>
+                        <!-- Como en Estados: el título abre el detalle de la tarea, con Volver aquí -->
+                        <a class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"
+                           th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"></a>
                         <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
-                        <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" th:aria-label="#{tarjeta.destacada}" th:title="#{tarjeta.destacada}"></span>
+                        <form th:replace="fragments :: botonDestacadaEquipo (tarea=${tarea},
+                              url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})}, volver=${urlActual})"></form>
+                    </div>
+                    <!-- Estado, prioridad y fechas, como en Estados y en Mis tareas -->
+                    <div class="tarjeta-estado-detalles">
+                        <span class="estado-tarea" th:classappend="'estado-' + ${tarea.estado}" th:title="#{${'enum.EstadoTareaEnum.' + tarea.estado.name()}}"
+                              aria-hidden="true"></span><span class="visually-hidden" th:text="#{${'enum.EstadoTareaEnum.' + tarea.estado.name()}}">Por hacer</span>
+                        <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+                        <th:block th:replace="fragments :: contadorSubtareas (tarea=${tarea})"></th:block>
+                        <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
                     </div>
                     <div class="tarjeta-reparto-pie">
                         <span class="tarjeta-reparto-categoria" th:each="categoria : ${tarea.categorias}">
@@ -119,6 +134,10 @@
                                 </svg>
                             </button>
                             <div class="dropdown-menu dropdown-menu-end menu-mover">
+                                <!-- Cambiar el título en la tarjeta (también con doble clic o F2 sobre él): tituloEnLinea.js -->
+                                <button class="dropdown-item boton-cambiar-titulo" type="button" th:text="#{titulo.cambiar}">Cambiar título</button>
+                                <a class="dropdown-item" th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}" th:text="#{detalle.editar}">Editar</a>
+                                <div class="dropdown-divider"></div>
                                 <!-- Mover a…: lo mismo que arrastrar desde esta columna -->
                                 <form method="post"
                                       th:action="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
@@ -174,6 +193,15 @@
                                         <span class="menu-mover-nombre" th:text="|@${l}|"></span>
                                     </button>
                                 </form>
+                                <!-- Duplicar y Borrar, como en Estados y en Mis tareas. Borrar vuelve aquí con Deshacer -->
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item"
+                                   th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},copiar=${tarea.id},volver=${urlActual})}" th:text="#{detalle.duplicar}">Duplicar</a>
+                                <form method="post"
+                                      th:action="@{/equipos/{id}/tareas/{idTarea}/borrar(id=${equipo.id},idTarea=${tarea.id})}">
+                                    <input type="hidden" name="volver" th:value="${urlActual}"/>
+                                    <button class="dropdown-item text-danger" type="submit" th:text="#{lote.borrar}">Borrar</button>
+                                </form>
                             </div>
                         </div>
                     </div>
@@ -211,6 +239,8 @@
 
 <div th:replace="fragments::javascript"/>
 <script th:src="@{/js/reparto.js}"></script>
+<script th:src="@{/js/tituloEnLinea.js}"></script>
+<th:block th:replace="fragments :: deshacerBorrado (url=@{/equipos/{id}/tareas/deshacer-borrado(id=${equipo.id})})"></th:block>
 
 </body>
 </html>
