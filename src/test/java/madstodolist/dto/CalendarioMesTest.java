@@ -173,6 +173,24 @@ public class CalendarioMesTest {
                 .containsExactly("Estudiar 1", "Lavar coche 2", "Renovar DNI 2");
     }
 
+    @Test
+    public void unaTareaQueSeSaleDelMesVisibleEmpiezaYAcabaEnElBordeDeLaCuadricula() {
+        // GIVEN una tarea del 20 de noviembre al 10 de enero (diciembre se ve del 30 de noviembre al 3 de enero)
+        TareaData larga = tarea("Hacer la declaración", LocalDate.of(2026, 11, 20), LocalDate.of(2027, 1, 10));
+
+        // WHEN
+        CalendarioMes calendario = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7), List.of(larga));
+
+        // THEN ocupa todas las semanas enteras, viene de antes en la primera y sigue después en la última
+        assertThat(calendario.getSemanasBarras()).allSatisfy(semana -> {
+            assertThat(semana.getBarras()).hasSize(1);
+            assertThat(semana.getBarras().get(0).getColumna()).isEqualTo(1);
+            assertThat(semana.getBarras().get(0).getDias()).isEqualTo(7);
+        });
+        assertThat(calendario.getSemanasBarras().get(0).getBarras().get(0).isContinuaAntes()).isTrue();
+        assertThat(calendario.getSemanasBarras().get(4).getBarras().get(0).isContinuaDespues()).isTrue();
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
