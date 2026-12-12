@@ -757,6 +757,8 @@ public class EquipoController {
         model.addAttribute("subtitulo", mensajes.texto("calendario.tareasDelEquipo", equipo.getNombre()));
         model.addAttribute("urlCalendario", "/equipos/" + idEquipo + "/calendario");
         model.addAttribute("urlLista", "/equipos/" + idEquipo);
+        // En el calendario del equipo cada tarea lleva los avatares de sus responsables
+        model.addAttribute("deEquipo", true);
         // Al pulsar una tarea se abre su formulario de edición: /equipos/{id}/tareas/{idTarea}/editar
         model.addAttribute("urlTareas", "/equipos/" + idEquipo + "/tareas/");
         return "calendario";

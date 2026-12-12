@@ -1480,7 +1480,7 @@ public class TareaEquipoWebTest {
 
         // THEN la tarea del calendario lleva el avatar de Ana, con su nombre al pasar el ratón
         assertThat(html).containsPattern("(?s)class=\"calendario-tarea[^\"]*\"[^>]*>(?:(?!</a>).)*"
-                + "class=\"avatar avatar-pequeno[^\"]*\" title=\"Ana García\"[^>]*>AG</span>");
+                + "class=\"avatar avatar-pequeno[^\"]*\"\\s+title=\"Ana García\"[^>]*>AG</span>");
     }
 
     @Test
