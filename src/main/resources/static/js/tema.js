@@ -24,6 +24,8 @@
             // Sin localStorage el cambio solo dura hasta recargar la página
         }
         actualizarEtiqueta();
+        // Aviso para lo que pinta con colores leídos al dibujar (la gráfica de evolución de estadisticas.js)
+        document.dispatchEvent(new CustomEvent('tema:cambiado', {detail: {oscuro: oscuro}}));
     });
 
     actualizarEtiqueta();

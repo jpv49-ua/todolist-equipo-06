@@ -9,7 +9,17 @@ import madstodolist.repository.HitoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.EstadisticasEquipo;
+import madstodolist.dto.EstadisticasMiembro;
+import madstodolist.dto.Antiguedad;
+import madstodolist.dto.CargaPrioridad;
+import madstodolist.dto.CategoriaPendientes;
+import madstodolist.dto.EstadisticasTareas;
+import madstodolist.dto.Evolucion;
+import madstodolist.dto.GraficasTareas;
+import madstodolist.dto.Vencimientos;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +32,7 @@ import madstodolist.model.Categoria;
 import madstodolist.repository.CategoriaRepository;
 
 import java.text.Normalizer;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
@@ -54,6 +65,8 @@ public class TareaService {
     private EquipoRepository equipoRepository;
     @Autowired
     private CategoriaRepository categoriaRepository;
+    @Autowired
+    private Clock reloj;
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -310,6 +323,93 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    // Estadísticas de las tareas personales del usuario (no las de sus equipos), en todos
+    // los estados: pendientes, hechas y descartadas
+    @Transactional(readOnly = true)
+    public EstadisticasTareas estadisticasUsuario(Long idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("tarea.error.usuarioNoExisteEstadisticas", args(idUsuario));
+        }
+        return EstadisticasTareas.de(allTareasUsuario(idUsuario));
+    }
+
+    // Estadísticas de las tareas del equipo, con los miembros por nombre
+    @Transactional(readOnly = true)
+    public EstadisticasEquipo estadisticasEquipo(Long idEquipo) {
+        return estadisticasEquipo(idEquipo, null);
+    }
+
+    // Estadísticas de las tareas del equipo: el total, una fila por miembro (primero el usuario
+    // logeado, si se indica, y después por nombre) y las sin asignar. Como en el reparto, una tarea
+    // compartida cuenta en cada responsable y es «sin asignar» la que no tiene responsables ni en el
+    // equipo ni en GitHub (TareaData.isSinAsignar); la que solo tiene assignees de GitHub que no son
+    // del equipo cuenta en el total, pero no tiene fila.
+    @Transactional(readOnly = true)
+    public EstadisticasEquipo estadisticasEquipo(Long idEquipo, Long idUsuarioLogeado) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null) {
+            throw new TareaServiceException("tarea.error.equipoNoExisteEstadisticas", args(idEquipo));
+        }
+        List<TareaData> tareas = allTareasEquipo(idEquipo);
+
+        List<EstadisticasMiembro> miembros = miembrosOrdenados(equipo, idUsuarioLogeado).stream()
+                .map(m -> new EstadisticasMiembro(m, m.getId().equals(idUsuarioLogeado),
+                        EstadisticasTareas.de(tareas.stream()
+                                .filter(t -> t.getResponsableIds().contains(m.getId()))
+                                .collect(Collectors.toList()))))
+                .collect(Collectors.toList());
+
+        return new EstadisticasEquipo(EstadisticasTareas.de(tareas), miembros,
+                EstadisticasTareas.de(tareas.stream().filter(TareaData::isSinAsignar).collect(Collectors.toList())));
+    }
+
+    // Los miembros del equipo: primero el usuario logeado (si se indica) y después por nombre
+    // (o email si no tienen), como en la ficha del equipo
+    private List<UsuarioData> miembrosOrdenados(Equipo equipo, Long idUsuarioLogeado) {
+        return equipo.getUsuarios().stream()
+                .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
+                .sorted(Comparator.comparing((UsuarioData m) -> !m.getId().equals(idUsuarioLogeado))
+                        .thenComparing(m -> m.getNombre() != null ? m.getNombre() : m.getEmail(),
+                                String.CASE_INSENSITIVE_ORDER))
+                .collect(Collectors.toList());
+    }
+
+    // Gráficas de las tareas personales del usuario (sin carga por miembro), con hoy según el reloj
+    @Transactional(readOnly = true)
+    public GraficasTareas graficasUsuario(Long idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("tarea.error.usuarioNoExisteEstadisticas", args(idUsuario));
+        }
+        return graficas(allTareasUsuario(idUsuario), null);
+    }
+
+    // Gráficas de las tareas del equipo, con la carga de cada miembro (en el orden de
+    // estadisticasEquipo) y de «Sin asignar», con el mismo criterio que la barra por miembro
+    @Transactional(readOnly = true)
+    public GraficasTareas graficasEquipo(Long idEquipo, Long idUsuarioLogeado) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null) {
+            throw new TareaServiceException("tarea.error.equipoNoExisteEstadisticas", args(idEquipo));
+        }
+        List<TareaData> tareas = allTareasEquipo(idEquipo);
+        List<CargaPrioridad> carga = miembrosOrdenados(equipo, idUsuarioLogeado).stream()
+                .map(m -> CargaPrioridad.de(m, m.getId().equals(idUsuarioLogeado), tareas.stream()
+                        .filter(t -> t.getResponsableIds().contains(m.getId()))
+                        .collect(Collectors.toList())))
+                .collect(Collectors.toList());
+        carga.add(CargaPrioridad.de(null, false,
+                tareas.stream().filter(TareaData::isSinAsignar).collect(Collectors.toList())));
+        int maximo = carga.stream().mapToInt(CargaPrioridad::getTotal).max().orElse(0);
+        carga.forEach(c -> c.conMaximo(maximo));
+        return graficas(tareas, carga);
+    }
+
+    private GraficasTareas graficas(List<TareaData> tareas, List<CargaPrioridad> carga) {
+        LocalDate hoy = LocalDate.now(reloj);
+        return new GraficasTareas(carga, Vencimientos.de(tareas, hoy), CategoriaPendientes.de(tareas),
+                Antiguedad.de(tareas, hoy), Evolucion.de(tareas, hoy));
+    }
+
     @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
@@ -430,6 +530,7 @@ public class TareaService {
         tarea.setFechaFin(copia.getFechaFin());
         tarea.setRecurrencia(copia.getRecurrencia());
         tarea.setCreadaEn(copia.getCreadaEn());
+        tarea.setCompletadaEn(copia.getCompletadaEn());
         tarea.setGithubAutor(copia.getGithubAutor());
         if (copia.getCreadaPorId() != null) {
             usuarioRepository.findById(copia.getCreadaPorId()).ifPresent(tarea::setCreadaPor);
