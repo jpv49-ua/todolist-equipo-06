@@ -969,19 +969,74 @@ a.tarea-titulo:focus-visible {
     cursor: default;
 }
 
-.calendario td {
-    height: 7rem;
-    padding: .25rem;
-    vertical-align: top;
-    border: 1px solid var(--bs-border-color);
+/* Cada semana ocupa una fila de la tabla con una rejilla de 7 columnas: los días van debajo,
+   ocupando todas las filas de la rejilla, y las barras de las tareas encima, cada una en su carril */
+.calendario td.calendario-semana-celda {
+    padding: 0;
+    border: 0;
 }
 
-.calendario td.fuera-del-mes {
+.calendario-semana {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-height: 7rem;
+    padding-bottom: .25rem;
+}
+
+.calendario-dia {
+    grid-row: 1 / -1;
+    padding: .25rem;
+    border: 1px solid var(--bs-border-color);
+    border-top-width: 0;
+    border-left-width: 0;
+}
+
+.calendario-dia:first-child {
+    border-left-width: 1px;
+}
+
+.calendario tbody tr:first-child .calendario-dia {
+    border-top-width: 1px;
+}
+
+.calendario-dia.fuera-del-mes {
     background-color: rgba(var(--bs-body-color-rgb), .03);
 }
 
-.calendario td.fuera-del-mes .calendario-numero {
+.calendario-dia.fuera-del-mes .calendario-numero {
     color: var(--bs-secondary-color);
+}
+
+/* La barra de una tarea: de su primer día al último de la semana, encima de los días */
+.calendario-barra {
+    position: relative;
+    min-width: 0;
+    padding: 0 .25rem .125rem;
+}
+
+.calendario-barra .calendario-tarea {
+    margin-bottom: 0;
+}
+
+/* Si la tarea viene de la semana anterior o sigue en la siguiente, la barra llega hasta el borde
+   y ese lado queda recto, como en Google Calendar */
+.calendario-barra.continua-antes {
+    padding-left: 0;
+}
+
+.calendario-barra.continua-antes .calendario-tarea {
+    border-left-width: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.calendario-barra.continua-despues {
+    padding-right: 0;
+}
+
+.calendario-barra.continua-despues .calendario-tarea {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
 }
 
 .calendario-numero {
@@ -996,7 +1051,7 @@ a.tarea-titulo:focus-visible {
     font-weight: 500;
 }
 
-.calendario td.hoy .calendario-numero {
+.calendario-dia.hoy .calendario-numero {
     background-color: var(--acento);
     color: var(--acento-contraste);
 }
@@ -1079,7 +1134,12 @@ a.tarea-titulo:focus-visible {
     opacity: .5;
 }
 
-.calendario td.sobre {
+/* Mientras se arrastra, el ratón pasa a través de las barras hasta los días que hay debajo */
+.calendario.arrastrando-tarea .calendario-barra {
+    pointer-events: none;
+}
+
+.calendario-dia.sobre {
     background-color: rgba(var(--acento-rgb), .08);
     outline: 2px dashed var(--acento);
     outline-offset: -2px;

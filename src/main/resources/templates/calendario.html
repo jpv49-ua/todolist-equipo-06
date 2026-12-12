@@ -59,18 +59,34 @@
             </tr>
             </thead>
             <tbody>
-            <tr th:each="semana : ${calendario.semanas}">
-                <td th:each="dia : ${semana}" th:data-fecha="${dia.fecha}"
-                    th:classappend="${(dia.delMes ? '' : 'fuera-del-mes ') + (dia.hoy ? 'hoy' : '')}">
-                    <span class="calendario-numero" th:text="${dia.fecha.dayOfMonth}"
-                          th:attr="aria-current=${dia.hoy} ? 'date'"></span>
-                    <a th:each="tarea : ${dia.tareas}" class="calendario-tarea" draggable="true"
-                       th:classappend="'estado-' + ${tarea.estado?.name()}"
-                       th:href="@{${urlTareas + tarea.id}(volver=${urlActual})}"
-                       th:data-url="@{${urlTareas + tarea.id + '/fechas/mover'}}" th:data-dia="${dia.fecha}"
-                       th:title="${tarea.titulo}"
-                       th:style="${tarea.categorias.isEmpty()} ? null : '--color-categoria: ' + ${tarea.categorias[0].color.hex}"><th:block
-                       th:replace="fragments :: contenidoTareaCalendario (tarea=${tarea}, deEquipo=${deEquipo})"></th:block></a>
+            <!-- Cada semana es una rejilla de 7 columnas: debajo, los días (donde se suelta una tarea al
+                 arrastrarla); encima, una barra por tarea desde el día que empieza hasta el que acaba,
+                 cada una en su fila (carril), como en Google Calendar. -->
+            <tr th:each="semana, iterSemana : ${calendario.semanas}"
+                th:with="barras=${calendario.semanasBarras[iterSemana.index]}">
+                <td colspan="7" class="calendario-semana-celda">
+                    <div class="calendario-semana"
+                         th:style="'grid-template-rows: 2rem ' + (${barras.carriles} > 0 ? 'repeat(' + ${barras.carriles} + ', auto) ' : '') + '1fr'">
+                        <div th:each="dia, iterDia : ${semana}" class="calendario-dia" th:data-fecha="${dia.fecha}"
+                             th:classappend="${(dia.delMes ? '' : 'fuera-del-mes ') + (dia.hoy ? 'hoy' : '')}"
+                             th:style="'grid-column: ' + ${iterDia.count}">
+                            <span class="calendario-numero" th:text="${dia.fecha.dayOfMonth}"
+                                  th:attr="aria-current=${dia.hoy} ? 'date'"></span>
+                        </div>
+                        <div th:each="barra : ${barras.barras}" class="calendario-barra"
+                             th:classappend="${(barra.continuaAntes ? 'continua-antes ' : '') + (barra.continuaDespues ? 'continua-despues' : '')}"
+                             th:style="'grid-column: ' + ${barra.columna} + ' / span ' + ${barra.dias} + '; grid-row: ' + ${barra.carril + 1}"
+                             th:with="tarea=${barra.tarea}">
+                            <a class="calendario-tarea" draggable="true"
+                               th:classappend="'estado-' + ${tarea.estado?.name()}"
+                               th:href="@{${urlTareas + tarea.id}(volver=${urlActual})}"
+                               th:data-url="@{${urlTareas + tarea.id + '/fechas/mover'}}"
+                               th:data-dia="${semana[barra.columna - 1].fecha}" th:data-dias="${barra.dias}"
+                               th:title="${tarea.titulo}"
+                               th:style="${tarea.categorias.isEmpty()} ? null : '--color-categoria: ' + ${tarea.categorias[0].color.hex}"><th:block
+                               th:replace="fragments :: contenidoTareaCalendario (tarea=${tarea}, deEquipo=${deEquipo})"></th:block></a>
+                        </div>
+                    </div>
                 </td>
             </tr>
             </tbody>
