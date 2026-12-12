@@ -9,11 +9,14 @@
 
 <div class="container-fluid">
 
-    <div class="row mt-3">
-        <div class="col">
-            <h2 th:text="#{estadisticas.titulo}">Estadísticas</h2>
-            <p class="text-body-secondary" th:text="#{estadisticas.soloPersonales}"></p>
+    <div class="cabecera-pagina">
+        <div>
+            <h1 th:text="#{estadisticas.titulo}">Estadísticas</h1>
+            <p th:text="#{estadisticas.soloPersonales}"></p>
         </div>
+        <nav th:replace="fragments :: selectorVista (urlLista=${'/usuarios/' + usuario.id + '/tareas'},
+             urlCalendario=${'/usuarios/' + usuario.id + '/calendario'}, activa='estadisticas',
+             urlEstadisticas=${'/usuarios/' + usuario.id + '/estadisticas'})"></nav>
     </div>
 
     <div class="row">
@@ -21,7 +24,7 @@
             <ul th:replace="fragments :: leyendaEstadisticas"></ul>
 
             <section class="fila-estadisticas" aria-labelledby="titulo-mis-tareas">
-                <h3 id="titulo-mis-tareas" class="h6 mb-2" th:text="#{estadisticas.misTareas}">Mis tareas</h3>
+                <h2 id="titulo-mis-tareas" class="h6 mb-2" th:text="#{estadisticas.misTareas}">Mis tareas</h2>
                 <div th:replace="fragments :: barraEstadisticas (estadisticas=${estadisticas})"></div>
             </section>
         </div>

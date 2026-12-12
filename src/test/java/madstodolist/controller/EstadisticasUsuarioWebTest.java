@@ -18,6 +18,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import javax.servlet.http.Cookie;
 import java.util.Set;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
@@ -182,18 +183,79 @@ public class EstadisticasUsuarioWebTest {
     }
 
     @Test
-    public void elMenuEnlazaALasEstadisticasEnEscritorioYEnMovil() throws Exception {
+    public void elMenuLateralEnlazaALasEstadisticasYLaBarraInferiorNo() throws Exception {
         // GIVEN Ana logeada
         // WHEN entra en cualquier página
-        // THEN el menú lateral y la barra inferior enlazan a sus estadísticas, junto a sus tareas
-        this.mockMvc.perform(get("/about"))
-                .andExpect(content().string(allOf(
-                        stringContainsInOrder("class=\"menu-enlaces",
-                                "href=\"/usuarios/" + anaId + "/tareas\">Tareas</a>",
-                                "href=\"/usuarios/" + anaId + "/estadisticas\">Estadísticas</a>"),
-                        stringContainsInOrder("class=\"barra-inferior",
-                                "href=\"/usuarios/" + anaId + "/tareas\">Tareas</a>",
-                                "href=\"/usuarios/" + anaId + "/estadisticas\">Estadísticas</a>"))));
+        String html = this.mockMvc.perform(get("/about"))
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN el menú lateral (escritorio) enlaza a sus estadísticas, junto a sus tareas
+        assertThat(html).containsPattern("class=\"menu-enlaces[\\s\\S]*href=\"/usuarios/" + anaId
+                + "/tareas\">Tareas</a></li>\\s*<li><a [^>]*href=\"/usuarios/" + anaId
+                + "/estadisticas\">Estadísticas</a>");
+        // Y la barra inferior (móvil) no: en móvil se llega con el selector de vista
+        String barraInferior = html.substring(html.indexOf("class=\"barra-inferior"));
+        assertThat(barraInferior).doesNotContain("/estadisticas");
+    }
+
+    @Test
+    public void elSelectorDeVistaDelListadoTieneListaCalendarioYEstadisticas() throws Exception {
+        // GIVEN Ana logeada
+        // WHEN entra en su listado de tareas
+        // THEN el selector de vista tiene Lista (activa), Calendario y Estadísticas, en ese orden
+        this.mockMvc.perform(get("/usuarios/" + anaId + "/tareas"))
+                .andExpect(content().string(stringContainsInOrder(
+                        "class=\"selector-vista\"",
+                        "aria-current=\"page\"", ">Lista</a>",
+                        "href=\"/usuarios/" + anaId + "/calendario\">Calendario</a>",
+                        "href=\"/usuarios/" + anaId + "/estadisticas\">Estadísticas</a>",
+                        "</nav>")));
+    }
+
+    @Test
+    public void elSelectorDeVistaDelCalendarioTieneEstadisticas() throws Exception {
+        // GIVEN Ana logeada
+        // WHEN entra en su calendario
+        // THEN el selector de vista tiene Lista, Calendario (activa) y Estadísticas, en ese orden
+        this.mockMvc.perform(get("/usuarios/" + anaId + "/calendario"))
+                .andExpect(content().string(stringContainsInOrder(
+                        "class=\"selector-vista\"",
+                        "href=\"/usuarios/" + anaId + "/tareas\">Lista</a>",
+                        "aria-current=\"page\"", ">Calendario</a>",
+                        "href=\"/usuarios/" + anaId + "/estadisticas\">Estadísticas</a>",
+                        "</nav>")));
+    }
+
+    @Test
+    public void elSelectorDeVistaMarcaEstadisticasEnSuPagina() throws Exception {
+        // GIVEN Ana logeada
+        // WHEN entra en sus estadísticas
+        String html = this.mockMvc.perform(get(url))
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN el selector enlaza a la lista y al calendario y marca Estadísticas como la vista actual
+        String selector = html.substring(html.indexOf("class=\"selector-vista\""));
+        selector = selector.substring(0, selector.indexOf("</nav>"));
+        assertThat(selector).contains("href=\"/usuarios/" + anaId + "/tareas\">Lista</a>",
+                "href=\"/usuarios/" + anaId + "/calendario\">Calendario</a>");
+        assertThat(selector).containsPattern("<a[^>]*aria-current=\"page\"[^>]*>Estadísticas</a>");
+        assertThat(selector).doesNotContainPattern("aria-current=\"page\"[^>]*>(Lista|Calendario)</a>");
+    }
+
+    @Test
+    public void elSelectorDeVistaDeLasPaginasDeEquipoNoCambia() throws Exception {
+        // GIVEN Ana, miembro de un equipo
+        Long equipo = equipoService.crearEquipo("Proyecto", anaId).getId();
+
+        // WHEN entra en el equipo y en su calendario
+        // THEN el selector de vista sigue con solo Lista y Calendario
+        for (String pagina : new String[]{"/equipos/" + equipo, "/equipos/" + equipo + "/calendario"}) {
+            String html = this.mockMvc.perform(get(pagina))
+                    .andReturn().getResponse().getContentAsString();
+            String selector = html.substring(html.indexOf("class=\"selector-vista\""));
+            selector = selector.substring(0, selector.indexOf("</nav>"));
+            assertThat(selector).contains(">Lista</a>", ">Calendario</a>").doesNotContain("Estadísticas");
+        }
     }
 
     @Test

@@ -77,7 +77,6 @@
         <!-- Barra de pestañas inferior (solo en móvil) -->
         <nav class="barra-inferior d-lg-none" th:aria-label="#{menu.accesosRapidos}">
             <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a>
-            <a class="icono-estadisticas" th:aria-current="${ruta == rutaEstadisticas} ? 'page'" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}" th:text="#{menu.estadisticas}">Estadísticas</a>
             <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
             <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
                th:title="#{menu.nuevaTarea}"><span class="visually-hidden" th:text="#{menu.nuevaTarea}">Nueva tarea</span></a>
@@ -96,12 +95,16 @@
 </nav>
 
 <!-- Selector de vista Lista | Calendario, como el de Google Calendar. Va en la cabecera del listado
-     y del calendario (personal o de equipo); activa es 'lista' o 'calendario'. -->
+     y del calendario (personal o de equipo); activa es 'lista', 'calendario' o 'estadisticas'.
+     Con el parámetro opcional urlEstadisticas sale una tercera opción, Estadísticas (sin él, no sale):
+     en móvil es la forma de llegar a las estadísticas personales, que no están en la barra inferior. -->
 <nav th:fragment="selectorVista (urlLista, urlCalendario, activa)" class="selector-vista" th:aria-label="#{vista.etiqueta}">
     <a class="selector-vista-opcion icono-tareas" th:href="@{${urlLista}}"
        th:aria-current="${activa == 'lista'} ? 'page'" th:text="#{vista.lista}">Lista</a>
     <a class="selector-vista-opcion icono-calendario" th:href="@{${urlCalendario}}"
        th:aria-current="${activa == 'calendario'} ? 'page'" th:text="#{vista.calendario}">Calendario</a>
+    <a th:if="${urlEstadisticas != null}" class="selector-vista-opcion icono-estadisticas" th:href="@{${urlEstadisticas}}"
+       th:aria-current="${activa == 'estadisticas'} ? 'page'" th:text="#{vista.estadisticas}">Estadísticas</a>
 </nav>
 
 <!-- Pestañas del detalle de un equipo: Miembros (detalle) y Reparto (tablero por miembro) -->
