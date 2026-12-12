@@ -50,6 +50,7 @@
                        rutaCategorias=${'/usuarios/' + usuario.id + '/categorias'},
                        rutaCalendario=${'/usuarios/' + usuario.id + '/calendario'},
                        vencidas=${@contadoresTareas.vencidasOParaHoy(usuario.id)},
+                       conGitHub=${@estadoGitHub.vinculado(usuario.id)},
                        enDestacadas=${ruta == rutaTareas and param.vista != null and param.vista[0] == 'destacadas'}">
         <ul class="menu-enlaces">
             <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas<th:block
@@ -63,6 +64,16 @@
 
         <!-- Botón de modo claro/oscuro y desplegable con el nombre del usuario (o su email si no tiene nombre) -->
         <div class="menu-pie">
+            <!-- Cuenta conectada con GitHub (solo en escritorio; en el móvil va en el menú de usuario) -->
+            <a class="menu-github d-none d-lg-flex" th:if="${conGitHub}" th:href="@{/cuenta}"
+               title="Sincronización con GitHub activa. Se gestiona en Cuenta">
+                <svg th:replace="this :: iconoGitHub"></svg>
+                <span class="menu-github-texto">
+                    <span>Conectado con GitHub</span>
+                    <small th:if="${usuario.githubLogin != null}" th:text="'@' + ${usuario.githubLogin}">@usuario</small>
+                </span>
+                <span class="punto-conectado" aria-hidden="true"></span>
+            </a>
             <button th:replace="fragments :: botonTema ('menu-boton-tema')"></button>
             <div class="dropdown dropup menu-usuario">
                 <span th:replace="this :: avatarUsuario (persona=${usuario}, clases='avatar-menu')"></span>
@@ -70,6 +81,12 @@
                    data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
                    th:text="${nombreUsuario}"></a>
                 <div class="dropdown-menu dropdown-menu-end" aria-labelledby="menuUsuario">
+                    <a class="dropdown-item menu-github-movil d-lg-none" th:if="${conGitHub}" th:href="@{/cuenta}">
+                        <svg th:replace="this :: iconoGitHub"></svg>
+                        <span>Conectado con GitHub<th:block th:if="${usuario.githubLogin != null}"><br/><small
+                                class="text-body-secondary" th:text="'@' + ${usuario.githubLogin}">@usuario</small></th:block></span>
+                    </a>
+                    <div class="dropdown-divider d-lg-none" th:if="${conGitHub}"></div>
                     <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
                     <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#modalAtajos">Atajos de teclado <kbd>?</kbd></button>
                     <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
@@ -316,6 +333,12 @@
     <a th:if="${enlace != null}" class="btn" th:classappend="${claseBoton} ?: 'btn-primary'" th:href="@{${enlace}}"
        th:text="${textoEnlace}">Empezar</a>
 </div>
+
+<!-- Logo de GitHub (Octicons, licencia MIT), para el aviso de cuenta conectada -->
+<svg th:fragment="iconoGitHub" class="icono-github" xmlns="http://www.w3.org/2000/svg" width="18" height="18"
+     fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+    <path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/>
+</svg>
 
 <!-- Aviso de «Tareas» en el menú: cuántas pendientes vencieron o vencen hoy (ContadoresTareas). Se ve
      el número; el lector de pantalla lee «Tareas: 3 vencidas o para hoy». Nada si no hay ninguna. -->

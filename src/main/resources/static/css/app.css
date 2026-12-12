@@ -2487,3 +2487,61 @@ body:has(.aviso-deshacer) .aviso-flotante {
     color: var(--bs-body-color) !important;
     text-decoration: underline;
 }
+
+/* ---------- Cuenta conectada con GitHub (pie del panel izquierdo y menú de usuario en el móvil) ---------- */
+
+.menu-github {
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: .375rem .625rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    font-size: .8125rem;
+    line-height: 1.2;
+    color: var(--menu-texto);
+    text-decoration: none;
+}
+
+.menu-github:hover,
+.menu-github:focus-visible {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+    color: var(--menu-texto);
+}
+
+.menu-github .icono-github {
+    flex-shrink: 0;
+}
+
+.menu-github-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-weight: 500;
+}
+
+.menu-github-texto small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+/* Punto verde de «conectado» */
+.punto-conectado {
+    flex-shrink: 0;
+    width: .5rem;
+    height: .5rem;
+    margin-left: auto;
+    border-radius: 50%;
+    background-color: var(--bs-success);
+    box-shadow: 0 0 0 3px rgba(var(--bs-success-rgb), .2);
+}
+
+.menu-github-movil {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    line-height: 1.25;
+}
