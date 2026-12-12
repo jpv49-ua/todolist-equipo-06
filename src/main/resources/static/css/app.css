@@ -2379,3 +2379,77 @@ body:has(.aviso-deshacer) .aviso-flotante {
     background-color: rgba(var(--bs-danger-rgb), .15);
     color: var(--bs-danger-text-emphasis);
 }
+
+/* ---------- Estados vacíos con guía (fragments :: estadoVacio) ---------- */
+
+.estado-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+    max-width: 30rem;
+    margin: 2rem auto;
+    padding: 2rem 1.5rem;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .75rem;
+    text-align: center;
+}
+
+.estado-vacio-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background-color: rgba(var(--acento-rgb), .12);
+    color: var(--acento);
+}
+
+.estado-vacio-icono svg {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.estado-vacio-titulo {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.estado-vacio-frase {
+    margin: .25rem 0 0;
+    color: var(--bs-secondary-color);
+}
+
+/* Compacto: en una línea, encima del tablero de Estados */
+.estado-vacio-compacto {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    max-width: none;
+    margin: 0 0 1rem;
+    padding: .75rem 1rem;
+    text-align: left;
+}
+
+.estado-vacio-compacto .estado-vacio-icono {
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+.estado-vacio-compacto .estado-vacio-icono svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.estado-vacio-compacto .estado-vacio-texto {
+    flex: 1 1 12rem;
+}
+
+@media (max-width: 575.98px) {
+    .estado-vacio {
+        margin: 1.25rem 0;
+        padding: 1.5rem 1rem;
+    }
+}

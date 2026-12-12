@@ -71,6 +71,12 @@
         <span class="pista-reparto d-none d-lg-inline">Arrastra las tareas para cambiar su estado o su orden</span>
     </form>
 
+    <!-- Con filtros que no dejan ninguna tarea, se dice encima del tablero (sin filtros, cada columna vacía
+         ya dice «Suelta aquí una tarea») -->
+    <th:block th:if="${hayFiltros and columnas.?[!tareas.isEmpty()].isEmpty()}"><div th:replace="fragments :: estadoVacio (icono='filtro', titulo='Ninguna tarea coincide con los filtros',
+             enlace=@{/equipos/{id}/estados(id=${equipo.id},quitar=true)}, textoEnlace='Quitar filtros',
+             claseBoton='btn-outline-secondary btn-sm', compacto=true)"></div></th:block>
+
     <div class="tablero-contenedor">
         <div class="tablero-reparto tablero-estados" id="tableroEstados">
             <section class="columna-reparto columna-estado" th:each="c : ${columnas}" th:data-estado="${c.estado}"

@@ -48,9 +48,9 @@
 
         <!-- Hitos: primero los abiertos, por fecha límite -->
         <div class="col-lg-8 order-lg-1">
-            <p class="text-body-secondary" th:if="${#lists.isEmpty(hitos)}">
-                Todavía no hay hitos. Un hito agrupa las tareas que hay que terminar para una fecha, como una versión o una entrega.
-            </p>
+            <th:block th:if="${#lists.isEmpty(hitos)}"><div th:replace="fragments :: estadoVacio (icono='hitos', titulo='Todavía no hay hitos',
+                     texto='Un hito agrupa las tareas que hay que terminar para una fecha, como una versión o una entrega.',
+                     enlace='#nombre', textoEnlace='Crear un hito', claseBoton='btn-outline-primary')"></div></th:block>
             <article class="card hito-tarjeta mb-3" th:each="hito : ${hitos}" th:classappend="${hito.cerrado} ? 'hito-cerrado'">
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">

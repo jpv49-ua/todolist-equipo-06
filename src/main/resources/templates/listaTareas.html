@@ -89,10 +89,27 @@
         <a th:href="@{${urlQuitarBusqueda}}">Quitar búsqueda</a>
     </p>
 
-    <!-- Con un filtro de estado, el mensaje dice el estado; si no, depende de si se ven las completadas -->
-    <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas) and #strings.isEmpty(buscar)}"
-       th:text="${estadoSeleccionado != null} ? 'No hay tareas en estado «' + ${estadoSeleccionado.descripcion} + '».'
-                : (${verCompletadas} ? 'No hay tareas que mostrar.' : 'No hay tareas pendientes.')">No hay tareas que mostrar.</p>
+    <!-- Lista vacía sin búsqueda: un estado vacío que explica por qué y qué hacer (fragments :: estadoVacio).
+         En orden: no tiene ninguna tarea; la vista Destacadas; un filtro de estado; otros filtros; o
+         simplemente no le queda nada pendiente. -->
+    <th:block th:if="${#lists.isEmpty(tareas) and #strings.isEmpty(buscar)}"
+              th:with="urlNueva=@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})},
+                       urlQuitar=@{/usuarios/{id}/tareas(id=${usuario.id},quitar=true)}">
+        <th:block th:if="${@contadoresTareas.total(usuario.id) == 0}"><div th:replace="fragments :: estadoVacio (icono='tareas', titulo='Aún no tienes tareas',
+                 texto='Apunta aquí lo que tienes que hacer. Después podrás darle fechas, prioridad y categorías, y verlo en el calendario.',
+                 enlace=${urlNueva}, textoEnlace='Nueva tarea')"></div></th:block>
+        <th:block th:if="${@contadoresTareas.total(usuario.id) > 0 and vistaDestacadas}"><div th:replace="fragments :: estadoVacio (icono='estrella', titulo='No tienes tareas destacadas',
+                 texto='Marca una tarea con la estrella para tenerla a mano aquí.')"></div></th:block>
+        <th:block th:if="${@contadoresTareas.total(usuario.id) > 0 and !vistaDestacadas and estadoSeleccionado != null}"><div th:replace="fragments :: estadoVacio (icono='filtro', titulo='No hay tareas en estado «' + ${estadoSeleccionado.descripcion} + '».',
+                 texto='Prueba con otro estado o quita los filtros.', enlace=${urlQuitar}, textoEnlace='Quitar filtros',
+                 claseBoton='btn-outline-secondary')"></div></th:block>
+        <th:block th:if="${@contadoresTareas.total(usuario.id) > 0 and !vistaDestacadas and estadoSeleccionado == null and hayFiltros}"><div th:replace="fragments :: estadoVacio (icono='filtro', titulo='Ninguna tarea coincide con los filtros',
+                 texto='Cambia o quita algún filtro para ver más tareas.', enlace=${urlQuitar}, textoEnlace='Quitar filtros',
+                 claseBoton='btn-outline-secondary')"></div></th:block>
+        <th:block th:if="${@contadoresTareas.total(usuario.id) > 0 and !vistaDestacadas and estadoSeleccionado == null and !hayFiltros}"><div th:replace="fragments :: estadoVacio (icono='tareas', titulo='No hay tareas pendientes.',
+                 texto='¡Todo al día! Las completadas se ven con «Mostrar completadas y descartadas».',
+                 enlace=${urlNueva}, textoEnlace='Nueva tarea')"></div></th:block>
+    </th:block>
 
     <!-- Acciones en lote: las casillas de cada fila van a este formulario (atributo form). Al marcar
          alguna aparece la barra de acciones (lote.js). Prioridad y categoría van en la URL de su

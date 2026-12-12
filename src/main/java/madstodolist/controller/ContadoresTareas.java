@@ -24,6 +24,11 @@ public class ContadoresTareas {
                 .count();
     }
 
+    // Tareas personales en cualquier estado: con 0, Mis tareas vacía invita a crear la primera
+    public int total(Long idUsuario) {
+        return tareaService.allTareasUsuario(idUsuario).size();
+    }
+
     // Tareas personales vencidas: las que deja el filtro «Solo vencidas» de Mis tareas
     public long vencidasPersonales(Long idUsuario) {
         return tareaService.allTareasUsuario(idUsuario).stream().filter(TareaData::isVencida).count();

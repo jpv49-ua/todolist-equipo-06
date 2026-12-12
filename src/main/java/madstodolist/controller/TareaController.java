@@ -162,6 +162,7 @@ public class TareaController {
             session.setAttribute(FILTROS_SESION, query);
         }
         model.addAttribute("hayFiltros", !vistaDestacadas && !query.isEmpty());
+        model.addAttribute("vistaDestacadas", vistaDestacadas);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = OrdenTareas.aplica(
