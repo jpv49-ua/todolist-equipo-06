@@ -1381,6 +1381,11 @@ a.tarea-titulo:focus-visible {
         background-color: var(--bs-body-bg);
         box-shadow: 6px 0 12px -6px rgba(0, 0, 0, .18);
     }
+    /* Al ser sticky, sus menús quedarían por debajo de la tira de avatares (z-index 5):
+       mientras tiene uno abierto, la columna pasa por encima */
+    .columna-sin-asignar:has(.dropdown-menu.show) {
+        z-index: 6;
+    }
 }
 
 .columna-reparto.sobre,
