@@ -407,6 +407,14 @@
         th:text="${#strings.toUpperCase(#strings.substring(l, 0, 1))}" th:title="#{responsables.ajeno(${l})}"
         th:aria-label="|@${l}|" role="img"></span></span>
 
+<!-- Lo que va dentro de una tarea del calendario (cuadrícula y Agenda): su título y, en el del
+     equipo, los avatares de sus responsables, o el neutro si está sin asignar. Las condiciones van en
+     th:block porque th:replace se procesa antes que th:if y lo ignoraría. -->
+<th:block th:fragment="contenidoTareaCalendario (tarea, deEquipo)"><span class="calendario-tarea-titulo"
+        th:text="${tarea.titulo}"></span><th:block th:if="${deEquipo}"><span
+        th:replace="fragments :: avataresResponsables (tarea=${tarea})"></span><th:block th:if="${tarea.sinAsignar}"><span
+        th:replace="fragments :: avatarSinAsignar ('avatar-pequeno')"></span></th:block></th:block></th:block>
+
 <!-- Etiquetas de las categorías de una tarea en los listados, con su color -->
 <th:block th:fragment="etiquetasCategorias (tarea)"><span class="etiqueta-categoria"
         th:each="categoria : ${tarea.categorias}"><span class="punto-color" aria-hidden="true"

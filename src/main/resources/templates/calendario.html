@@ -3,10 +3,13 @@
 
 <!-- Calendario mensual de tareas, personal o de un equipo. El controlador pasa:
      calendario (CalendarioMes), titulo, subtitulo, urlCalendario (para cambiar de mes),
-     urlLista (vista de lista) y urlTareas (prefijo del enlace al detalle de cada tarea: urlTareas + id;
+     urlLista (vista de lista), deEquipo (true en el del equipo: muestra los responsables de cada tarea)
+     y urlTareas (prefijo del enlace al detalle de cada tarea: urlTareas + id;
      y de la URL para mover sus fechas al arrastrarla: urlTareas + id + /fechas/mover).
      En escritorio es una cuadrícula en la que se arrastran las tareas a otro día (calendario.js);
-     en el móvil, en su lugar, la Agenda: la lista de los días del mes que tienen tareas. -->
+     en el móvil, en su lugar, la Agenda: la lista de los días del mes que tienen tareas.
+     Cada tarea lleva el color de su categoría (--color-categoria) y su título,
+     con los responsables en el del equipo (fragments :: contenidoTareaCalendario). -->
 <head th:replace="fragments :: head (titulo=#{calendario.titulo})"></head>
 
 <body>
@@ -65,7 +68,9 @@
                        th:classappend="'estado-' + ${tarea.estado?.name()}"
                        th:href="@{${urlTareas + tarea.id}(volver=${urlActual})}"
                        th:data-url="@{${urlTareas + tarea.id + '/fechas/mover'}}" th:data-dia="${dia.fecha}"
-                       th:title="${tarea.titulo}" th:text="${tarea.titulo}"></a>
+                       th:title="${tarea.titulo}"
+                       th:style="${tarea.categorias.isEmpty()} ? null : '--color-categoria: ' + ${tarea.categorias[0].color.hex}"><th:block
+                       th:replace="fragments :: contenidoTareaCalendario (tarea=${tarea}, deEquipo=${deEquipo})"></th:block></a>
                 </td>
             </tr>
             </tbody>
@@ -83,7 +88,9 @@
                     </h3>
                     <a th:each="tarea : ${dia.tareas}" class="calendario-tarea"
                        th:classappend="'estado-' + ${tarea.estado?.name()}"
-                       th:href="@{${urlTareas + tarea.id}(volver=${urlActual})}" th:text="${tarea.titulo}"></a>
+                       th:href="@{${urlTareas + tarea.id}(volver=${urlActual})}"
+                       th:style="${tarea.categorias.isEmpty()} ? null : '--color-categoria: ' + ${tarea.categorias[0].color.hex}"><th:block
+                       th:replace="fragments :: contenidoTareaCalendario (tarea=${tarea}, deEquipo=${deEquipo})"></th:block></a>
                 </li>
             </th:block>
         </ol>
