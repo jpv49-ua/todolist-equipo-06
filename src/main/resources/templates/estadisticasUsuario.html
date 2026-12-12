@@ -27,6 +27,11 @@
                 <h2 id="titulo-mis-tareas" class="h6 mb-2" th:text="#{estadisticas.misTareas}">Mis tareas</h2>
                 <div th:replace="fragments :: barraEstadisticas (estadisticas=${estadisticas})"></div>
             </section>
+
+            <!--/* Gráficas personales: sin carga por miembro, que solo tiene sentido en un equipo */-->
+            <section th:replace="graficasEstadisticas :: graficaVencimientos (vencimientos=${graficas.vencimientos})"></section>
+            <section th:replace="graficasEstadisticas :: graficaCategorias (categorias=${graficas.categorias})"></section>
+            <section th:replace="graficasEstadisticas :: graficaAntiguedad (antiguedad=${graficas.antiguedad})"></section>
         </div>
     </div>
 </div>

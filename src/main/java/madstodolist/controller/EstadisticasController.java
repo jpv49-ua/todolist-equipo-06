@@ -66,6 +66,7 @@ public class EstadisticasController {
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("estadisticas", tareaService.estadisticasUsuario(idUsuario));
+        model.addAttribute("graficas", tareaService.graficasUsuario(idUsuario));
         return "estadisticasUsuario";
     }
 
