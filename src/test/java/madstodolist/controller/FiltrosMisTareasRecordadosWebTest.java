@@ -123,4 +123,20 @@ public class FiltrosMisTareasRecordadosWebTest {
                 .andExpect(redirectedUrl(estados + "?destacadas=true"))
                 .andExpect(flash().attribute("mensaje", "Tarea creada correctamente"));
     }
+
+    @Test
+    public void destacadasDelMenuEsUnaVistaQueNoCambiaLosFiltrosRecordados() throws Exception {
+        escenario();
+        mockMvc.perform(get(lista()).session(sesion).param("vencidas", "true")).andExpect(status().isOk());
+
+        // La vista Destacadas del menú no redirige, no guarda sus filtros y marca «Destacadas» en el menú
+        String destacadas = html(lista() + "?destacadas=true&vista=destacadas");
+        assertThat(destacadas).contains("aria-current=\"page\" href=\"" + lista() + "?destacadas=true&amp;vista=destacadas\">Destacadas</a>")
+                .doesNotContain("?quitar=true");
+        mockMvc.perform(get(lista()).session(sesion)).andExpect(redirectedUrl(lista() + "?vencidas=true"));
+
+        // Filtrar por destacadas desde el chip es Mis tareas: el menú marca «Tareas»
+        String filtrada = html(lista() + "?destacadas=true");
+        assertThat(filtrada).contains("aria-current=\"page\" href=\"" + lista() + "\">Tareas</a>");
+    }
 }

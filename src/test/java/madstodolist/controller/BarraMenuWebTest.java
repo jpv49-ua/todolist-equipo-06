@@ -171,7 +171,7 @@ public class BarraMenuWebTest {
                 .andExpect(content().string(stringContainsInOrder(
                         "class=\"menu-lateral",
                         "href=\"/usuarios/" + usuarioId + "/tareas\">Tareas</a>",
-                        "href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true\">Destacadas</a>",
+                        "href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true&amp;vista=destacadas\">Destacadas</a>",
                         "href=\"/equipos\">Equipos</a>",
                         // «Volver» de las categorías lleva a la página en la que se pulsó (ver Volver)
                         "href=\"/usuarios/" + usuarioId + "/categorias?volver=/about\">Mis categorías</a>")));
