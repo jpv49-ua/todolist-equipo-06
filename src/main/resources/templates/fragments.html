@@ -434,6 +434,16 @@
             </div>
         </div>
     </div>
+    <!-- Aviso flotante con el mensaje de éxito de la acción anterior («Tarea creada correctamente»…),
+         común a todas las páginas: abajo, encima de la barra de pestañas en el móvil, y se cierra solo
+         (interfaz.js). Estados y Reparto tienen su propio aviso, con Deshacer, para el mismo mensaje.
+         Los errores no van aquí: son alertas fijas en cada página. -->
+    <div class="aviso-reparto aviso-flotante alert-dismissible fade show" role="status"
+         th:if="${!#strings.isEmpty(mensaje) and #execInfo.processedTemplateName != 'estadosEquipo'
+                  and #execInfo.processedTemplateName != 'repartoEquipo'}">
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Cerrar el aviso"></button>
+    </div>
     <script th:src="@{/js/bootstrap.bundle.min.js}"></script>
     <script th:src="@{/js/tema.js}"></script>
     <script th:src="@{/js/cargando.js}"></script>

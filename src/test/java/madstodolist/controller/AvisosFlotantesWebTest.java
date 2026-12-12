@@ -70,7 +70,7 @@ public class AvisosFlotantesWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(ana);
 
         for (String url : new String[]{"/usuarios/" + ana + "/tareas", "/tareas/" + tarea, "/cuenta", "/equipos",
-                "/equipos/" + equipo, "/equipos/" + equipo + "/hitos", "/equipos/" + equipo + "/github",
+                "/equipos/" + equipo, "/equipos/" + equipo + "/hitos", "/equipos/" + equipo + "/categorias",
                 "/usuarios/" + ana + "/categorias", "/registrados"}) {
             String html = conFlash(url, "mensaje", "Todo guardado");
             assertThat(veces(html, "class=\"aviso-reparto aviso-flotante")).as(url).isEqualTo(1);

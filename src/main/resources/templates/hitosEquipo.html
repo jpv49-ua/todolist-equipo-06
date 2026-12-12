@@ -20,10 +20,6 @@
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='hitos')"></nav>
     <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
 
-    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-        <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
-    </div>
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <span th:text="${error}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>

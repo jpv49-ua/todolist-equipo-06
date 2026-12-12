@@ -53,8 +53,7 @@ public class InterfazJsWebTest {
     @Test
     public void interfazJsCierraSoloLosAvisosDeExito() throws Exception {
         assertThat(get200("/js/interfaz.js"))
-                .contains(".alert-success.alert-dismissible")
-                .contains("aviso-deshacer")
+                .contains(".aviso-flotante")
                 .contains("bootstrap.Alert.getOrCreateInstance");
     }
 

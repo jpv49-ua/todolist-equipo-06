@@ -96,16 +96,13 @@
         }
     });
 
-    // ---------- Avisos de éxito que se cierran solos ----------
-    // Los avisos verdes («Tarea guardada»…) se cierran a los 5 segundos. Si el ratón o el foco
-    // están encima, se espera a que salgan, para dar tiempo a leerlos. No se cierran solos los de
-    // error, el de Deshacer (deshacer.js tiene el suyo) ni los que llevan un enlace o un botón.
+    // ---------- Avisos flotantes que se cierran solos ----------
+    // El aviso flotante de éxito («Tarea guardada»…, fragments :: javascript) se cierra a los
+    // 5 segundos. Si el ratón o el foco están encima, se espera a que salgan, para dar tiempo a
+    // leerlo. Los errores son alertas fijas en la página y no se cierran solos; el aviso de
+    // Deshacer tiene su propio tiempo (deshacer.js).
     var ESPERA_AVISO = 5000;
-    document.querySelectorAll('.alert-success.alert-dismissible').forEach(function (aviso) {
-        if (aviso.classList.contains('aviso-deshacer')
-                || aviso.querySelector('a, button:not(.btn-close), form')) {
-            return;
-        }
+    document.querySelectorAll('.aviso-flotante').forEach(function (aviso) {
         var encima = false;
         var temporizador;
         function programa() {

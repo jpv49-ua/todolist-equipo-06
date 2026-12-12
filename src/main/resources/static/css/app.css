@@ -795,8 +795,9 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     font-weight: 500;
 }
 
-/* En móvil cada fila de la tabla se muestra como una tarjeta */
-@media (max-width: 767.98px) {
+/* En móvil y en pantallas medianas (tabletas, portátiles pequeños) cada fila de la tabla se
+   muestra como una tarjeta: por debajo de 1200 px las siete columnas no caben sin desbordar la página */
+@media (max-width: 1199.98px) {
     .tabla-tareas > thead {
         position: absolute;
         width: 1px;
@@ -2111,8 +2112,8 @@ body.con-barra-lote #contenido {
     }
 }
 
-@media (max-width: 767.98px) {
-    /* En las tarjetas, la casilla con más área táctil, y los datos alineados bajo el título */
+@media (max-width: 1199.98px) {
+    /* En las tarjetas, la casilla con más área táctil */
     .tabla-tareas .casilla-lote {
         width: 1.25rem;
         height: 1.25rem;
@@ -2162,4 +2163,35 @@ body.con-barra-lote #contenido {
 
 .vista-previa-markdown > :last-child {
     margin-bottom: 0;
+}
+
+/* ---------- Aviso flotante con el mensaje de éxito (fragments :: javascript) ---------- */
+
+/* Mismo aspecto y sitio que los avisos con Deshacer. Si también está el de Deshacer de un
+   borrado, este sube para no taparlo */
+body:has(.aviso-deshacer) .aviso-flotante {
+    bottom: 5.5rem;
+}
+
+@media (max-width: 991.98px) {
+    body:has(.aviso-deshacer) .aviso-flotante {
+        bottom: 9.75rem;
+    }
+}
+
+/* En la tabla (de 1200 px en adelante), la columna del título no se estrecha tanto como para
+   partir los títulos palabra a palabra, ahora que lleva también la casilla de selección; hasta
+   1400 px las fechas pasan de línea para dejarle sitio */
+@media (min-width: 1200px) {
+    .tabla-tareas > thead > tr > th:first-child,
+    .tabla-tareas .celda-titulo {
+        min-width: 9rem;
+    }
+}
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .tabla-tareas .celda-fechas {
+        white-space: normal;
+        min-width: 6.5rem;
+    }
 }
