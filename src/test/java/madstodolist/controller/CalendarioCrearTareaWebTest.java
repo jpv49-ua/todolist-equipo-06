@@ -114,4 +114,24 @@ public class CalendarioCrearTareaWebTest {
                 .andExpect(content().string(containsString("value=\"2026-12-18\"")))
                 .andExpect(content().string(containsString("/usuarios/" + usuarioId + "/calendario?mes=2026-12")));
     }
+
+    @Test
+    public void elCalendarioTieneLaVentanitaParaCrearUnaTareaQueVuelveAlMismoMes() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = usuarioLogeado();
+        String nueva = "/usuarios/" + usuarioId + "/tareas/nueva";
+
+        // WHEN abre su calendario en diciembre de 2026
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario").param("mes", "2026-12"))
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN está la ventanita: un formulario que crea la tarea con su título y sus fechas
+        // (Guardar) o la lleva al formulario completo (Más opciones), y vuelve a este mes
+        assertThat(html).containsPattern("<dialog[^>]*id=\"nuevaTareaCalendario\"");
+        assertThat(html).containsPattern("<form[^>]*method=\"post\"[^>]*action=\"" + nueva + "\"");
+        assertThat(html).contains("name=\"titulo\"", "name=\"fechaInicio\"", "name=\"fechaFin\"");
+        assertThat(html).containsPattern("name=\"volver\"\\s+value=\"/usuarios/" + usuarioId + "/calendario\\?mes=2026-12\"");
+        assertThat(html).containsPattern("<button[^>]*formmethod=\"get\"[^>]*formaction=\"" + nueva + "\"[^>]*>Más opciones<");
+        assertThat(html).containsPattern("<button[^>]*type=\"submit\"[^>]*>Guardar<");
+    }
 }
