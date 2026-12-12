@@ -145,4 +145,25 @@ public class ListadoUsuariosWebTest {
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(not(containsString("href=\"/registrados\""))));
     }
+
+    // El administrador busca usuarios por nombre o email, sin distinguir mayúsculas ni tildes
+    @Test
+    public void elListadoDeUsuariosTieneBuscador() throws Exception {
+        Long adminId = addUsuariosBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(adminId);
+
+        String html = this.mockMvc.perform(get("/registrados"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html).contains("name=\"buscar\"")
+                .contains("ana.garcia@gmail.com").contains("user@ua").doesNotContain("Quitar filtros");
+
+        html = this.mockMvc.perform(get("/registrados?buscar=garcia"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html).contains("ana.garcia@gmail.com").doesNotContain("user@ua")
+                .contains("value=\"garcia\"").contains("Quitar filtros");
+
+        html = this.mockMvc.perform(get("/registrados?buscar=zzz"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html).contains("Ningún usuario coincide con la búsqueda");
+    }
 }

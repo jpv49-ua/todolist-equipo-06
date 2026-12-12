@@ -1,19 +1,25 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{tareaEquipo.editar})"></head>
+<head th:replace="fragments :: head (titulo=#{tarea.tituloPestanaEditar(${tareaData.titulo})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid mt-4">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid mt-4">
 
     <div class="row">
         <div class="col-md-7">
 
-            <h2 th:text="#{editar.titulo}">Editar tarea</h2>
-            <p class="text-muted" th:text="#{equipo.encabezado(${equipo.nombre})}"></p>
+            <nav class="migas" th:aria-label="#{migas.aria}">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/estados(id=${equipo.id})}" th:text="${equipo.nombre}">Proyecto Web</a></li>
+                    <li class="breadcrumb-item active" aria-current="page" th:text="#{editar.titulo}"></li>
+                </ol>
+            </nav>
+            <h2 th:text="#{editar.titulo}"></h2>
 
             <div class="alert alert-danger alert-dismissible fade show" role="alert"
                  th:if="${!#strings.isEmpty(error)}">
@@ -29,11 +35,12 @@
                     <form id="formTarea" method="post"
                           th:action="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tareaData.id})}"
                           th:object="${tareaData}">
+                        <input type="hidden" name="volver" th:value="${volver}"/>
 
                         <div class="mb-3">
                             <label for="titulo" th:text="#{tareaEquipo.queHacer}">¿Qué hay que hacer?</label>
                             <input class="form-control" id="titulo" name="titulo" required
-                                   th:field="*{titulo}" type="text"/>
+                                   th:field="*{titulo}" type="text" maxlength="255"/>
                         </div>
 
                         <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
@@ -60,7 +67,7 @@
             </div>
 
             <div class="mt-3">
-                <a class="btn btn-link ps-0" th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="'← ' + #{categorias.volverAlEquipo}">&larr; Volver al equipo</a>
+                <a class="btn btn-link ps-0" th:href="@{${volver}}" th:text="'← ' + #{comun.volver}">&larr; Volver</a>
             </div>
 
         </div>

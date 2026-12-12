@@ -21,10 +21,10 @@
 
         <th:block th:replace="fragments :: botonesOAuth (#{login.separadorOAuth})"></th:block>
 
-        <form method="post" th:action="@{/login}" th:object="${loginData}">
+        <form method="post" th:action="@{/login}" th:object="${loginData}" data-sin-aviso>
             <div class="mb-3">
                 <label class="form-label" for="eMail" th:text="#{login.usuario}">Usuario</label>
-                <input id="eMail" class="form-control" name="eMail" th:placeholder="#{login.correo}" type="text" th:field="*{eMail}" required/>
+                <input id="eMail" class="form-control" autofocus name="eMail" th:placeholder="#{login.correo}" type="text" th:field="*{eMail}" required/>
             </div>
             <div class="mb-4">
                 <label class="form-label" for="password" th:text="#{login.password}">Contraseña</label>
@@ -33,8 +33,9 @@
             <button type="submit" class="btn btn-primary w-100" th:text="#{login.boton}">Login</button>
         </form>
         <p class="mt-4 mb-0 text-center small">
-            <a href="/registro" th:text="#{login.irARegistro}">Ir a registro</a> · <a href="/about" th:text="#{login.acercaDe}">Acerca de</a>
+            <a href="/registro" th:text="#{login.irARegistro}">Crear cuenta</a> · <a href="/about" th:text="#{login.acercaDe}">Acerca de</a>
         </p>
+        <p class="version-app mt-2 mb-0 text-end text-body-secondary" th:text="#{about.version(${@entornoInfo.version})}"></p>
     </div>
 </main>
 

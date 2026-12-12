@@ -7,17 +7,17 @@
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid mt-3">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid mt-3">
 
     <h2 th:text="#{equipoForm.nuevo}">Nuevo equipo</h2>
 
     <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
 
     <form method="post" th:action="@{/equipos/nuevo}" th:object="${equipoData}">
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
         <div class="mb-3">
             <label for="nombre" th:text="#{equipoForm.nombre}">Nombre del equipo:</label>
-            <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text"/>
+            <input class="form-control" id="nombre" autofocus name="nombre" required th:field="*{nombre}" type="text" maxlength="255"/>
         </div>
             <div class="mb-3">
                 <label class="form-label" th:text="#{equipoForm.acceso}">Acceso al equipo:</label>

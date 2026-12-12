@@ -18,7 +18,7 @@ public class EntornoInfoIdiomaTest {
     private EntornoInfo entorno(String url, String... perfiles) {
         MockEnvironment environment = new MockEnvironment();
         environment.setActiveProfiles(perfiles);
-        return new EntornoInfo(environment, url);
+        return new EntornoInfo(environment, url, "1.4.0-SNAPSHOT");
     }
 
     @AfterEach

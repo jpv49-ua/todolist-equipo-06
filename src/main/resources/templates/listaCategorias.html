@@ -21,7 +21,7 @@
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="row mt-3">
         <div class="col">
@@ -29,12 +29,8 @@
         </div>
     </div>
 
-    <div class="row mt-2" th:if="${!#strings.isEmpty(mensaje) or !#strings.isEmpty(error)}">
+    <div class="row mt-2" th:if="${!#strings.isEmpty(error)}">
         <div class="col-md-6">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
-            </div>
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
@@ -45,9 +41,10 @@
     <div class="row mt-2">
         <div class="col-md-6">
             <form class="d-flex flex-wrap align-items-center gap-2 mb-3" method="post" th:action="@{${urlCrear}}">
+                <input type="hidden" name="volver" th:value="${urlVolver}"/>
                 <label class="visually-hidden" for="nombre" th:text="#{categorias.nombre}">Nombre de la categoría</label>
                 <input class="form-control w-auto" id="nombre" name="nombre" type="text" required
-                       th:placeholder="#{categorias.nueva}"/>
+                       th:placeholder="#{categorias.nueva}" maxlength="255"/>
                 <div class="dropdown">
                     <button class="btn border dropdown-toggle" type="button" id="boton-color"
                             data-bs-toggle="dropdown" data-bs-display="static" aria-haspopup="true" aria-expanded="false" th:title="#{categorias.color}">
@@ -72,7 +69,8 @@
                 <button class="btn btn-outline-primary" type="submit" th:text="#{categorias.crear}">Crear categoría</button>
             </form>
 
-            <p class="text-muted" th:if="${#lists.isEmpty(categorias)}" th:text="#{categorias.ninguna}">Todavía no hay categorías.</p>
+            <th:block th:if="${#lists.isEmpty(categorias)}"><div th:replace="fragments :: estadoVacio (icono='categorias', titulo=#{categorias.vacio.titulo},
+                     texto=#{categorias.vacio.texto})"></div></th:block>
 
             <ul class="list-group" th:unless="${#lists.isEmpty(categorias)}">
                 <li class="list-group-item d-flex justify-content-between align-items-center"
@@ -82,15 +80,15 @@
                     <!-- Si es la label de un repositorio de GitHub, también se borra allí -->
                     <form class="d-inline" method="post" th:if="${categoria.enGitHub}"
                           th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
-                          th:data-confirmar="#{categorias.confirmarBorrarGitHub}"
-                          onsubmit="return confirm(this.getAttribute('data-confirmar'));">
+                          th:data-confirmar="#{categorias.confirmarBorrarGitHub}" th:data-confirmar-boton="#{categorias.borrar}">
+                        <input type="hidden" name="volver" th:value="${urlVolver}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"
                                 th:title="#{categorias.borrar}" th:aria-label="#{categorias.borrar}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                     </form>
                     <form class="d-inline" method="post" th:unless="${categoria.enGitHub}"
                           th:action="@{/categorias/{id}/borrar(id=${categoria.id})}"
-                          th:data-confirmar="#{categorias.confirmarBorrar}"
-                          onsubmit="return confirm(this.getAttribute('data-confirmar'));">
+                          th:data-confirmar="#{categorias.confirmarBorrar}" th:data-confirmar-boton="#{categorias.borrar}">
+                        <input type="hidden" name="volver" th:value="${urlVolver}"/>
                         <button class="btn btn-outline-danger btn-sm" type="submit"
                                 th:title="#{categorias.borrar}" th:aria-label="#{categorias.borrar}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                     </form>

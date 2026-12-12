@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{hitos.titulo})"></head>
+<head th:replace="fragments :: head (titulo=#{hitos.tituloPestana(${equipo.nombre})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="cabecera-pagina">
         <div>
@@ -20,10 +20,6 @@
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='hitos')"></nav>
     <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
 
-    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-        <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
-    </div>
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <span th:text="${error}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
@@ -36,7 +32,7 @@
                 <h2 class="h5" th:text="#{hitos.nuevo}">Nuevo hito</h2>
                 <div class="mb-2">
                     <label for="nombre" th:text="#{hitos.nombre}">Nombre</label>
-                    <input class="form-control" id="nombre" name="nombre" type="text" required th:placeholder="#{hitos.placeholder}"/>
+                    <input class="form-control" id="nombre" name="nombre" type="text" required th:placeholder="#{hitos.placeholder}" maxlength="255"/>
                 </div>
                 <div class="mb-2">
                     <label for="fechaLimite" th:text="#{hitos.fechaLimiteOpcional}">Fecha límite (opcional)</label>
@@ -44,7 +40,7 @@
                 </div>
                 <div class="mb-3">
                     <label for="descripcion" th:text="#{hitos.descripcionOpcional}">Descripción (opcional)</label>
-                    <textarea class="form-control" id="descripcion" name="descripcion" rows="3"></textarea>
+                    <textarea class="form-control" id="descripcion" name="descripcion" rows="3" maxlength="10000" data-contador data-vista-previa></textarea>
                 </div>
                 <button class="btn btn-primary" type="submit" th:text="#{hitos.crear}">Crear hito</button>
             </form>
@@ -52,9 +48,8 @@
 
         <!-- Hitos: primero los abiertos, por fecha límite -->
         <div class="col-lg-8 order-lg-1">
-            <p class="text-body-secondary" th:if="${#lists.isEmpty(hitos)}" th:text="#{hitos.vacio}">
-                Todavía no hay hitos. Un hito agrupa las tareas que hay que terminar para una fecha, como una versión o una entrega.
-            </p>
+            <th:block th:if="${#lists.isEmpty(hitos)}"><div th:replace="fragments :: estadoVacio (icono='hitos', titulo=#{hitos.vacioTitulo},
+                     texto=#{hitos.vacioTexto})"></div></th:block>
             <article class="card hito-tarjeta mb-3" th:each="hito : ${hitos}" th:classappend="${hito.cerrado} ? 'hito-cerrado'">
                 <div class="card-body">
                     <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
@@ -87,15 +82,13 @@
                             </form>
                             <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
                                   th:unless="${hito.githubMilestone != null}"
-                                  th:data-confirmar="#{hitos.confirmarBorrar}"
-                                  onsubmit="return confirm(this.getAttribute('data-confirmar'));">
+                                  th:data-confirmar="#{hitos.confirmarBorrar}" th:data-confirmar-boton="#{hitos.borrar}">
                                 <button class="boton-icono peligro" type="submit" th:title="#{hitos.borrar}" th:aria-label="#{hitos.borrar}"><svg
                                         th:replace="fragments :: iconoBorrar"></svg></button>
                             </form>
                             <form method="post" th:action="@{/equipos/{id}/hitos/{idHito}/borrar(id=${equipo.id},idHito=${hito.id})}"
                                   th:if="${hito.githubMilestone != null}"
-                                  th:data-confirmar="#{hitos.confirmarBorrarGitHub}"
-                                  onsubmit="return confirm(this.getAttribute('data-confirmar'));">
+                                  th:data-confirmar="#{hitos.confirmarBorrarGitHub}" th:data-confirmar-boton="#{hitos.borrar}">
                                 <button class="boton-icono peligro" type="submit" th:title="#{hitos.borrar}" th:aria-label="#{hitos.borrar}"><svg
                                         th:replace="fragments :: iconoBorrar"></svg></button>
                             </form>

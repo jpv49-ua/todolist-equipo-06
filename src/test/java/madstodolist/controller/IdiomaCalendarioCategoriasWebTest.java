@@ -101,8 +101,8 @@ public class IdiomaCalendarioCategoriasWebTest {
                         containsString("title=\"Gray\""),
                         containsString("title=\"Turquoise\""),
                         containsString(">Create category</button>"),
-                        containsString("No categories yet."),
-                        containsString("← Back to my tasks"))));
+                        containsString("There are no categories yet"),
+                        containsString(">← Back</a>"))));
 
         // y con una categoría, el botón de borrar y su confirmación también
         categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa", ColorCategoriaEnum.AZUL);
@@ -144,7 +144,7 @@ public class IdiomaCalendarioCategoriasWebTest {
         this.mockMvc.perform(get("/equipos/" + equipo + "/categorias").cookie(INGLES))
                 .andExpect(content().string(allOf(
                         containsString("<h2>Categories of team Proyecto</h2>"),
-                        containsString("← Back to the team"))));
+                        containsString(">← Back</a>"))));
         this.mockMvc.perform(post("/equipos/" + equipo + "/categorias").cookie(INGLES).param("nombre", "Diseño"))
                 .andExpect(flash().attribute("error", "The team already has a category called Diseño"));
     }

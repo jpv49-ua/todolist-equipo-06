@@ -78,16 +78,33 @@ public class CategoriaController {
 
     // Categorías personales
 
+    // Adónde lleva «Volver» desde una lista de categorías: la página desde la que se abrió
+    // (ver Volver), salvo que sea la propia lista; si no, la de siempre
+    private static String urlVolver(String volver, String lista, String porDefecto) {
+        String url = Volver.seguro(volver, porDefecto);
+        return url.equals(lista) || url.startsWith(lista + "?") ? porDefecto : url;
+    }
+
+    // Vuelve a la lista de categorías sin perder adónde lleva su «Volver»
+    private static String redirigeALista(String lista, String volver, RedirectAttributes flash) {
+        if (Volver.esRutaLocal(volver)) {
+            flash.addAttribute("volver", volver);
+        }
+        return "redirect:" + lista;
+    }
+
     @GetMapping("/usuarios/{id}/categorias")
-    public String listaCategoriasUsuario(@PathVariable(value="id") Long idUsuario, Model model) {
+    public String listaCategoriasUsuario(@PathVariable(value="id") Long idUsuario,
+                                         @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado(idUsuario);
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("titulo", mensajes.texto("menu.misCategorias"));
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         model.addAttribute("urlCrear", "/usuarios/" + idUsuario + "/categorias");
-        model.addAttribute("urlVolver", "/usuarios/" + idUsuario + "/tareas");
-        model.addAttribute("textoVolver", mensajes.texto("categorias.volverATareas"));
+        model.addAttribute("urlVolver", urlVolver(volver, "/usuarios/" + idUsuario + "/categorias",
+                "/usuarios/" + idUsuario + "/tareas"));
+        model.addAttribute("textoVolver", mensajes.texto("comun.volver"));
         model.addAttribute("colores", ColorCategoriaEnum.values());
         return "listaCategorias";
     }
@@ -96,6 +113,7 @@ public class CategoriaController {
     public String nuevaCategoriaUsuario(@PathVariable(value="id") Long idUsuario,
                                         @RequestParam(required = false) String nombre,
                                         @RequestParam(required = false) ColorCategoriaEnum color,
+                                        @RequestParam(value="volver", required=false) String volver,
                                         RedirectAttributes flash) {
         comprobarUsuarioLogeado(idUsuario);
         try {
@@ -104,13 +122,14 @@ public class CategoriaController {
         } catch (CategoriaServiceException e) {
             flash.addFlashAttribute("error", mensajes.error(e));
         }
-        return "redirect:/usuarios/" + idUsuario + "/categorias";
+        return redirigeALista("/usuarios/" + idUsuario + "/categorias", volver, flash);
     }
 
     // Categorías de equipo
 
     @GetMapping("/equipos/{id}/categorias")
-    public String listaCategoriasEquipo(@PathVariable(value="id") Long idEquipo, Model model) {
+    public String listaCategoriasEquipo(@PathVariable(value="id") Long idEquipo,
+                                        @RequestParam(value="volver", required=false) String volver, Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
@@ -118,8 +137,9 @@ public class CategoriaController {
         model.addAttribute("titulo", mensajes.texto("categorias.deEquipo", equipo.getNombre()));
         model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
         model.addAttribute("urlCrear", "/equipos/" + idEquipo + "/categorias");
-        model.addAttribute("urlVolver", "/equipos/" + idEquipo);
-        model.addAttribute("textoVolver", mensajes.texto("categorias.volverAlEquipo"));
+        model.addAttribute("urlVolver", urlVolver(volver, "/equipos/" + idEquipo + "/categorias",
+                "/equipos/" + idEquipo));
+        model.addAttribute("textoVolver", mensajes.texto("comun.volver"));
         model.addAttribute("colores", ColorCategoriaEnum.values());
         return "listaCategorias";
     }
@@ -128,6 +148,7 @@ public class CategoriaController {
     public String nuevaCategoriaEquipo(@PathVariable(value="id") Long idEquipo,
                                        @RequestParam(required = false) String nombre,
                                        @RequestParam(required = false) ColorCategoriaEnum color,
+                                       @RequestParam(value="volver", required=false) String volver,
                                        RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -137,13 +158,14 @@ public class CategoriaController {
         } catch (CategoriaServiceException e) {
             flash.addFlashAttribute("error", mensajes.error(e));
         }
-        return "redirect:/equipos/" + idEquipo + "/categorias";
+        return redirigeALista("/equipos/" + idEquipo + "/categorias", volver, flash);
     }
 
     // Borra una categoría personal del usuario logeado o de uno de sus equipos.
     // Las tareas que la tenían se quedan sin categoría.
     @PostMapping("/categorias/{id}/borrar")
-    public String borrarCategoria(@PathVariable(value="id") Long idCategoria, RedirectAttributes flash) {
+    public String borrarCategoria(@PathVariable(value="id") Long idCategoria,
+                                  @RequestParam(value="volver", required=false) String volver, RedirectAttributes flash) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         CategoriaData categoria = categoriaService.findById(idCategoria);
         if (categoria == null)
@@ -160,6 +182,6 @@ public class CategoriaController {
 
         categoriaService.borraCategoria(idCategoria);
         flash.addFlashAttribute("mensaje", mensajes.texto("categorias.borrada"));
-        return "redirect:" + urlVolver;
+        return redirigeALista(urlVolver, volver, flash);
     }
 }

@@ -282,29 +282,6 @@ public class CategoriaWebTest {
     }
 
     @Test
-    public void detalleEquipoMuestraYFiltraPorCategoria() throws Exception {
-        Long miembroId = addUsuarioBD("user@ua");
-        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
-        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
-        Long platos = tareaService.nuevaTareaEquipo(equipoId, miembroId, "Limpiar los platos").getId();
-        tareaService.nuevaTareaEquipo(equipoId, null, "Pagar la luz");
-        Long cocina = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina").getId();
-        tareaService.asignaCategorias(platos, Set.of(cocina));
-        when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
-
-        this.mockMvc.perform(get("/equipos/" + equipoId))
-                .andExpect(content().string(allOf(
-                        containsString("Limpiar los platos"),
-                        containsString("Pagar la luz"),
-                        containsString("Cocina"))));
-
-        this.mockMvc.perform(get("/equipos/" + equipoId).param("categoria", cocina.toString()))
-                .andExpect(content().string(allOf(
-                        containsString("Limpiar los platos"),
-                        not(containsString("Pagar la luz")))));
-    }
-
-    @Test
     public void nuevaYEditarTareaDeEquipoConCategoria() throws Exception {
         Long miembroId = addUsuarioBD("user@ua");
         Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
@@ -434,7 +411,7 @@ public class CategoriaWebTest {
         tareaService.asignaCategorias(tareaId, Set.of(cocina));
         when(managerUserSession.usuarioLogeado()).thenReturn(miembroId);
 
-        this.mockMvc.perform(get("/equipos/" + equipoId))
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/estados"))
                 .andExpect(content().string(containsString("background-color: " + ColorCategoriaEnum.VERDE.getHex())));
     }
 }

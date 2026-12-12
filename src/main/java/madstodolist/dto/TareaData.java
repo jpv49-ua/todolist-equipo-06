@@ -262,6 +262,20 @@ public class TareaData implements Serializable {
         this.fechaFin = fechaFin;
     }
 
+    // Vencida: su fecha de fin ya pasó y no está hecha ni descartada (como HitoData.isRetrasado)
+    public boolean isVencida() {
+        return sinTerminar() && fechaFin != null && fechaFin.isBefore(LocalDate.now());
+    }
+
+    // Vence hoy: su fecha de fin es hoy y no está hecha ni descartada
+    public boolean isVenceHoy() {
+        return sinTerminar() && fechaFin != null && fechaFin.isEqual(LocalDate.now());
+    }
+
+    private boolean sinTerminar() {
+        return estado != EstadoTareaEnum.DONE && estado != EstadoTareaEnum.DESCARTADA;
+    }
+
     public RecurrenciaTareaEnum getRecurrencia() {
         return recurrencia;
     }

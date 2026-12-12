@@ -7,21 +7,17 @@
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="row mt-3">
         <div class="col">
             <h2 th:text="#{equipos.encabezado}">Listado de equipos</h2>
-            <a class="btn btn-outline-success" th:href="@{/equipos/nuevo}" th:text="#{equipos.crear}">Crear equipo</a>
+            <a data-atajo="nueva" class="btn btn-outline-success" th:href="@{/equipos/nuevo}" th:text="#{equipos.crear}">Crear equipo</a>
         </div>
     </div>
 
-    <div class="row mt-3" th:if="${!#strings.isEmpty(mensaje) or !#strings.isEmpty(error)}">
+    <div class="row mt-3" th:if="${!#strings.isEmpty(error)}">
         <div class="col">
-            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-                <span th:text="${mensaje}"></span>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
-            </div>
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
@@ -29,19 +25,48 @@
         </div>
     </div>
 
+    <!-- Buscador: por nombre (sin distinguir mayúsculas ni tildes) y solo los míos -->
+    <form class="row g-2 align-items-center mt-3" method="get" th:action="@{/equipos}" role="search">
+        <div class="col-sm-6 col-lg-4">
+            <label class="visually-hidden" for="buscarEquipo" th:text="#{equipos.buscar}">Buscar equipo</label>
+            <input data-atajo="buscar" class="form-control" type="search" id="buscarEquipo" name="buscar" th:value="${buscar}"
+                   th:placeholder="#{equipos.buscar}"/>
+        </div>
+        <div class="col-auto">
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" role="switch" id="mios" name="mios" value="true"
+                       th:checked="${mios}" onchange="this.form.submit()"/>
+                <label class="form-check-label" for="mios" th:text="#{equipos.soloMios}">Solo mis equipos</label>
+            </div>
+        </div>
+        <div class="col-auto">
+            <button class="btn btn-outline-primary" type="submit" th:text="#{equipos.botonBuscar}">Buscar</button>
+            <a class="btn btn-link" th:if="${filtrando}" th:href="@{/equipos}" th:text="#{lista.quitarFiltros}">Quitar filtros</a>
+        </div>
+    </form>
     <div class="row mt-3">
         <div class="col">
-            <table class="table table-striped">
+            <!-- Sin equipos: no hay ninguno, no está en ninguno («Solo mis equipos») o la búsqueda no da nada -->
+            <th:block th:if="${#lists.isEmpty(equipos)}">
+                <th:block th:if="${!filtrando}"><div th:replace="fragments :: estadoVacio (icono='equipos', titulo=#{equipos.vacio.titulo},
+                         texto=#{equipos.vacio.texto},
+                         enlace='/equipos/nuevo', textoEnlace=#{equipos.crear})"></div></th:block>
+                <th:block th:if="${filtrando and mios and #strings.isEmpty(buscar)}"><div th:replace="fragments :: estadoVacio (icono='equipos', titulo=#{equipos.vacioMios.titulo},
+                         texto=#{equipos.vacioMios.texto}, enlace='/equipos', textoEnlace=#{equipos.vacioMios.enlace},
+                         claseBoton='btn-outline-secondary')"></div></th:block>
+                <th:block th:if="${filtrando and !(mios and #strings.isEmpty(buscar))}"><div th:replace="fragments :: estadoVacio (icono='filtro', titulo=#{equipos.vacioBusqueda.titulo},
+                         texto=#{equipos.vacioBusqueda.texto}, enlace='/equipos', textoEnlace=#{lista.quitarFiltros},
+                         claseBoton='btn-outline-secondary')"></div></th:block>
+            </th:block>
+            <table class="table table-striped" th:unless="${#lists.isEmpty(equipos)}">
                 <thead>
                 <tr>
-                    <th>Id</th>
                     <th th:text="#{equipos.col.nombre}">Nombre</th>
                     <th th:text="#{equipos.col.acciones}">Acciones</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="equipo: ${equipos}">
-                    <td th:text="${equipo.id}"></td>
                     <td>
                         <a th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="${equipo.nombre}"></a>
                         <span class="badge bg-secondary ms-1" th:if="${equipo.privado}" th:text="#{equipos.privado}">Privado</span>
@@ -51,27 +76,29 @@
                            th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="#{equipos.verMiembros}">Ver miembros</a>
                         <form class="d-inline" method="post" th:if="${idsEquiposUsuario.contains(equipo.id)}"
                               th:action="@{/equipos/{id}/salir(id=${equipo.id})}">
+                            <input type="hidden" name="volver" th:value="${urlActual}"/>
                             <button class="btn btn-outline-danger btn-sm" type="submit" th:text="#{equipos.salir}">Salir</button>
                         </form>
                         <form class="d-inline" method="post"
                               th:unless="${idsEquiposUsuario.contains(equipo.id) or (equipo.privado and !usuario.admin)}"
                               th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
+                            <input type="hidden" name="volver" th:value="${urlActual}"/>
                             <button class="btn btn-outline-success btn-sm" type="submit" th:text="#{equipos.unirme}">Unirme</button>
                         </form>
                       <a class="btn btn-outline-success btn-sm"
                             th:if="${!idsEquiposUsuario.contains(equipo.id) and equipo.privado
                             and !usuario.admin and !idsEquiposSolicitados.contains(equipo.id)}"
-                            th:href="@{/equipos/{id}/unirse(id=${equipo.id})}" th:text="#{equipos.unirme}">Unirme</a>
+                            th:href="@{/equipos/{id}/unirse(id=${equipo.id},volver=${urlActual})}" th:text="#{equipos.unirme}">Unirme</a>
                         <span class="badge bg-warning text-dark"
                               th:if="${!idsEquiposUsuario.contains(equipo.id)
                                       and idsEquiposSolicitados.contains(equipo.id)}" th:text="#{equipos.solicitudEnviada}">Solicitud enviada</span>
                         <a class="btn btn-outline-primary btn-sm" th:if="${usuario.admin}"
-                           th:href="@{/equipos/{id}/editar(id=${equipo.id})}"
+                           th:href="@{/equipos/{id}/editar(id=${equipo.id},volver=${urlActual})}"
                            th:title="#{equipos.editar}" th:aria-label="#{equipos.editar}"><svg th:replace="fragments :: iconoEditar"></svg></a>
                         <form class="d-inline" method="post" th:if="${usuario.admin}"
                               th:action="@{/equipos/{id}/eliminar(id=${equipo.id})}"
-                              th:data-confirmar="#{equipos.confirmarEliminar}"
-                              onsubmit="return confirm(this.getAttribute('data-confirmar'));">
+                              th:data-confirmar="#{equipos.confirmarEliminar}" th:data-confirmar-boton="#{equipos.eliminar}">
+                            <input type="hidden" name="volver" th:value="${urlActual}"/>
                             <button class="btn btn-outline-danger btn-sm" type="submit"
                                     th:title="#{equipos.eliminar}" th:aria-label="#{equipos.eliminar}"><svg th:replace="fragments :: iconoBorrar"></svg></button>
                         </form>

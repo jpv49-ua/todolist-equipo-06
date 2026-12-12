@@ -238,6 +238,8 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
     display: flex;
     align-items: center;
     gap: .25rem;
+    /* Puede encogerse (el nombre del usuario se corta) para que la barra del móvil quepa con la lupa */
+    min-width: 0;
 }
 
 .menu-boton-tema {
@@ -301,6 +303,31 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .menu-usuario-nombre:hover {
     color: var(--bs-body-color);
+}
+
+/* En el móvil la barra de arriba solo deja ver unas letras del nombre: se queda el avatar y el enlace
+   del nombre (que abre el menú) lo cubre sin verse, con el nombre para el lector de pantalla y una
+   zona de 44 px para el dedo */
+@media (max-width: 575.98px) {
+    .menu-usuario {
+        position: relative;
+    }
+
+    .menu-usuario-nombre {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        min-height: 44px;
+        max-width: none;
+        transform: translate(-50%, -50%);
+        font-size: 0;
+        color: transparent;
+    }
+
+    .menu-usuario-nombre::after {
+        display: none;
+    }
 }
 
 /* ---------- Menú: columna fija a la izquierda en escritorio ---------- */
@@ -430,6 +457,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 /* ---------- Iconos de los enlaces del menú (máscaras SVG coloreadas con currentColor) ---------- */
 
+.icono-hoy::before,
 .icono-tareas::before,
 .icono-estadisticas::before,
 .icono-estrella::before,
@@ -457,6 +485,10 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .icono-estrella {
     --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E");
+}
+
+.icono-hoy {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E");
 }
 
 .icono-calendario {
@@ -745,6 +777,15 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .tarea-titulo {
     font-weight: 500;
     overflow-wrap: anywhere;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+/* El nombre es un enlace al detalle: se subraya al pasar el ratón o con el foco */
+a.tarea-titulo:hover,
+a.tarea-titulo:focus-visible {
+    color: var(--acento);
+    text-decoration: underline;
 }
 
 .tarea-hecha .tarea-titulo,
@@ -838,8 +879,9 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     font-weight: 500;
 }
 
-/* En móvil cada fila de la tabla se muestra como una tarjeta */
-@media (max-width: 767.98px) {
+/* En móvil y en pantallas medianas (tabletas, portátiles pequeños) cada fila de la tabla se
+   muestra como una tarjeta: por debajo de 1200 px las siete columnas no caben sin desbordar la página */
+@media (max-width: 1199.98px) {
     .tabla-tareas > thead {
         position: absolute;
         width: 1px;
@@ -872,8 +914,9 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     }
 
     .tabla-tareas .celda-titulo { order: 0; flex-basis: 100%; }
-    .tabla-tareas .celda-descripcion { order: 1; flex-basis: 100%; padding-left: 1.5rem; }
-    .tabla-tareas .celda-categoria { order: 2; padding-left: 1.5rem; }
+    /* Alineadas bajo el título, que va detrás de la casilla de selección y la estrella */
+    .tabla-tareas .celda-descripcion { order: 1; flex-basis: 100%; padding-left: 3.4rem; }
+    .tabla-tareas .celda-categoria { order: 2; padding-left: 3.4rem; }
     .tabla-tareas .celda-prioridad { order: 2; }
     .tabla-tareas .celda-fechas { order: 2; }
     .tabla-tareas .celda-estado { order: 3; }
@@ -988,6 +1031,87 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     text-decoration: line-through;
 }
 
+/* Arrastrar una tarea a otro día (calendario.js) */
+.calendario-tarea[draggable] {
+    cursor: grab;
+}
+
+.calendario-tarea.arrastrando {
+    opacity: .5;
+}
+
+.calendario td.sobre {
+    background-color: rgba(var(--acento-rgb), .08);
+    outline: 2px dashed var(--acento);
+    outline-offset: -2px;
+}
+
+/* Agenda: en el móvil sustituye a la cuadrícula, que no cabe */
+.agenda,
+.agenda-vacia {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .calendario-contenedor,
+    .ayuda-arrastrar {
+        display: none;
+    }
+
+    .agenda {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .agenda-vacia {
+        display: block;
+    }
+
+    .agenda-dia {
+        padding: .625rem .75rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: .5rem;
+    }
+
+    /* Al situarse en hoy, que no quede debajo de la barra superior */
+    .agenda-dia {
+        scroll-margin-top: 5rem;
+    }
+
+    .agenda-dia.hoy {
+        border-color: var(--acento);
+    }
+
+    .agenda-fecha {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin-bottom: .375rem;
+        font-size: .9375rem;
+        font-weight: 600;
+    }
+
+    .agenda-hoy {
+        padding: 0 .5rem;
+        border-radius: 1rem;
+        font-size: .75rem;
+        background-color: var(--acento);
+        color: var(--acento-contraste);
+    }
+
+    /* En la agenda caben los títulos enteros y se pulsan mejor con el dedo */
+    .agenda .calendario-tarea {
+        margin-bottom: .25rem;
+        padding: .375rem .625rem;
+        white-space: normal;
+        font-size: .875rem;
+    }
+}
+
 /* ---------- Login y registro (sin menú): formulario centrado en una tarjeta ---------- */
 
 .pagina-acceso {
@@ -1016,9 +1140,27 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     gap: 1.5rem;
     margin-bottom: 1.25rem;
     border-bottom: 1px solid var(--bs-border-color);
+    /* Si no caben (en el móvil), se desplazan dentro de su franja en lugar de ensanchar la página.
+       position: relative para que los textos ocultos de los contadores (visually-hidden, absolutos)
+       también queden dentro y no ensanchen la página */
+    position: relative;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pestanas::-webkit-scrollbar {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .pestanas {
+        gap: 1rem;
+    }
 }
 
 .pestana {
+    flex-shrink: 0;
+    white-space: nowrap;
     padding: .625rem 0;
     font-size: .875rem;
     font-weight: 600;
@@ -1033,6 +1175,32 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .pestana[aria-selected="true"] {
     color: var(--bs-body-color);
     box-shadow: inset 0 -2px 0 var(--acento);
+}
+
+/* Número de una pestaña del equipo (miembros, tareas pendientes, hitos abiertos), como en GitHub */
+.contador-pestana {
+    display: inline-block;
+    min-width: 1.25rem;
+    margin-left: .375rem;
+    padding: 0 .375rem;
+    border-radius: 2rem;
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: center;
+    color: var(--bs-body-color);
+    background-color: var(--bs-secondary-bg);
+}
+
+/* Punto de aviso en Miembros: hay solicitudes para entrar que el líder tiene que decidir */
+.aviso-pestana {
+    display: inline-block;
+    width: .5rem;
+    height: .5rem;
+    margin-left: .25rem;
+    vertical-align: super;
+    border-radius: 50%;
+    background-color: var(--bs-warning);
 }
 
 .enlace-volver {
@@ -1101,7 +1269,6 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .avatar-color-7 { --av-fondo: #ffedd5; --av-texto: #9a3412; }
 .avatar-color-8 { --av-fondo: #fae8ff; --av-texto: #86198f; }
 .avatar-color-9 { --av-fondo: #e2e8f0; --av-texto: #334155; }
-.avatar-sin-asignar { --av-fondo: #e7e5e4; --av-texto: #57534e; }
 /* Assignee de GitHub que no es del equipo: gris y con borde discontinuo */
 .avatar-github { --av-fondo: #f5f5f4; --av-texto: #44403c; border: 1px dashed currentColor; }
 .columna-ajena .columna-reparto-cabecera { flex-wrap: wrap; }
@@ -1117,7 +1284,6 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 [data-bs-theme="dark"] .avatar-color-7 { --av-fondo: #7c2d12; --av-texto: #fed7aa; }
 [data-bs-theme="dark"] .avatar-color-8 { --av-fondo: #701a75; --av-texto: #f5d0fe; }
 [data-bs-theme="dark"] .avatar-color-9 { --av-fondo: #334155; --av-texto: #e2e8f0; }
-[data-bs-theme="dark"] .avatar-sin-asignar { --av-fondo: #292524; --av-texto: #d6d3d1; }
 [data-bs-theme="dark"] .avatar-github { --av-fondo: #1c1917; --av-texto: #d6d3d1; }
 
 /* ---------- Tira de avatares del reparto: ir a la columna de alguien o soltarle una tarea ---------- */
@@ -1289,6 +1455,11 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
         z-index: 2;
         background-color: var(--bs-body-bg);
         box-shadow: 6px 0 12px -6px rgba(0, 0, 0, .18);
+    }
+    /* Al ser sticky, sus menús quedarían por debajo de la tira de avatares (z-index 5):
+       mientras tiene uno abierto, la columna pasa por encima */
+    .columna-sin-asignar:has(.dropdown-menu.show) {
+        z-index: 6;
     }
 }
 
@@ -1533,6 +1704,14 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     color: #1c1917;
 }
 
+/* El aviso flotante lleva alert-dismissible (para el data-bs-dismiss) pero su X va en la fila, junto
+   al texto, no en la esquina tapándolo */
+.aviso-reparto.alert-dismissible .btn-close {
+    position: static;
+    flex-shrink: 0;
+    padding: .5rem;
+}
+
 .aviso-reparto form {
     margin: 0;
 }
@@ -1609,11 +1788,24 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     }
 }
 
+/* En los móviles más estrechos la barra de arriba (logo, lupa, tema, ES · EN y avatar) no deja
+   sitio para la etiqueta: se oculta para que no se salga el avatar */
+@media (max-width: 419.98px) {
+    .menu-lateral .etiqueta-entorno {
+        display: none;
+    }
+}
+
 /* En el login y el registro, bajo el logo de la tarjeta */
 .tarjeta-acceso .etiqueta-entorno {
     display: inline-block;
     max-width: 100%;
     margin: -1rem 0 1.5rem;
+}
+
+/* Versión de la aplicación, abajo a la derecha de la tarjeta del login */
+.version-app {
+    font-size: .7rem;
 }
 
 /* Botones «Entrar con GitHub / Google» del login y del registro */
@@ -1677,29 +1869,30 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .hito-tarjeta.hito-cerrado { opacity: 0.75; }
 .hito-tarjeta .progress { height: 0.5rem; }
 
-/* Tablero del equipo por estado: las columnas se reparten el ancho, como en GitHub Projects */
-.tablero-estados .columna-tablero {
+/* Vista de estados del equipo (kanban por estado): las columnas se reparten el ancho, como en GitHub Projects */
+.tablero-estados .columna-estado {
     flex: 1 1 260px;
     min-width: 240px;
 }
 
-.tablero-estados .tarjeta-reparto-titulo {
+/* Título que enlaza a la edición de la tarea (Estados y Reparto) */
+a.tarjeta-reparto-titulo {
     color: inherit;
     text-decoration: none;
 }
 
-.tablero-estados .tarjeta-reparto-titulo:hover {
+a.tarjeta-reparto-titulo:hover {
     text-decoration: underline;
 }
 
-.tarjeta-tablero-detalles {
+.tarjeta-estado-detalles {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: .25rem;
 }
 
-.tarjeta-tablero-detalles:empty {
+.tarjeta-estado-detalles:empty {
     display: none;
 }
 
@@ -1868,7 +2061,7 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 }
 
 /* Columna «En progreso» con más tareas que el límite del equipo */
-.columna-tablero.columna-sobre-limite {
+.columna-estado.columna-sobre-limite {
     outline: 2px solid #f59e0b;
     outline-offset: -2px;
 }
@@ -1889,6 +2082,973 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .enlace-issue:hover {
     text-decoration: underline;
 }
+
+/* Pestaña GitHub: al volver a la sección del tablero (#tablero) tras guardar, que su título no quede
+   debajo de la barra superior del móvil */
+#tablero {
+    scroll-margin-top: 5rem;
+}
+
+/* «Saltar al contenido»: con el foco, sale arriba a la izquierda, encima del menú */
+.saltar-contenido:focus {
+    position: fixed;
+    top: .5rem;
+    left: .5rem;
+    z-index: 2000;
+    padding: .5rem 1rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-link-color);
+    border: 2px solid var(--bs-primary);
+    border-radius: .375rem;
+}
+
+/* La zona principal recibe el foco al saltar a ella: sin el contorno del foco */
+#contenido:focus {
+    outline: none;
+}
+
+/* «Asignadas a mí en equipos» en Mis tareas: una fila por tarea que, en pantallas estrechas,
+   pasa los detalles (prioridad, estado, fechas) a la línea de abajo en lugar de desbordar */
+.asignadas-equipos {
+    margin-bottom: 1.25rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+}
+
+.asignadas-equipos summary {
+    font-weight: 600;
+    cursor: pointer;
+    padding: .25rem 0;
+}
+
+.asignada-equipo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    padding: .5rem 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.asignada-titulo {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.asignada-detalles {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+}
+
+@media (max-width: 767.98px) {
+    .asignada-detalles {
+        flex-basis: 100%;
+    }
+}
+
+/* Contador de caracteres de las descripciones (interfaz.js), alineado a la derecha bajo el campo */
+.contador-caracteres {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.contador-caracteres.casi-lleno {
+    color: var(--bs-warning-text-emphasis);
+    font-weight: 600;
+}
+
+/* Migas de pan de los formularios y de la página de una tarea (breadcrumb de Bootstrap). En el móvil
+   las migas pasan a otra línea si no caben, y un título largo se parte en lugar de desbordar */
+.migas .breadcrumb {
+    margin-bottom: .5rem;
+    font-size: .875rem;
+    row-gap: .125rem;
+}
+
+.migas .breadcrumb-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.migas .breadcrumb-item a {
+    text-decoration: none;
+}
+
+.migas .breadcrumb-item a:hover {
+    text-decoration: underline;
+}
+
+/* Miembros del equipo en el móvil: cada fila de la tabla es una tarjeta, con el nombre, el email,
+   las tareas pendientes y las acciones del líder uno debajo de otro, sin desplazar en horizontal */
+@media (max-width: 767.98px) {
+    .tabla-miembros thead {
+        display: none;
+    }
+
+    .tabla-miembros,
+    .tabla-miembros tbody,
+    .tabla-miembros tr,
+    .tabla-miembros td {
+        display: block;
+        width: 100%;
+    }
+
+    .tabla-miembros tr {
+        padding: .5rem 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .tabla-miembros td {
+        border: 0;
+        padding: .125rem .5rem;
+    }
+
+    /* Las acciones del líder (text-nowrap de Bootstrap lleva !important) pasan de línea si no caben */
+    .tabla-miembros td.text-nowrap {
+        white-space: normal !important;
+    }
+}
+
+/* ---------- Acciones en lote de Mis tareas ---------- */
+
+/* Barra que aparece abajo al marcar tareas, con el mismo aspecto que los avisos con Deshacer */
+.barra-lote {
+    position: fixed;
+    left: 50%;
+    bottom: 1.75rem;
+    z-index: 1070;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: max-content;
+    max-width: calc(100vw - 1.5rem);
+    padding: .5rem .75rem .5rem 1rem;
+    border-radius: 12px;
+    background-color: #1c1917;
+    color: #ffffff;
+    font-size: .875rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+}
+
+.barra-lote[hidden] {
+    display: none;
+}
+
+.barra-lote-contador {
+    font-weight: 600;
+    margin-right: .25rem;
+}
+
+[data-bs-theme="dark"] .barra-lote {
+    background-color: #f5f5f4;
+    color: #1c1917;
+}
+
+[data-bs-theme="dark"] .barra-lote .btn-close-white {
+    filter: none;
+}
+
+.barra-lote .btn {
+    min-height: 36px;
+}
+
+.barra-lote .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.casilla-lote,
+.casilla-lote-todas {
+    margin: 0 .25rem 0 0;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.tabla-tareas > tbody > tr.fila-seleccionada > td {
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+/* Que la barra no tape las últimas tareas */
+body.con-barra-lote #contenido {
+    padding-bottom: 7rem;
+}
+
+@media (min-width: 992px) {
+    .barra-lote {
+        left: calc(50% + 128px);
+        max-width: calc(100vw - 256px - 1.5rem);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .barra-lote {
+        bottom: 6rem;
+    }
+
+    body.con-barra-lote #contenido {
+        padding-bottom: 12rem;
+    }
+}
+
+@media (max-width: 1199.98px) {
+    /* En las tarjetas, la casilla con más área táctil */
+    .tabla-tareas .casilla-lote {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .tabla-tareas > tbody > tr.fila-seleccionada {
+        background-color: var(--bs-primary-bg-subtle);
+    }
+}
+
+/* ---------- Vista previa del Markdown (pestañas Escribir / Vista previa) ---------- */
+
+.pestanas-markdown {
+    display: flex;
+    gap: .25rem;
+    margin: .25rem 0 .375rem;
+}
+
+.pestana-markdown {
+    min-height: 36px;
+    padding: .25rem .75rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: none;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.pestana-markdown:hover {
+    color: var(--bs-body-color);
+}
+
+.pestana-markdown[aria-selected="true"] {
+    border-color: var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.vista-previa-markdown {
+    padding: .5rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+}
+
+.vista-previa-markdown > :last-child {
+    margin-bottom: 0;
+}
+
+/* ---------- Aviso flotante con el mensaje de éxito (fragments :: javascript) ---------- */
+
+/* Mismo aspecto y sitio que los avisos con Deshacer. Si también está el de Deshacer de un
+   borrado, este sube para no taparlo */
+body:has(.aviso-deshacer) .aviso-flotante {
+    bottom: 5.5rem;
+}
+
+@media (max-width: 991.98px) {
+    body:has(.aviso-deshacer) .aviso-flotante {
+        bottom: 9.75rem;
+    }
+}
+
+/* En la tabla (de 1200 px en adelante), la columna del título no se estrecha tanto como para
+   partir los títulos palabra a palabra, ahora que lleva también la casilla de selección; hasta
+   1400 px las fechas pasan de línea para dejarle sitio */
+@media (min-width: 1200px) {
+    .tabla-tareas > thead > tr > th:first-child,
+    .tabla-tareas .celda-titulo {
+        min-width: 9rem;
+    }
+}
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .tabla-tareas .celda-fechas {
+        white-space: normal;
+        min-width: 6.5rem;
+    }
+}
+
+/* En el móvil los chips se desplazan en horizontal: «Quitar filtros» va el primero, para que se
+   vea sin desplazar que hay filtros recordados puestos (Mis tareas y Estados) */
+@media (max-width: 767.98px) {
+    .chips .chip-quitar-filtros {
+        order: -1;
+    }
+}
+
+/* ---------- Detalle de una tarea de equipo ---------- */
+
+.detalle-tarea-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    overflow-wrap: anywhere;
+}
+
+/* Los datos en dos columnas (nombre y valor); en el móvil, cada nombre encima de su valor */
+.datos-tarea {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: .625rem 1rem;
+    margin: 1.25rem 0 0;
+    max-width: 48rem;
+}
+
+.datos-tarea dt {
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+}
+
+.datos-tarea dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+}
+
+.estado-tarea-texto,
+.responsable-detalle {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+@media (max-width: 575.98px) {
+    .datos-tarea {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .125rem;
+    }
+
+    .datos-tarea dd {
+        margin-bottom: .625rem;
+    }
+}
+
+/* ---------- Aviso de tareas vencidas o para hoy en «Tareas» del menú ---------- */
+
+.contador-vencidas {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 .375rem;
+    border-radius: 1rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1;
+    background-color: var(--bs-danger);
+    color: #fff;
+}
+
+.menu-enlace .contador-vencidas {
+    margin-left: auto;
+}
+
+/* En la barra inferior, sobre la esquina del icono */
+.barra-inferior a {
+    position: relative;
+}
+
+.barra-inferior .contador-vencidas {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px);
+    min-width: 1.125rem;
+    height: 1.125rem;
+    font-size: .625rem;
+    box-shadow: 0 0 0 2px var(--menu-fondo, var(--bs-body-bg));
+}
+
+/* Número de un chip de filtro («Solo vencidas 2») */
+.chip-numero {
+    display: inline-block;
+    min-width: 1.125rem;
+    margin-left: .125rem;
+    padding: 0 .3rem;
+    border-radius: 1rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    text-align: center;
+    background-color: rgba(var(--bs-danger-rgb), .15);
+    color: var(--bs-danger-text-emphasis);
+}
+
+/* ---------- Estados vacíos con guía (fragments :: estadoVacio) ---------- */
+
+.estado-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+    max-width: 30rem;
+    margin: 2rem auto;
+    padding: 2rem 1.5rem;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .75rem;
+    text-align: center;
+}
+
+.estado-vacio-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background-color: rgba(var(--acento-rgb), .12);
+    color: var(--acento);
+}
+
+.estado-vacio-icono svg {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.estado-vacio-titulo {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.estado-vacio-frase {
+    margin: .25rem 0 0;
+    color: var(--bs-secondary-color);
+}
+
+/* Compacto: en una línea, encima del tablero de Estados */
+.estado-vacio-compacto {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    max-width: none;
+    margin: 0 0 1rem;
+    padding: .75rem 1rem;
+    text-align: left;
+}
+
+.estado-vacio-compacto .estado-vacio-icono {
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+.estado-vacio-compacto .estado-vacio-icono svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.estado-vacio-compacto .estado-vacio-texto {
+    flex: 1 1 12rem;
+}
+
+@media (max-width: 575.98px) {
+    .estado-vacio {
+        margin: 1.25rem 0;
+        padding: 1.5rem 1rem;
+    }
+}
+
+/* Primera línea de la descripción en Mis tareas: enlace al detalle de la tarea, sin pinta de enlace
+   hasta pasar el ratón */
+.enlace-descripcion {
+    text-decoration: none;
+}
+
+.enlace-descripcion:hover,
+.enlace-descripcion:focus-visible {
+    color: var(--bs-body-color) !important;
+    text-decoration: underline;
+}
+
+/* ---------- Paleta para buscar en toda la app (Ctrl/⌘+K) ---------- */
+
+/* Botón del menú: en el móvil, una lupa en la barra superior; en escritorio, un campo de búsqueda */
+.menu-buscar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 .625rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: var(--menu-texto);
+    font-size: .875rem;
+}
+
+.menu-buscar:hover {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+}
+
+/* En el móvil, la lupa empuja a la derecha el tema y el usuario */
+.menu-buscar ~ .menu-pie {
+    margin-left: 0;
+}
+
+.menu-buscar-texto,
+.menu-buscar-atajo {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .menu-buscar {
+        justify-content: flex-start;
+        min-height: 38px;
+        margin: -.75rem 0 0;
+        border: 1px solid var(--bs-border-color);
+        background-color: var(--bs-body-bg);
+    }
+
+    .menu-buscar:hover {
+        background-color: var(--bs-body-bg);
+        border-color: var(--bs-secondary-color);
+    }
+
+    .menu-buscar-texto {
+        display: inline;
+        flex: 1;
+        text-align: left;
+    }
+
+    .menu-buscar-atajo {
+        display: inline;
+        padding: .125rem .375rem;
+        font-size: .6875rem;
+        color: var(--bs-secondary-color);
+        background-color: var(--bs-tertiary-bg);
+        border: 1px solid var(--bs-border-color);
+    }
+
+    .menu-buscar ~ .menu-pie {
+        margin-top: auto;
+    }
+}
+
+.paleta-dialogo {
+    max-width: 36rem;
+    margin-top: 12vh;
+}
+
+@media (max-width: 575.98px) {
+    .paleta-dialogo {
+        margin-top: 0;
+    }
+}
+
+.paleta-cabecera {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: .5rem .75rem .5rem 1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+
+.paleta-campo {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--bs-body-color);
+    font-size: 1rem;
+}
+
+.paleta-campo::-webkit-search-cancel-button {
+    display: none;
+}
+
+.paleta-resultados {
+    list-style: none;
+    margin: 0;
+    padding: .375rem;
+}
+
+.paleta-opcion {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: .375rem .625rem;
+    border-radius: .5rem;
+    cursor: pointer;
+}
+
+.paleta-opcion[aria-selected="true"] {
+    background-color: var(--acento-suave);
+}
+
+.paleta-icono {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--bs-secondary-color);
+}
+
+.paleta-titulo {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.paleta-detalle {
+    margin-left: auto;
+    padding-left: .5rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+.paleta-vacio {
+    margin: 0;
+    padding: 1.25rem 1rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.paleta-pie {
+    gap: 1rem;
+    margin: 0;
+    padding: .5rem 1rem;
+    border-top: 1px solid var(--bs-border-color);
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- Vista Hoy ---------- */
+
+.grupo-hoy + .grupo-hoy {
+    margin-top: 1.75rem;
+}
+
+.grupo-hoy-titulo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: .25rem;
+}
+
+.fila-hoy {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: .625rem 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.fila-hoy .boton-destacada {
+    margin-top: .125rem;
+}
+
+.fila-hoy-texto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.fila-hoy-titulo {
+    font-weight: 500;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.fila-hoy-titulo:hover,
+.fila-hoy-titulo:focus-visible {
+    text-decoration: underline;
+}
+
+.fila-hoy-detalles {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+}
+
+/* Círculo para marcar como hecha, como en las apps de tareas: al pasar el ratón sale el visto */
+.boton-hecha {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: .125rem;
+    padding: 0;
+    border: 2px solid var(--bs-secondary-color);
+    border-radius: 50%;
+    background: transparent center / 70% no-repeat;
+    cursor: pointer;
+}
+
+.boton-hecha:hover,
+.boton-hecha:focus-visible {
+    border-color: var(--bs-success);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23198754'%3E%3Cpath d='M13.485 3.929a1 1 0 0 1 .086 1.412l-6 7a1 1 0 0 1-1.46.054l-3-3a1 1 0 1 1 1.414-1.414l2.243 2.242 5.305-6.208a1 1 0 0 1 1.412-.086z'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 575.98px) {
+    .fila-hoy-detalles {
+        flex-basis: 100%;
+    }
+}
+
+/* En pantallas táctiles, el círculo un poco más grande para acertar con el dedo */
+@media (pointer: coarse) {
+    .boton-hecha {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+}
+
+/* ---------- Subtareas (casillas «- [ ]» de la descripción) ---------- */
+
+/* Contador «2/5» en las filas y las tarjetas; verde con todas hechas */
+.contador-subtareas {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-right: .375rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.contador-subtareas.completo {
+    color: var(--bs-success-text-emphasis);
+}
+
+/* Barra de progreso del detalle */
+.progreso-subtareas {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    max-width: 28rem;
+    margin-bottom: .75rem;
+}
+
+.progreso-subtareas .progress {
+    flex: 1;
+    height: .375rem;
+}
+
+.progreso-subtareas .progress-bar {
+    transition: width .2s ease;
+}
+
+.progreso-subtareas.completo .progress-bar {
+    background-color: var(--bs-success);
+}
+
+.progreso-subtareas small {
+    white-space: nowrap;
+}
+
+/* Casillas de la descripción: sin viñeta, alineadas con el texto y con área táctil suficiente */
+.descripcion-tarea li.subtarea {
+    list-style: none;
+    margin-left: -1.25rem;
+}
+
+.descripcion-tarea .casilla-subtarea {
+    /* Borde con contraste suficiente (el de Bootstrap apenas se ve sin marcar) */
+    border-color: var(--bs-secondary-color);
+    margin: 0 .5rem 0 0;
+    vertical-align: -.15em;
+    cursor: pointer;
+}
+
+.descripcion-tarea .casilla-subtarea:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.descripcion-tarea li.subtarea > p {
+    display: inline;
+}
+
+@media (pointer: coarse) {
+    .descripcion-tarea .casilla-subtarea {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .descripcion-tarea li.subtarea {
+        padding: .25rem 0;
+    }
+}
+
+/* ---------- Cuenta conectada con GitHub (pie del panel izquierdo y menú de usuario en el móvil) ---------- */
+
+.menu-github {
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: .375rem .625rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    font-size: .8125rem;
+    line-height: 1.2;
+    color: var(--menu-texto);
+    text-decoration: none;
+}
+
+.menu-github:hover,
+.menu-github:focus-visible {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+    color: var(--menu-texto);
+}
+
+.menu-github .icono-github {
+    flex-shrink: 0;
+}
+
+.menu-github-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-weight: 500;
+}
+
+.menu-github-texto small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+/* Punto verde de «conectado» */
+.punto-conectado {
+    flex-shrink: 0;
+    width: .5rem;
+    height: .5rem;
+    margin-left: auto;
+    border-radius: 50%;
+    background-color: var(--bs-success);
+    box-shadow: 0 0 0 3px rgba(var(--bs-success-rgb), .2);
+}
+
+.menu-github-movil {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    line-height: 1.25;
+}
+
+/* ---------- Tarjetas de los equipos: lo mismo que cada fila de Mis tareas ---------- */
+
+/* Primera línea de la descripción en las tarjetas de Estados, en dos líneas como mucho */
+.tarjeta-descripcion {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: .125rem 0 .25rem;
+    font-size: .75rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+/* Reparto: las tareas hechas, tachadas como en la lista */
+.tarjeta-hecha .tarjeta-reparto-titulo {
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
+}
+
+/* La estrella pulsable en la cabecera de la tarjeta (el título ocupa el resto de la fila) */
+.tarjeta-reparto-cabecera .boton-destacada {
+    line-height: 1;
+}
+
+/* ---------- Cambiar el título en la lista (tituloEnLinea.js) ---------- */
+
+/* Lápiz junto al título de Mis tareas: aparece al pasar el ratón o con el foco en la fila; en
+   pantallas táctiles, donde no hay ratón encima, se ve siempre */
+.boton-cambiar-titulo.boton-icono {
+    opacity: 0;
+    vertical-align: middle;
+}
+
+tr:hover .boton-cambiar-titulo.boton-icono,
+tr:focus-within .boton-cambiar-titulo.boton-icono {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .boton-cambiar-titulo.boton-icono {
+        opacity: .7;
+    }
+}
+
+/* El campo ocupa el sitio del título; en la tarjeta, la cabecera deja bajar el error a otra línea */
+.campo-titulo {
+    display: inline-block;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    font-weight: 500;
+}
+
+/* En la fila va detrás de la casilla de selección y la estrella (unos 3.5rem), sin pasar de línea */
+.celda-titulo .campo-titulo {
+    width: min(22rem, calc(100% - 3.5rem));
+}
+
+/* Mientras se escribe, el lápiz sobra */
+.celda-titulo:has(.campo-titulo) .boton-cambiar-titulo {
+    display: none;
+}
+
+.tarjeta-reparto-cabecera:has(.campo-titulo) {
+    flex-wrap: wrap;
+}
+
+.tarjeta-reparto-cabecera .campo-titulo {
+    font-size: .8125rem;
+}
+
+.error-titulo {
+    flex-basis: 100%;
+    color: var(--bs-form-invalid-color);
+    font-size: .75rem;
+}
+
+.error-titulo:empty {
+    display: none;
+}
+
 
 /* ---------- Estadísticas de tareas (fragmentos barraEstadisticas y leyendaEstadisticas) ---------- */
 

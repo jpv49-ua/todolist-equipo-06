@@ -93,24 +93,6 @@ public class AvataresWebTest {
     }
 
     @Test
-    public void lasTareasSinAsignarMuestranUnAvatarNeutro() throws Exception {
-
-        //Un equipo con una tarea sin responsable
-        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
-        Long equipoId = equipoService.crearEquipo("Proyecto Web").getId();
-        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
-        tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura");
-        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
-
-        //Aparece el avatar neutro, distinto del de los miembros
-        this.mockMvc.perform(get("/equipos/" + equipoId))
-                .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("avatar-sin-asignar"),
-                        containsString("Sacar la basura"))));
-    }
-
-    @Test
     public void dosMiembrosConLasMismasInicialesSeDistinguenPorElColor() throws Exception {
 
         //Dos miembros cuyas iniciales coinciden: Lucía Martín y Luis Martínez

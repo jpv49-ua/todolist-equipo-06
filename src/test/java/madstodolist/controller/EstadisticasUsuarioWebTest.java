@@ -247,9 +247,9 @@ public class EstadisticasUsuarioWebTest {
         // GIVEN Ana, miembro de un equipo
         Long equipo = equipoService.crearEquipo("Proyecto", anaId).getId();
 
-        // WHEN entra en el equipo y en su calendario
+        // WHEN entra en los Estados del equipo y en su calendario
         // THEN el selector de vista sigue con solo Lista y Calendario
-        for (String pagina : new String[]{"/equipos/" + equipo, "/equipos/" + equipo + "/calendario"}) {
+        for (String pagina : new String[]{"/equipos/" + equipo + "/estados", "/equipos/" + equipo + "/calendario"}) {
             String html = this.mockMvc.perform(get(pagina))
                     .andReturn().getResponse().getContentAsString();
             String selector = html.substring(html.indexOf("class=\"selector-vista\""));

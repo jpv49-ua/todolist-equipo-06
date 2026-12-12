@@ -70,10 +70,10 @@ public class DescripcionWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
 
         // WHEN, THEN
-        // la página de detalle muestra el título, la descripción
-        // y el formulario para modificarlo.
+        // la página de detalle, al editar la descripción, muestra el título, la descripción
+        // y el formulario para modificarla.
 
-        String url = "/tareas/" + ids.get("tareaId");
+        String url = "/tareas/" + ids.get("tareaId") + "?editar=descripcion";
         String urlAction = "action=\"/tareas/" + ids.get("tareaId") + "/descripcion\"";
 
         this.mockMvc.perform(get(url))
@@ -153,8 +153,9 @@ public class DescripcionWebTest {
 
         this.mockMvc.perform(post("/tareas/" + ids.get("tareaId") + "/descripcion")
                         .param("descripcion", "   "))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/tareas/" + ids.get("tareaId")));
+                // se queda en el detalle, con el error
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("La descripción no puede estar vacía")));
 
         assertThat(tareaService.findById(ids.get("tareaId")).getDescripcion()).isEqualTo("Comprar jabón");
     }

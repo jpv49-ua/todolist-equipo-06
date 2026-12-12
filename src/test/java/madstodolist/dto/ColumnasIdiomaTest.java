@@ -31,8 +31,8 @@ public class ColumnasIdiomaTest {
     public void unaColumnaDelTableroEnIngles() {
         // WHEN
         // se crean columnas del tablero en inglés, con una y con dos tareas
-        ColumnaTablero una = new ColumnaTablero(EstadoTareaEnum.IN_PROGRESS, tareas(1), INGLES);
-        ColumnaTablero dos = new ColumnaTablero(EstadoTareaEnum.DONE, tareas(2), INGLES);
+        ColumnaEstado una = new ColumnaEstado(EstadoTareaEnum.IN_PROGRESS, tareas(1), INGLES);
+        ColumnaEstado dos = new ColumnaEstado(EstadoTareaEnum.DONE, tareas(2), INGLES);
 
         // THEN
         // el nombre es el del estado en inglés y el resumen va en singular o en plural
@@ -45,7 +45,7 @@ public class ColumnasIdiomaTest {
     public void unaColumnaDelTableroSinIdiomaSigueEnEspanyol() {
         // WHEN
         // se crea una columna del tablero como hasta ahora
-        ColumnaTablero columna = new ColumnaTablero(EstadoTareaEnum.IN_PROGRESS, tareas(3));
+        ColumnaEstado columna = new ColumnaEstado(EstadoTareaEnum.IN_PROGRESS, tareas(3));
 
         // THEN
         // sus textos siguen en español

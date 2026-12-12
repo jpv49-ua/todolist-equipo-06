@@ -43,6 +43,9 @@ public class VincularGitHubWebTest {
     @Autowired
     private TokensGitHub tokensGitHub;
 
+    @Autowired
+    private madstodolist.service.EquipoService equipoService;
+
     @MockBean
     private GitHubOAuth gitHubOAuth;
 
@@ -146,5 +149,44 @@ public class VincularGitHubWebTest {
 
         this.mockMvc.perform(get("/cuenta/github/vincular")).andExpect(status().isUnauthorized());
         this.mockMvc.perform(post("/cuenta/github/desvincular")).andExpect(status().isUnauthorized());
+    }
+
+    // Vincular desde una pestaña del equipo: al volver de GitHub se vuelve a ella (ver Volver)
+    @Test
+    public void alVincularDesdeUnEquipoSeVuelveAlEquipo() throws Exception {
+        Long equipo = equipoService.crearEquipo("Proyecto", ana).getId();
+        String pestana = "/equipos/" + equipo + "/github";
+        this.mockMvc.perform(get(pestana))
+                .andExpect(content().string(containsString("href=\"/cuenta/github/vincular?volver=" + pestana + "\"")));
+
+        // Bien vinculado: a la pestaña
+        MockHttpSession sesion = new MockHttpSession();
+        String state = vincularYDevolverState(sesion, pestana);
+        when(gitHubOAuth.obtenTokenVinculacion(eq("el-codigo"), anyString()))
+                .thenReturn(new TokenGitHub("ana-gh", "gho_1", null, null, null));
+        this.mockMvc.perform(get("/login/github/callback").session(sesion)
+                        .param("code", "el-codigo").param("state", state))
+                .andExpect(redirectedUrl(pestana));
+
+        // Si GitHub no lo autoriza, también se vuelve a la pestaña
+        MockHttpSession otra = new MockHttpSession();
+        String otroState = vincularYDevolverState(otra, pestana);
+        this.mockMvc.perform(get("/login/github/callback").session(otra)
+                        .param("error", "access_denied").param("state", otroState))
+                .andExpect(redirectedUrl(pestana));
+
+        // Un volver de fuera de la aplicación no vale: a la cuenta
+        MockHttpSession fuera = new MockHttpSession();
+        String stateFuera = vincularYDevolverState(fuera, "https://malo.com");
+        this.mockMvc.perform(get("/login/github/callback").session(fuera)
+                        .param("error", "access_denied").param("state", stateFuera))
+                .andExpect(redirectedUrl("/cuenta"));
+    }
+
+    private String vincularYDevolverState(MockHttpSession sesion, String volver) throws Exception {
+        String destino = this.mockMvc.perform(get("/cuenta/github/vincular").param("volver", volver).session(sesion))
+                .andExpect(status().is3xxRedirection())
+                .andReturn().getResponse().getRedirectedUrl();
+        return UriComponentsBuilder.fromUriString(destino).build().getQueryParams().getFirst("state");
     }
 }

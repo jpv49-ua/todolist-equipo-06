@@ -17,6 +17,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -165,16 +166,19 @@ public class UsuarioController {
         return "redirect:/cuenta";
     }
 
+    // Con buscar, solo los usuarios cuyo nombre o email lo contiene (sin distinguir mayúsculas ni tildes)
     @GetMapping("/registrados")
-    public String listadoUsuarios(Model model) {
+    public String listadoUsuarios(@RequestParam(value = "buscar", required = false) String buscar, Model model) {
 
         // Solo el administrador puede acceder al listado
         UsuarioData usuario = comprobarAdministrador();
-        List<UsuarioData> usuarios = usuarioService.findAllUsuarios();
+        List<UsuarioData> usuarios = usuarioService.buscarUsuarios(buscar);
 
         model.addAttribute("usuario", usuario);
         model.addAttribute("logeado", true);
         model.addAttribute("usuarios", usuarios);
+        model.addAttribute("buscar", buscar == null ? "" : buscar.trim());
+        model.addAttribute("filtrando", buscar != null && !buscar.isBlank());
         return "listaUsuarios";
     }
 

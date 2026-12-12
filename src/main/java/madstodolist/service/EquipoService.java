@@ -7,6 +7,7 @@ import madstodolist.dto.UsuarioData;
 import madstodolist.model.Equipo;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.repository.HitoRepository;
+import madstodolist.repository.RolEquipoRepository;
 import madstodolist.model.EstadoSolicitudEnum;
 import madstodolist.model.Usuario;
 import madstodolist.repository.*;
@@ -49,6 +50,9 @@ public class EquipoService {
     TareaRepository tareaRepository;
 
     @Autowired
+    RolEquipoRepository rolEquipoRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Autowired
@@ -57,6 +61,9 @@ public class EquipoService {
     private void comprobarNombreValido(String nombre) {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EquipoServiceException("equipo.error.nombreVacio", args());
+        }
+        if (Textos.excede(nombre, Textos.MAX_NOMBRE)) {
+            throw new EquipoServiceException("textos.equipoNombreLargo", args(String.valueOf(Textos.MAX_NOMBRE)));
         }
     }
 
@@ -203,6 +210,19 @@ public class EquipoService {
                 .collect(Collectors.toList());
     }
 
+    // Los equipos cuyo nombre contiene el texto, sin distinguir mayúsculas ni tildes,
+    // ordenados por nombre. Sin texto (null o en blanco), todos
+    @Transactional(readOnly = true)
+    public List<EquipoData> buscarEquipos(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return findAllOrdenadoPorNombre();
+        }
+        String buscado = Textos.normaliza(texto.trim());
+        return findAllOrdenadoPorNombre().stream()
+                .filter(equipo -> Textos.normaliza(equipo.getNombre()).contains(buscado))
+                .collect(Collectors.toList());
+    }
+
     @Transactional
     public void añadirUsuarioAEquipo(Long id, Long id1) {
         Equipo equipo = equipoRepository.findById(id).orElse(null);
@@ -262,6 +282,7 @@ public class EquipoService {
 
     //Saca a un usuario del equipo, ya sea porque se va o porque lo expulsan.
     //El líder no puede salir sin ceder antes el liderazgo, y las tareas del equipo que tuviera asignadas quedan sin responsable, no se borran.
+    //También pierde sus roles del equipo: si vuelve a entrar, no los recupera.
     @Transactional
     public void eliminarUsuarioDeEquipo(Long equipoId, Long usuarioId) {
         Equipo equipo = equipoRepository.findById(equipoId).orElse(null);
@@ -283,6 +304,8 @@ public class EquipoService {
         // Sus tareas del equipo se quedan en el equipo, pero deja de ser uno de sus responsables
         tareaRepository.findByEquipoIdOrderByIdAsc(equipoId)
                 .forEach(tarea -> tarea.getResponsables().remove(usuario));
+        rolEquipoRepository.findByEquipoIdOrderByNombreAsc(equipoId)
+                .forEach(rol -> rol.removeUsuario(usuario));
 
         equipo.removeUsuario(usuario);
     }

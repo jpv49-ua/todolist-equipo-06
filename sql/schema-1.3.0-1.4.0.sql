@@ -16,7 +16,7 @@
 --      Un rol pertenece a un equipo y puede estar en varios miembros
 --   9. Prioridad de cada tarea (BAJA, MEDIA o ALTA, guardada como texto).
 --      Es opcional (NULL = sin prioridad, como una issue de GitHub sin ella).
---      Las tareas existentes quedan con MEDIA
+--      Las tareas existentes quedan sin prioridad
 --  10. Fechas (opcionales) de inicio y de fin de cada tarea, solo el día.
 --      Las tareas existentes quedan sin fechas
 --  11. El comentario de la tarea pasa a ser su descripción, en Markdown y sin límite
@@ -115,8 +115,8 @@ CREATE TABLE public.solicitudes_equipo (
                                            CONSTRAINT fk_solicitudes_equipo_usuario FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id)
 );
 
--- 9. Prioridad de la tarea, opcional (el DEFAULT rellena las filas que ya existen)
-ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255) DEFAULT 'MEDIA';
+-- 9. Prioridad de la tarea, opcional (las filas que ya existen quedan sin prioridad)
+ALTER TABLE public.tareas ADD COLUMN prioridad character varying(255);
 
 -- 10. Fechas de inicio y de fin de la tarea (opcionales)
 ALTER TABLE public.tareas ADD COLUMN fecha_inicio date;

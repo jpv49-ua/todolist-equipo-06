@@ -1,24 +1,31 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{editar.titulo})"></head>
+<head th:replace="fragments :: head (titulo=#{tarea.tituloPestanaEditar(${tareaData.titulo})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
 
-<div class="container-fluid mt-3">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid mt-3">
 
-    <h2 th:text="#{editar.encabezado(${tarea.getId().toString()})}"></h2>
+    <nav class="migas" th:aria-label="#{migas.aria}">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}" th:text="#{lista.encabezado}">Mis tareas</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="#{editar.titulo}"></li>
+        </ol>
+    </nav>
+    <h2 th:text="#{editar.titulo}"></h2>
 
     <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
-        <div class="col-6">
+        <input type="hidden" name="volver" th:value="${volver}"/>
+        <div class="col-12 col-lg-6">
         <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}">
             <span th:text="${error}"></span>
         </div>
         <div class="mb-3">
             <label for="titulo" th:text="#{form.tituloTarea}">Título de la tarea:</label>
-            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text" maxlength="255"/>
         </div>
         <fieldset th:replace="fragments :: casillasCategorias"></fieldset>
         <div class="mb-3">
@@ -32,7 +39,7 @@
         <div th:replace="fragments :: camposFechas"></div>
         <div th:replace="fragments :: campoDescripcion"></div>
         <button class="btn btn-outline-primary" type="submit" th:text="#{editar.modificar}">Modificar tarea</button>
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}" th:text="#{comun.cancelar}">Cancelar</a>
+        <a class="btn btn-link" th:href="@{${volver}}" th:text="#{comun.cancelar}">Cancelar</a>
         </div>
     </form>
 </div>

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{cronograma.titulo})"></head>
+<head th:replace="fragments :: head (titulo=#{cronograma.tituloPestana(${equipo.nombre})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="cabecera-pagina">
         <div>
@@ -15,13 +15,13 @@
             <h1 th:text="#{equipo.encabezado(${equipo.nombre})}"></h1>
             <p th:text="${numTareas == 1} ? #{contador.tareas.una} : #{contador.tareas.varias(${'' + numTareas})}"></p>
         </div>
-        <a class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a>
+        <a data-atajo="nueva" class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a>
     </div>
 
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='cronograma')"></nav>
     <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
 
-    <!-- Filtros (los mismos que el tablero) y cómo se agrupan las tareas -->
+    <!-- Filtros (los mismos que la vista de estados) y cómo se agrupan las tareas -->
     <form class="chips" method="get" th:aria-label="#{cronograma.filtrar}" th:action="@{/equipos/{id}/cronograma(id=${equipo.id})}">
         <input type="hidden" name="desde" th:value="${cronograma.desde}"/>
         <label class="visually-hidden" for="agrupar" th:text="#{cronograma.agrupar}">Agrupar</label>
@@ -88,7 +88,7 @@
                 <ul class="filas-cronograma">
                     <li class="fila-cronograma" th:each="f : ${g.filas}">
                         <a class="titulo-cronograma" th:text="${f.tarea.titulo}"
-                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${f.tarea.id})}"></a>
+                           th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${f.tarea.id},volver=${urlActual})}"></a>
                         <div class="pista-cronograma">
                             <div class="barra-cronograma" th:if="${f.visible}" th:style="${f.gridColumn}"
                                  th:classappend="${(f.retrasada ? 'barra-retrasada ' : '')
@@ -121,7 +121,7 @@
         <h2 class="h6" th:text="#{cronograma.sinFechas}">Sin fechas</h2>
         <ul>
             <li th:each="t : ${cronograma.sinFechas}"><a th:text="${t.titulo}"
-                    th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${t.id})}"></a></li>
+                    th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${t.id},volver=${urlActual})}"></a></li>
         </ul>
     </section>
 </div>

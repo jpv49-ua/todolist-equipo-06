@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
 
-<head th:replace="fragments :: head (titulo=#{githubEquipo.titulo})"></head>
+<head th:replace="fragments :: head (titulo=#{githubEquipo.tituloPestana(${equipo.nombre})})"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="cabecera-pagina">
         <div>
@@ -20,10 +20,6 @@
     <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='github')"></nav>
     <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
 
-    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
-        <span th:text="${mensaje}"></span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
-    </div>
     <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
         <span th:text="${error}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert" th:aria-label="#{comun.cerrar}"></button>
@@ -36,7 +32,7 @@
             <section class="card card-body" th:if="${equipo.githubRepo == null}">
                 <h2 class="h5" th:text="#{githubEquipo.sinConectar.titulo}">Sin conectar</h2>
                 <p th:text="#{githubEquipo.sinConectar.explicacion}">Conecta el equipo a un repositorio público de GitHub…</p>
-                <p th:unless="${vinculado}" class="mb-0"><th:block th:text="#{githubEquipo.paraConectar}">Para conectarlo,</th:block> <a th:href="@{/cuenta/github/vincular}" th:text="#{githubEquipo.vinculaTuCuenta}">vincula tu cuenta de GitHub</a>.</p>
+                <p th:unless="${vinculado}" class="mb-0"><th:block th:text="#{githubEquipo.paraConectar}">Para conectarlo,</th:block> <a th:href="@{/cuenta/github/vincular(volver=${urlActual})}" th:text="#{githubEquipo.vinculaTuCuenta}">vincula tu cuenta de GitHub</a>.</p>
                 <form th:if="${vinculado}" method="post" th:action="@{/equipos/{id}/github/conectar(id=${equipo.id})}"
                       class="d-flex flex-wrap gap-2 align-items-end">
                     <div>
@@ -73,8 +69,15 @@
             </section>
 
             <!-- Tablero de GitHub Projects (opcional) -->
-            <section class="card card-body mt-3" th:if="${equipo.githubRepo != null}">
+            <section class="card card-body mt-3" id="tablero" th:if="${equipo.githubRepo != null}"
+                     th:with="junto=${tablero != null and proyecto != null}">
                 <h2 class="h5" th:text="#{githubEquipo.tablero.titulo}">Tablero de GitHub Projects</h2>
+                <!-- Mensajes de las acciones del tablero, en su sección (ver volverAlTablero). Con el formulario
+                     de campos a la vista, salen junto a su botón «Guardar» -->
+                <th:block th:unless="${junto}">
+                    <p class="text-success" role="status" th:if="${!#strings.isEmpty(mensajeTablero)}" th:text="'✓ ' + ${mensajeTablero}"></p>
+                    <p class="text-danger" role="alert" th:if="${!#strings.isEmpty(errorTablero)}" th:text="${errorTablero}"></p>
+                </th:block>
 
                 <th:block th:if="${tablero == null}">
                     <!-- El texto lleva <code> y <em>: th:utext con un mensaje nuestro, sin datos del usuario -->
@@ -163,7 +166,13 @@
                         </div>
                         <!-- Lleva <em>: th:utext con un mensaje nuestro, sin datos del usuario -->
                         <p class="form-text" th:utext="#{githubEquipo.tablero.ayudaCampos}">Al cambiar el campo del estado o de la prioridad, guarda para elegir sus opciones…</p>
-                        <button class="btn btn-primary" type="submit" th:text="#{githubEquipo.tablero.guardar}">Guardar</button>
+                        <div class="d-flex flex-wrap align-items-center gap-3">
+                            <button class="btn btn-primary" type="submit" th:text="#{githubEquipo.tablero.guardar}">Guardar</button>
+                            <span class="text-success" role="status" th:if="${!#strings.isEmpty(mensajeTablero)}"
+                                  th:text="'✓ ' + ${mensajeTablero}"></span>
+                            <span class="text-danger" role="alert" th:if="${!#strings.isEmpty(errorTablero)}"
+                                  th:text="${errorTablero}"></span>
+                        </div>
                     </form>
 
                     <form method="post" th:action="@{/equipos/{id}/github/tablero/quitar(id=${equipo.id})}">

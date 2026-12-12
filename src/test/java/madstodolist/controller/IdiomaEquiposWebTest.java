@@ -2,7 +2,6 @@ package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
-import madstodolist.model.EstadoTareaEnum;
 import madstodolist.service.EquipoService;
 import madstodolist.service.RolEquipoService;
 import madstodolist.service.SolicitudEquipoService;
@@ -142,18 +141,15 @@ public class IdiomaEquiposWebTest {
         // la página del equipo sale en inglés
         this.mockMvc.perform(get("/equipos/" + equipoId).cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Team</title>"),
+                        containsString("<title>Proyecto · Members</title>"),
                         containsString(">Team Proyecto</h2>"),
                         containsString(" Edit team</a>"),
                         containsString(">Members</h4>"),
                         containsString(">+ New role</a>"),
-                        containsString(">+ New task</a>"),
-                        containsString("aria-label=\"Filter team tasks\""),
-                        containsString(">Team categories</a>"),
                         containsString(">Tasks</th>"),
                         containsString(">(you)</span>"),
                         containsString(">Leader</span>"),
-                        containsString(">No tasks</span>"),
+                        containsString(">No pending tasks</span>"),
                         containsString(">Make leader</button>"),
                         containsString("data-confirmar=\"Hand over leadership? You will no longer be the team leader.\""),
                         containsString(">Remove</button>"),
@@ -167,8 +163,6 @@ public class IdiomaEquiposWebTest {
                         containsString("title=\"Edit role\""),
                         containsString("data-confirmar=\"Delete the role? Members who have it will lose it.\""),
                         containsString("Not assigned to anyone yet."),
-                        containsString("Unassigned tasks"),
-                        containsString(">Take it</button>"),
                         containsString("Back to the list</a>"),
                         containsString(">Leave team</button>"),
                         containsString(" Delete team</button>"),
@@ -187,9 +181,7 @@ public class IdiomaEquiposWebTest {
         this.mockMvc.perform(get("/equipos/" + equipoId).cookie(INGLES))
                 .andExpect(content().string(allOf(
                         containsString("This team has no roles yet."),
-                        containsString("No tasks waiting to be assigned."))));
-        this.mockMvc.perform(get("/equipos/" + equipoId).cookie(INGLES).param("estado", EstadoTareaEnum.DONE.name()))
-                .andExpect(content().string(containsString("No unassigned tasks in status “Done”.")));
+                        containsString(">No pending tasks</span>"))));
     }
 
     @Test
@@ -230,7 +222,7 @@ public class IdiomaEquiposWebTest {
         // y también el de editarlo
         this.mockMvc.perform(get("/equipos/" + equipoId + "/editar").cookie(INGLES))
                 .andExpect(content().string(allOf(
-                        containsString("<title>Edit team</title>"),
+                        containsString("<title>Proyecto · Edit team</title>"),
                         containsString("Leave it blank to keep the current password."),
                         containsString(">In-progress task limit:</label>"),
                         containsString("<em>In progress</em>"),
@@ -292,12 +284,12 @@ public class IdiomaEquiposWebTest {
         this.mockMvc.perform(get("/equipos/" + equipoId + "/roles/nuevo").cookie(INGLES))
                 .andExpect(content().string(allOf(
                         containsString("<title>New role</title>"),
-                        containsString(">Team Proyecto</p>"),
+                        containsString("<a href=\"/equipos\">Teams</a>"),
                         containsString(">Role details</strong>"),
                         containsString(">What is the role called?</label>"),
                         containsString("placeholder=\"e.g. Designer\""),
                         containsString(">Create role</button>"),
-                        containsString(">← Back to the team</a>"))));
+                        containsString(">← Back</a>"))));
 
         // y también el de editarlo
         this.mockMvc.perform(get("/equipos/" + equipoId + "/roles/" + rolId + "/editar").cookie(INGLES))

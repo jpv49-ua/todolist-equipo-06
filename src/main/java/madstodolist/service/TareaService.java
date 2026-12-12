@@ -9,6 +9,8 @@ import madstodolist.repository.HitoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.CambioLote;
+import madstodolist.vista.Markdown;
 import madstodolist.dto.EstadisticasEquipo;
 import madstodolist.dto.EstadisticasMiembro;
 import madstodolist.dto.Antiguedad;
@@ -40,8 +42,9 @@ import java.util.Objects;
 import java.util.Comparator;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Locale;
 
 import java.util.stream.Collectors;
 
@@ -52,6 +55,9 @@ import static madstodolist.service.ExcepcionConCodigo.args;
 public class TareaService {
 
     Logger logger = LoggerFactory.getLogger(TareaService.class);
+
+    @Autowired
+    private Markdown markdown;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -71,6 +77,7 @@ public class TareaService {
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
+        compruebaLongitudTitulo(tituloTarea);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("tarea.error.usuarioNoExisteAlCrear", args(idUsuario, tituloTarea));
@@ -105,6 +112,7 @@ public class TareaService {
         if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
             throw new TareaServiceException("tarea.error.tituloVacio", args());
         }
+        compruebaLongitudTitulo(tituloTarea);
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
         if (equipo == null) {
             throw new TareaServiceException("tarea.error.equipoNoExisteAlCrear", args(idEquipo, tituloTarea));
@@ -309,6 +317,19 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    // Tareas de equipo pendientes (ni hechas ni descartadas) de las que el usuario es responsable, para
+    // «Asignadas a mí en equipos» en Mis tareas: primero las que acaban antes, las que no tienen fecha de fin
+    // al final
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasDeEquipoAsignadas(Long idUsuario) {
+        return tareaRepository.findByResponsablesIdAndEquipoIsNotNull(idUsuario).stream()
+                .filter(t -> t.getEstado() != EstadoTareaEnum.DONE && t.getEstado() != EstadoTareaEnum.DESCARTADA)
+                .sorted(Comparator.comparing(Tarea::getFechaFin, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Tarea::getId))
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
         //logger.debug("Devolviendo las tareas personales del usuario " + idUsuario);
@@ -418,6 +439,16 @@ public class TareaService {
         else return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Cambia solo el título (personal o de equipo; los responsables no se tocan), sin los espacios
+    // de los lados. Para cambiarlo desde la lista: no puede quedar vacío ni pasar del máximo.
+    @Transactional
+    public TareaData cambiaTitulo(Long idTarea, String nuevoTitulo) {
+        if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
+            throw new TareaServiceException("tarea.error.tituloVacio", args());
+        }
+        return modificaTarea(idTarea, nuevoTitulo.trim());
+    }
+
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
@@ -425,6 +456,7 @@ public class TareaService {
         if (tarea == null) {
             throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
         }
+        compruebaLongitudTitulo(nuevoTitulo);
         tarea.setTitulo(nuevoTitulo);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -437,6 +469,7 @@ public class TareaService {
         if (descripcion == null || descripcion.trim().isEmpty()) {
             throw new TareaServiceException("tarea.error.descripcionVacia", args());
         }
+        compruebaLongitudDescripcion(descripcion);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
@@ -456,6 +489,23 @@ public class TareaService {
         tarea.setDescripcion(null);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Marca o desmarca la subtarea número indice (desde 0): la casilla «- [ ]» de la descripción.
+    // Devuelve false si la tarea no tiene tantas casillas
+    @Transactional
+    public boolean marcaSubtarea(Long idTarea, int indice, boolean hecha) {
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
+        }
+        String descripcion = markdown.marca(tarea.getDescripcion(), indice, hecha);
+        if (descripcion == null) {
+            return false;
+        }
+        tarea.setDescripcion(descripcion);
+        tareaRepository.save(tarea);
+        return true;
     }
 
     // Pone la descripción que llega de los formularios de crear y editar la tarea, donde
@@ -567,6 +617,7 @@ public class TareaService {
         if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
             throw new TareaServiceException("tarea.error.tituloVacio", args());
         }
+        compruebaLongitudTitulo(nuevoTitulo);
         Tarea tarea = tareaDeEquipo(idTarea);
         Set<Usuario> responsables = miembros(tarea.getEquipo(), idsResponsables);
         tarea.setTitulo(nuevoTitulo.trim());
@@ -602,6 +653,18 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Marca la tarea como hecha, como cambiaEstadoTarea, y devuelve el id de la repetición que se
+    // haya creado al completarla (null si no es recurrente): para poder deshacerlo
+    private Long marcaHecha(Long idTarea, Long idUsuario) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("tarea.error.noExiste", args(idTarea)));
+        EstadoTareaEnum anterior = tarea.getEstado();
+        tarea.setEstado(EstadoTareaEnum.DONE);
+        Long creada = creaSiguienteRepeticion(tarea, anterior, idUsuario);
+        tareaRepository.save(tarea);
+        return creada;
+    }
+
     // Si la tarea es recurrente y acaba de pasar a Hecha desde un estado abierto, crea su siguiente
     // repetición y la tarea deja de ser recurrente (así, completarla otra vez no crea otra).
     // La nueva se crea como cualquier tarea nueva (posición en el tablero, creadaPor y, en un equipo
@@ -609,11 +672,12 @@ public class TareaService {
     // después y copiando título, descripción, prioridad, destacada, categorías y los responsables que
     // siguen en el equipo. No copia el hito, el estado ni nada de GitHub. La crea idUsuario (quien la
     // completa) o, si no se sabe, quien creó la original.
-    private void creaSiguienteRepeticion(Tarea tarea, EstadoTareaEnum anterior, Long idUsuario) {
+    // Devuelve el id de la repetición creada, o null si no se creó ninguna.
+    private Long creaSiguienteRepeticion(Tarea tarea, EstadoTareaEnum anterior, Long idUsuario) {
         RecurrenciaTareaEnum recurrencia = tarea.getRecurrencia();
         if (recurrencia == null || tarea.getEstado() != EstadoTareaEnum.DONE
                 || (anterior != null && anterior.isCerrada())) {
-            return;
+            return null;
         }
         TareaData creada;
         if (tarea.getEquipo() == null) {
@@ -642,6 +706,7 @@ public class TareaService {
         nueva.setRecurrencia(recurrencia);
         tareaRepository.save(nueva);
         tarea.setRecurrencia(null);
+        return nueva.getId();
     }
 
     // Tareas del equipo de una categoría. Si idCategoria es null, todas.
@@ -766,22 +831,22 @@ public class TareaService {
         if (buscar == null || buscar.trim().isEmpty()) {
             return tareas;
         }
-        String texto = normaliza(buscar.trim());
-        return tareas.stream()
-                .filter(t -> normaliza(t.getTitulo()).contains(texto) || normaliza(t.getDescripcion()).contains(texto))
-                .collect(Collectors.toList());
+        return tareas.stream().filter(t -> coincideTexto(t, buscar)).collect(Collectors.toList());
     }
 
-    // Pasa el texto a minúsculas y le quita las tildes y demás marcas diacríticas
-    // (NFD separa "ó" en "o" + tilde, y \p{M} quita la tilde), para comparar "Camión" con "camion".
-    // Un texto null (una tarea sin descripción) se trata como vacío.
-    private static String normaliza(String texto) {
-        if (texto == null) {
-            return "";
+    // El título o la descripción contienen el texto, sin distinguir mayúsculas ni tildes. Sin texto,
+    // todas coinciden. Es la búsqueda de Mis tareas y de la vista de estados del equipo.
+    public static boolean coincideTexto(TareaData tarea, String buscar) {
+        if (buscar == null || buscar.trim().isEmpty()) {
+            return true;
         }
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
+        String texto = normaliza(buscar.trim());
+        return normaliza(tarea.getTitulo()).contains(texto) || normaliza(tarea.getDescripcion()).contains(texto);
+    }
+
+    // Minúsculas y sin tildes (ver Textos.normaliza)
+    private static String normaliza(String texto) {
+        return Textos.normaliza(texto);
     }
 
     // Marca la tarea como destacada o le quita la marca. Recibe el valor nuevo
@@ -796,6 +861,119 @@ public class TareaService {
         tarea.setDestacada(destacada);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Acciones en lote de Mis tareas: aplica la acción a todas las tareas, o a ninguna si alguna falla.
+    // Acciones: hecha, destacar, quitarDestacada, prioridad (valor: BAJA, MEDIA, ALTA o vacío para
+    // dejarlas sin prioridad), categoria (valor: id de la categoría, que se añade a las que ya tengan)
+    // y borrar. Devuelve la copia de cada tarea antes del cambio (la de borraTarea, si se borran),
+    // para poder deshacer el borrado. Quien llama comprueba antes que las tareas son suyas.
+    @Transactional
+    public CambioLote aplicaLote(Collection<Long> idsTareas, String accion, String valor, Long idUsuario) {
+        logger.debug("Aplicando " + accion + " a las tareas " + idsTareas);
+        if (idsTareas == null || idsTareas.isEmpty()) {
+            throw new TareaServiceException("lote.error.ninguna", args());
+        }
+        PrioridadTareaEnum prioridad = null;
+        Long idCategoria = null;
+        if ("prioridad".equals(accion) && valor != null && !valor.isBlank()) {
+            try {
+                prioridad = PrioridadTareaEnum.valueOf(valor);
+            } catch (IllegalArgumentException e) {
+                throw new TareaServiceException("lote.error.prioridad", args(valor));
+            }
+        } else if ("categoria".equals(accion)) {
+            try {
+                idCategoria = Long.valueOf(valor);
+            } catch (NumberFormatException | NullPointerException e) {
+                throw new TareaServiceException("lote.error.categoria", args());
+            }
+        } else if (!List.of("hecha", "destacar", "quitarDestacada", "prioridad", "borrar").contains(accion)) {
+            throw new TareaServiceException("lote.error.accion", args(accion));
+        }
+
+        List<TareaData> copias = new ArrayList<>();
+        List<Long> creadas = new ArrayList<>();
+        for (Long idTarea : new LinkedHashSet<>(idsTareas)) {
+            TareaData antes = findById(idTarea);
+            if (antes == null) {
+                throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
+            }
+            switch (accion) {
+                case "hecha":
+                    if (antes.getEstado() != EstadoTareaEnum.DONE) {
+                        Long creada = marcaHecha(idTarea, idUsuario);
+                        if (creada != null) {
+                            creadas.add(creada);
+                        }
+                    }
+                    copias.add(antes);
+                    break;
+                case "destacar":
+                case "quitarDestacada":
+                    cambiaDestacada(idTarea, "destacar".equals(accion));
+                    copias.add(antes);
+                    break;
+                case "prioridad":
+                    asignaPrioridad(idTarea, prioridad);
+                    copias.add(antes);
+                    break;
+                case "categoria":
+                    Set<Long> ids = new LinkedHashSet<>(antes.getCategoriaIds());
+                    ids.add(idCategoria);
+                    asignaCategorias(idTarea, ids);
+                    copias.add(antes);
+                    break;
+                default:
+                    copias.add(borraTarea(idTarea));
+            }
+        }
+        return new CambioLote(accion, valor, copias, creadas);
+    }
+
+    // Deshace una acción en lote (no un borrado: eso es restauraTarea). Solo vuelve atrás lo que
+    // cambió esa acción, para no pisar lo que se haya cambiado después: el estado (y la recurrencia,
+    // que se quita al completar una recurrente) y borrando las repeticiones que se crearon; la
+    // estrella; la prioridad; o la categoría añadida, solo en las tareas que no la tenían. Las
+    // tareas que ya no existen se saltan. Devuelve cuántas se han vuelto atrás.
+    @Transactional
+    public int deshaceCambioLote(CambioLote cambio) {
+        int deshechas = 0;
+        for (TareaData antes : cambio.getAntes()) {
+            Tarea tarea = tareaRepository.findById(antes.getId()).orElse(null);
+            if (tarea == null) {
+                continue;
+            }
+            switch (cambio.getAccion()) {
+                case "hecha":
+                    tarea.setEstado(antes.getEstado());
+                    tarea.setRecurrencia(antes.getRecurrencia());
+                    break;
+                case "destacar":
+                case "quitarDestacada":
+                    tarea.setDestacada(antes.isDestacada());
+                    break;
+                case "prioridad":
+                    tarea.setPrioridad(antes.getPrioridad());
+                    break;
+                case "categoria":
+                    Long idCategoria = Long.valueOf(cambio.getValor());
+                    if (!antes.getCategoriaIds().contains(idCategoria)) {
+                        tarea.getCategorias().removeIf(c -> c.getId().equals(idCategoria));
+                    }
+                    break;
+                default:
+                    throw new TareaServiceException("lote.error.deshacer", args(cambio.getAccion()));
+            }
+            tareaRepository.save(tarea);
+            deshechas++;
+        }
+        for (Long creada : cambio.getCreadas()) {
+            if (tareaRepository.existsById(creada)) {
+                borraTarea(creada);
+            }
+        }
+        return deshechas;
     }
 
     // Cambia la prioridad de la tarea. Con null se queda sin prioridad (como una issue de GitHub sin ella).
@@ -814,6 +992,25 @@ public class TareaService {
     // Comprueba que las fechas de una tarea son válidas: las dos son opcionales, pero
     // si están las dos, la de fin no puede ser anterior a la de inicio. Los controladores
     // la usan antes de crear o modificar una tarea, para no dejarla a medias.
+    // Comprueba la longitud del título y de la descripción que llegan de un formulario, antes de crear
+    // o modificar nada, para no dejar la tarea a medias si alguno se pasa
+    public void compruebaTextos(String titulo, String descripcion) {
+        compruebaLongitudTitulo(titulo);
+        compruebaLongitudDescripcion(descripcion);
+    }
+
+    private static void compruebaLongitudTitulo(String titulo) {
+        if (Textos.excede(titulo, Textos.MAX_NOMBRE)) {
+            throw new TareaServiceException("textos.tituloLargo", args(String.valueOf(Textos.MAX_NOMBRE)));
+        }
+    }
+
+    private static void compruebaLongitudDescripcion(String descripcion) {
+        if (Textos.excede(descripcion, Textos.MAX_DESCRIPCION)) {
+            throw new TareaServiceException("textos.descripcionLarga", args(String.valueOf(Textos.MAX_DESCRIPCION)));
+        }
+    }
+
     public void compruebaFechas(LocalDate fechaInicio, LocalDate fechaFin) {
         if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
             throw new TareaServiceException("tarea.error.fechas", args());
@@ -834,6 +1031,23 @@ public class TareaService {
         tarea.setFechaFin(fechaFin);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Mueve las fechas de una tarea tantos días como se indique (negativo: hacia atrás), sin cambiar
+    // cuántos días dura: es lo que hace arrastrarla a otro día en el calendario. Si solo tiene una de
+    // las dos fechas, mueve esa; si no tiene ninguna, no hay nada que mover.
+    @Transactional
+    public TareaData desplazaFechas(Long idTarea, long dias) {
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("tarea.error.noExiste", args(idTarea));
+        }
+        if (tarea.getFechaInicio() == null && tarea.getFechaFin() == null) {
+            throw new TareaServiceException("calendario.error.sinFechas", args(tarea.getTitulo()));
+        }
+        return asignaFechas(idTarea,
+                tarea.getFechaInicio() == null ? null : tarea.getFechaInicio().plusDays(dias),
+                tarea.getFechaFin() == null ? null : tarea.getFechaFin().plusDays(dias));
     }
 
     // Tareas personales del usuario que se ven en el calendario entre desde y hasta

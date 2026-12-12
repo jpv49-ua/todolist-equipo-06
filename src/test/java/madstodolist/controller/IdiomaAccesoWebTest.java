@@ -64,7 +64,6 @@ public class IdiomaAccesoWebTest {
                         containsString(">Calendar</a>"),
                         containsString(">Teams</a>"),
                         containsString(">My categories</a>"),
-                        containsString(">Categories</a>"),
                         containsString("href=\"/cuenta\">Account</a>"),
                         containsString(">Log out Ana García</a>"),
                         containsString("aria-label=\"Quick links\""),
@@ -122,7 +121,7 @@ public class IdiomaAccesoWebTest {
                         containsString(">User</label>"),
                         containsString("placeholder=\"Email\""),
                         containsString(">Password</label>"),
-                        containsString("Go to sign up"),
+                        containsString("Create account"),
                         containsString(">About</a>"))))
                 .andExpect(content().string(not(containsString("Contraseña"))));
     }
@@ -161,7 +160,7 @@ public class IdiomaAccesoWebTest {
                         containsString(">Password</label>"),
                         containsString(">Date of birth</label>"),
                         containsString("Register as administrator"),
-                        containsString("Go to log in"))))
+                        containsString("I already have an account"))))
                 .andExpect(content().string(not(containsString("Nombre"))));
     }
 

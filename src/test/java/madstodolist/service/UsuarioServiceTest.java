@@ -587,4 +587,30 @@ public class UsuarioServiceTest {
             usuarioService.cambiaPassword(usuarioId + 1000L, "123", "nueva456");
         });
     }
+
+    // ---------- Buscar usuarios por nombre o email ----------
+
+    private void registra(String email, String nombre) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setNombre(nombre);
+        usuario.setPassword("12345678");
+        usuarioService.registrar(usuario);
+    }
+
+    @Test
+    public void buscarUsuariosPorNombreOEmailSinDistinguirMayusculasNiTildes() {
+        registra("ana.garcia@gmail.com", "Ana García");
+        registra("luis@ua", "Luis Pérez");
+        registra("marta@ua", null);
+
+        assertThat(usuarioService.buscarUsuarios("GARCIA")).extracting(UsuarioData::getEmail)
+                .containsExactly("ana.garcia@gmail.com");
+        assertThat(usuarioService.buscarUsuarios("perez")).extracting(UsuarioData::getEmail).containsExactly("luis@ua");
+        assertThat(usuarioService.buscarUsuarios("@ua")).extracting(UsuarioData::getEmail)
+                .containsExactly("luis@ua", "marta@ua");
+        assertThat(usuarioService.buscarUsuarios(" ")).hasSize(3);
+        assertThat(usuarioService.buscarUsuarios(null)).hasSize(3);
+        assertThat(usuarioService.buscarUsuarios("zzz")).isEmpty();
+    }
 }

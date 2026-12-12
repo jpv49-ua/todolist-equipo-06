@@ -7,11 +7,18 @@
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
 
-<div class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
 
     <div class="cabecera-pagina">
         <div>
-            <a class="enlace-volver" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="'← ' + #{equipo.pestana.hitos}">&larr; Hitos</a>
+            <nav class="migas" th:aria-label="#{migas.aria}">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/estados(id=${equipo.id})}" th:text="${equipo.nombre}">Proyecto Web</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="#{equipo.pestana.hitos}">Hitos</a></li>
+                    <li class="breadcrumb-item active" aria-current="page" th:text="#{hitos.editar}">Editar hito</li>
+                </ol>
+            </nav>
             <h1 th:text="#{hitos.editarEncabezado(${hito.nombre})}"></h1>
         </div>
     </div>
@@ -24,7 +31,7 @@
     <form class="col-lg-6" method="post" th:action="@{/equipos/{id}/hitos/{idHito}/editar(id=${equipo.id},idHito=${hito.id})}">
         <div class="mb-3">
             <label for="nombre" th:text="#{hitos.nombre}">Nombre</label>
-            <input class="form-control" id="nombre" name="nombre" type="text" required th:value="${hito.nombre}"/>
+            <input class="form-control" id="nombre" name="nombre" type="text" required th:value="${hito.nombre}" maxlength="255"/>
         </div>
         <div class="mb-3">
             <label for="fechaLimite" th:text="#{hitos.fechaLimiteOpcional}">Fecha límite (opcional)</label>
@@ -32,7 +39,7 @@
         </div>
         <div class="mb-3">
             <label for="descripcion" th:text="#{hitos.descripcionMarkdown}">Descripción (opcional, en Markdown)</label>
-            <textarea class="form-control" id="descripcion" name="descripcion" rows="5" th:text="${hito.descripcion}"></textarea>
+            <textarea class="form-control" id="descripcion" name="descripcion" rows="5" th:text="${hito.descripcion}" maxlength="10000" data-contador data-vista-previa></textarea>
         </div>
         <button class="btn btn-primary" type="submit" th:text="#{hitos.guardar}">Guardar</button>
         <a class="btn btn-link" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="#{comun.cancelar}">Cancelar</a>
