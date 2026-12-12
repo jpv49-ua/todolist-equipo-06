@@ -1,0 +1,67 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.UsuarioData;
+import madstodolist.service.TareaService;
+import madstodolist.service.UsuarioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// Crear una tarea pulsando un día del calendario, como en Google Calendar: una ventanita con el
+// título y las fechas que se envía al mismo alta que el formulario de nueva tarea
+@SpringBootTest
+@AutoConfigureMockMvc
+@Sql(scripts = "/clean-db.sql")
+public class CalendarioCrearTareaWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TareaService tareaService;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @MockBean
+    private ManagerUserSession managerUserSession;
+
+    private Long usuarioLogeado() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+        return usuario.getId();
+    }
+
+    @Test
+    public void sinTituloNoSeCreaLaTarea() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = usuarioLogeado();
+
+        // WHEN envía desde el calendario una tarea con el título en blanco
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "   ")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("volver", "/usuarios/" + usuarioId + "/calendario?mes=2026-12"))
+                // THEN se queda en el formulario con el error
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("El título de la tarea no puede estar vacío")));
+
+        // AND no se ha creado ninguna tarea
+        assertThat(tareaService.allTareasUsuario(usuarioId)).isEmpty();
+    }
+}
