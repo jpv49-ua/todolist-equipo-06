@@ -1542,6 +1542,23 @@ public class TareaWebTest {
     }
 
     @Test
+    public void calendarioDelUsuarioNoMuestraAvataresDeResponsables() throws Exception {
+        // GIVEN una tarea personal con fechas en diciembre
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 3), null);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN las tareas personales no llevan avatares: los responsables son cosa del equipo
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        not(containsString("avatares-responsables")),
+                        not(containsString("avatar-sin-asignar")))));
+    }
+
+    @Test
     public void calendarioDeOtroUsuarioDevuelveUnauthorized() throws Exception {
         // GIVEN un usuario con tareas y otro usuario logeado
         Map<String, Long> ids = addUsuarioTareasBD();
