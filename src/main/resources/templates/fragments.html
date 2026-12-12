@@ -205,6 +205,7 @@
     <input type="hidden" name="destacadas" value="true" th:if="${filtros.destacadas}"/>
     <input type="hidden" name="vencidas" value="true" th:if="${filtros.vencidas}"/>
     <input type="hidden" name="descartadas" value="true" th:if="${filtros.descartadas}"/>
+    <input type="hidden" name="buscar" th:if="${filtros.buscar != null}" th:value="${filtros.buscar}"/>
 </th:block>
 
 <!-- Deshacer el borrado de tareas. El formulario está siempre que haya tareas borradas que
@@ -548,14 +549,23 @@
 <form th:fragment="botonDestacada (tarea, url)" class="d-inline" method="post" th:action="${url}">
     <input type="hidden" name="destacada" th:value="${!tarea.destacada}"/>
     <th:block th:replace="fragments :: filtrosListado"></th:block>
-    <button type="submit" class="btn btn-link btn-sm p-0 me-1 boton-destacada"
+    <button th:replace="fragments :: botonEstrella (tarea=${tarea})"></button>
+</form>
+
+<!-- La misma estrella en las tarjetas de los equipos (Estados y Reparto): vuelve a volver -->
+<form th:fragment="botonDestacadaEquipo (tarea, url, volver)" class="d-inline" method="post" th:action="${url}">
+    <input type="hidden" name="destacada" th:value="${!tarea.destacada}"/>
+    <input type="hidden" name="volver" th:value="${volver}"/>
+    <button th:replace="fragments :: botonEstrella (tarea=${tarea})"></button>
+</form>
+
+<button th:fragment="botonEstrella (tarea)" type="submit" class="btn btn-link btn-sm p-0 me-1 boton-destacada"
             th:classappend="${tarea.destacada} ? 'text-warning' : 'text-body-secondary'"
             th:title="${tarea.destacada} ? 'Quitar de destacadas' : 'Destacar tarea'"
             th:attr="aria-label=${tarea.destacada} ? 'Quitar de destacadas' : 'Destacar tarea',aria-pressed=${tarea.destacada}">
         <th:block th:if="${tarea.destacada}"><svg th:replace="fragments :: iconoEstrellaLlena"></svg></th:block>
         <th:block th:unless="${tarea.destacada}"><svg th:replace="fragments :: iconoEstrella"></svg></th:block>
-    </button>
-</form>
+</button>
 
 <!-- Etiqueta con la prioridad de una tarea: su descripción sobre su color. Sin prioridad, nada -->
 <span th:fragment="insigniaPrioridad (prioridad)" th:if="${prioridad != null}" class="badge"

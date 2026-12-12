@@ -704,12 +704,17 @@ public class EquipoController {
                                              @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                              @RequestParam(value="hito", required=false) Long idHito,
                                              @RequestParam(value="buscar", required=false) String buscar,
+                                             @RequestParam(value="volver", required=false) String volver,
                                              RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
         comprobarTareaDeEquipo(idEquipo, idTarea);
 
         tareaService.cambiaDestacada(idTarea, destacada);
+        // Desde las tarjetas de Estados y Reparto: vuelve a esa vista, con sus filtros
+        if (volver != null) {
+            return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
+        }
         añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, idHito, buscar);
         return "redirect:/equipos/" + idEquipo;
     }
@@ -834,6 +839,8 @@ public class EquipoController {
         model.addAttribute("verCompletadas", verCompletadas);
         model.addAttribute("hitos", hitoService.hitosEquipo(idEquipo));
         model.addAttribute("hitoSeleccionado", idHito);
+        // Para el aviso de Deshacer tras borrar una tarea desde su menú
+        model.addAttribute("hayTareasBorradas", papeleraTareas.hayDeEquipo(idEquipo));
         return "repartoEquipo";
     }
 

@@ -681,10 +681,17 @@ public class TareaService {
         if (buscar == null || buscar.trim().isEmpty()) {
             return tareas;
         }
+        return tareas.stream().filter(t -> coincideTexto(t, buscar)).collect(Collectors.toList());
+    }
+
+    // El título o la descripción contienen el texto, sin distinguir mayúsculas ni tildes. Sin texto,
+    // todas coinciden. Es la búsqueda de Mis tareas y de la vista de estados del equipo.
+    public static boolean coincideTexto(TareaData tarea, String buscar) {
+        if (buscar == null || buscar.trim().isEmpty()) {
+            return true;
+        }
         String texto = normaliza(buscar.trim());
-        return tareas.stream()
-                .filter(t -> normaliza(t.getTitulo()).contains(texto) || normaliza(t.getDescripcion()).contains(texto))
-                .collect(Collectors.toList());
+        return normaliza(tarea.getTitulo()).contains(texto) || normaliza(tarea.getDescripcion()).contains(texto);
     }
 
     // Minúsculas y sin tildes (ver Textos.normaliza)

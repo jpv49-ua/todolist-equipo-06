@@ -92,8 +92,18 @@ public class ColumnasTareasEquipoWebTest {
                 .contains("Alta")
                 .contains("10/12/2026 → 20/12/2026")
                 .contains("href=\"/equipos/" + equipo + "/tareas/nueva?copiar=" + tarea + "&volver=" + reparto + "\">Duplicar</a>")
-                .contains("action=\"/equipos/" + equipo + "/tareas/" + tarea + "/borrar\"")
-                .contains("id=\"formDeshacerBorrado\"");
+                .contains("action=\"/equipos/" + equipo + "/tareas/" + tarea + "/borrar\"");
+
+        // Al borrar se vuelve al Reparto con el aviso para deshacerlo
+        // (la papelera para deshacer es de la sesión)
+        org.springframework.mock.web.MockHttpSession sesion = new org.springframework.mock.web.MockHttpSession();
+        org.springframework.test.web.servlet.MvcResult borrado = mockMvc.perform(
+                        post("/equipos/" + equipo + "/tareas/" + tarea + "/borrar").session(sesion).param("volver", reparto))
+                .andExpect(redirectedUrl(reparto)).andReturn();
+        String despues = HtmlUtils.htmlUnescape(mockMvc.perform(get(reparto).session(sesion).flashAttrs(borrado.getFlashMap()))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8));
+        assertThat(despues).contains("id=\"formDeshacerBorrado\"")
+                .contains("action=\"/equipos/" + equipo + "/tareas/deshacer-borrado\"");
     }
 
     @Test
@@ -103,7 +113,7 @@ public class ColumnasTareasEquipoWebTest {
 
         assertThat(html(estados)).containsPattern("<a class=\"enlace-descripcion[^\"]*\" href=\""
                 + java.util.regex.Pattern.quote("/equipos/" + equipo + "/tareas/" + tarea + "?volver=" + estados)
-                + "\"[^>]*>Endpoints de usuarios</a>");
+                + "\"[^>]*>Endpoints de usuarios…</a>");
     }
 
     @Test

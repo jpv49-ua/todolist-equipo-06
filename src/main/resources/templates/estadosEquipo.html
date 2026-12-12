@@ -36,6 +36,7 @@
 
     <!-- Filtros: responsable, categoría, hito, destacadas y descartadas. Se combinan entre sí. -->
     <form class="chips" method="get" aria-label="Filtrar la vista de estados" th:action="@{/equipos/{id}/estados(id=${equipo.id})}">
+        <th:block th:with="buscar=${filtros.buscar}"><th:block th:replace="fragments :: cajaBuscar"></th:block></th:block>
         <label class="visually-hidden" for="filtroResponsable">Responsable</label>
         <select class="form-select chip-select" id="filtroResponsable" name="responsable" onchange="this.form.submit()"
                 th:classappend="${filtros.responsable != null} ? 'activo'">
@@ -97,8 +98,13 @@
                         <a class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"
                            th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"></a>
                            <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
-                        <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
+                        <form th:replace="fragments :: botonDestacadaEquipo (tarea=${tarea},
+                              url=@{/equipos/{id}/tareas/{idTarea}/destacada(id=${equipo.id},idTarea=${tarea.id})}, volver=${urlActual})"></form>
                     </div>
+                    <!-- Primera línea de la descripción (como en Mis tareas): lleva al detalle -->
+                    <a class="enlace-descripcion tarjeta-descripcion" th:unless="${#strings.isEmpty(tarea.descripcion)}"
+                       th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"
+                       th:text="${@markdown.primeraLinea(tarea.descripcion)}"></a>
                     <div class="tarjeta-estado-detalles">
                         <small th:replace="fragments :: prQueCerro (tarea=${tarea}, equipo=${equipo})"></small>
                         <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>

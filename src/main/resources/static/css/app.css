@@ -2545,3 +2545,28 @@ body:has(.aviso-deshacer) .aviso-flotante {
     gap: .625rem;
     line-height: 1.25;
 }
+
+/* ---------- Tarjetas de los equipos: lo mismo que cada fila de Mis tareas ---------- */
+
+/* Primera línea de la descripción en las tarjetas de Estados, en dos líneas como mucho */
+.tarjeta-descripcion {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: .125rem 0 .25rem;
+    font-size: .75rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+/* Reparto: las tareas hechas, tachadas como en la lista */
+.tarjeta-hecha .tarjeta-reparto-titulo {
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
+}
+
+/* La estrella pulsable en la cabecera de la tarjeta (el título ocupa el resto de la fila) */
+.tarjeta-reparto-cabecera .boton-destacada {
+    line-height: 1;
+}

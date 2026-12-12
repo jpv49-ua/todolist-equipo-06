@@ -67,6 +67,8 @@ public class EstadosController {
         private boolean destacadas;
         private boolean vencidas;
         private boolean descartadas;
+        // Texto del título o de la descripción, como el buscador de Mis tareas
+        private String buscar;
 
         public Long getCategoria() { return categoria; }
         public void setCategoria(Long categoria) { this.categoria = categoria; }
@@ -80,12 +82,15 @@ public class EstadosController {
         public void setVencidas(boolean vencidas) { this.vencidas = vencidas; }
         public boolean isDescartadas() { return descartadas; }
         public void setDescartadas(boolean descartadas) { this.descartadas = descartadas; }
+        public String getBuscar() { return buscar; }
+        public void setBuscar(String buscar) { this.buscar = buscar == null || buscar.isBlank() ? null : buscar.trim(); }
 
         boolean deja(TareaData t) {
             return (responsable == null || t.getResponsableIds().contains(responsable))
                     && (hito == null || hito.equals(t.getHitoId()))
                     && (descartadas || t.getEstado() != EstadoTareaEnum.DESCARTADA)
-                    && (!vencidas || t.isVencida());
+                    && (!vencidas || t.isVencida())
+                    && TareaService.coincideTexto(t, buscar);
         }
 
         // Los filtros activos como query (sin «?»), en el mismo orden que redirige; vacía si no hay ninguno
@@ -97,6 +102,7 @@ public class EstadosController {
             if (destacadas) url.queryParam("destacadas", true);
             if (vencidas) url.queryParam("vencidas", true);
             if (descartadas) url.queryParam("descartadas", true);
+            if (buscar != null) url.queryParam("buscar", buscar);
             String query = url.build().encode().getQuery();
             return query == null ? "" : query;
         }
@@ -108,6 +114,7 @@ public class EstadosController {
             if (destacadas) redirect.addAttribute("destacadas", true);
             if (vencidas) redirect.addAttribute("vencidas", true);
             if (descartadas) redirect.addAttribute("descartadas", true);
+            if (buscar != null) redirect.addAttribute("buscar", buscar);
             return "redirect:/equipos/" + idEquipo + "/estados";
         }
     }
