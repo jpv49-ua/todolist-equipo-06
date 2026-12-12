@@ -397,8 +397,10 @@ public class TareaController {
 
     // Acciones en lote de Mis tareas (la barra que aparece al marcar tareas): marcar como hechas,
     // destacar o quitar la estrella, poner prioridad, añadir una categoría o borrar. Todas las
-    // tareas tienen que ser personales del usuario logeado; si alguna no lo es, 404 y no se
-    // cambia nada. Vuelve al listado con los mismos filtros. El borrado se puede deshacer entero.
+    // tareas tienen que ser personales del usuario logeado. Si alguna no lo es o ya no existe
+    // (p. ej., se borró en otra pestaña), no se cambia ninguna y se explica por qué, sin decir
+    // nada de las tareas ajenas. Vuelve al listado con los mismos filtros. El borrado se puede
+    // deshacer entero.
     @PostMapping("/usuarios/{id}/tareas/lote")
     public String accionEnLote(@PathVariable(value="id") Long idUsuario,
                                @RequestParam(value="ids", required=false) List<Long> ids,
@@ -412,13 +414,16 @@ public class TareaController {
                                @RequestParam(value="buscar", required=false) String buscar,
                                RedirectAttributes redirect) {
         comprobarUsuarioLogeado(idUsuario);
-        if (ids != null) {
-            for (Long idTarea : ids) {
-                TareaData tarea = idTarea == null ? null : tareaService.findById(idTarea);
-                if (tarea == null || tarea.getEquipoId() != null || !idUsuario.equals(tarea.getUsuarioId())) {
-                    throw new TareaNotFoundException();
-                }
-            }
+        long noValidas = ids == null ? 0 : ids.stream()
+                .map(idTarea -> idTarea == null ? null : tareaService.findById(idTarea))
+                .filter(tarea -> tarea == null || tarea.getEquipoId() != null || !idUsuario.equals(tarea.getUsuarioId()))
+                .count();
+        añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
+        if (noValidas > 0) {
+            redirect.addFlashAttribute("error", "No se ha cambiado ninguna tarea: " + noValidas + " de las elegidas "
+                    + (noValidas == 1 ? "no es una de tus tareas o ya no existe" : "no son tareas tuyas o ya no existen")
+                    + " (quizá se borró en otra pestaña). Recarga la página y vuelve a probar.");
+            return "redirect:/usuarios/" + idUsuario + "/tareas";
         }
 
         try {
@@ -433,7 +438,6 @@ public class TareaController {
         } catch (TareaServiceException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
-        añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
