@@ -107,13 +107,15 @@
        th:aria-current="${activa == 'estadisticas'} ? 'page'" th:text="#{vista.estadisticas}">Estadísticas</a>
 </nav>
 
-<!-- Pestañas del detalle de un equipo: Miembros (detalle) y Reparto (tablero por miembro) -->
+<!-- Pestañas del detalle de un equipo: Miembros (detalle), Tablero, Reparto (tablero por miembro),
+     Cronograma, Hitos, Estadísticas y GitHub. activa es el nombre de la pestaña de la página. -->
 <nav th:fragment="pestanasEquipo (equipo, activa)" class="pestanas" role="tablist" th:aria-label="#{equipo.pestanas}">
     <a class="pestana" role="tab" th:aria-selected="${activa == 'miembros'}" th:href="@{/equipos/{id}(id=${equipo.id})}" th:text="#{equipo.pestana.miembros}">Miembros</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'tablero'}" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}" th:text="#{equipo.pestana.tablero}">Tablero</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'reparto'}" th:href="@{/equipos/{id}/reparto(id=${equipo.id})}" th:text="#{equipo.pestana.reparto}">Reparto</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'cronograma'}" th:href="@{/equipos/{id}/cronograma(id=${equipo.id})}" th:text="#{equipo.pestana.cronograma}">Cronograma</a>
     <a class="pestana" role="tab" th:aria-selected="${activa == 'hitos'}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="#{equipo.pestana.hitos}">Hitos</a>
+    <a class="pestana" role="tab" th:aria-selected="${activa == 'estadisticas'}" th:href="@{/equipos/{id}/estadisticas(id=${equipo.id})}" th:text="#{equipo.pestana.estadisticas}">Estadísticas</a>
     <a class="pestana" role="tab" th:if="${@tokensGitHub.estaActivo()}" th:aria-selected="${activa == 'github'}"
        th:href="@{/equipos/{id}/github(id=${equipo.id})}">GitHub</a>
 </nav>
