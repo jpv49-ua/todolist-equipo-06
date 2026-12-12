@@ -3,9 +3,11 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.model.RecurrenciaTareaEnum;
+import madstodolist.service.CategoriaService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -21,6 +23,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
@@ -42,6 +45,9 @@ public class TareaWebTest {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private CategoriaService categoriaService;
 
     // Moqueamos el managerUserSession para poder moquear el usuario logeado
     @MockBean
@@ -1556,6 +1562,26 @@ public class TareaWebTest {
                         containsString("Lavar coche"),
                         not(containsString("avatares-responsables")),
                         not(containsString("avatar-sin-asignar")))));
+    }
+
+    @Test
+    public void calendarioDelUsuarioColoreaCadaTareaConElColorDeSuCategoria() throws Exception {
+        // GIVEN una tarea con fechas en diciembre y la categoría «Casa», roja
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long casaId = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa", ColorCategoriaEnum.ROJO).getId();
+        tareaService.asignaCategorias(ids.get("tareaId"), Set.of(casaId));
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 3), null);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN la tarea lleva el color de su categoría
+        assertThat(html).containsPattern("class=\"calendario-tarea[^\"]*\"[^>]*style=\"--color-categoria: "
+                + ColorCategoriaEnum.ROJO.getHex() + "\"");
     }
 
     @Test
