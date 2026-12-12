@@ -52,9 +52,9 @@
                     <a th:each="tarea : ${dia.tareas}" class="calendario-tarea"
                        th:classappend="'estado-' + ${tarea.estado?.name()}"
                        th:href="@{${urlTareas + tarea.id + '/editar'}}"
-                       th:title="${tarea.titulo}"><span class="calendario-tarea-titulo" th:text="${tarea.titulo}"></span><span
-                       th:if="${deEquipo}" th:replace="fragments :: avataresResponsables (tarea=${tarea})"></span><span
-                       th:if="${deEquipo and tarea.sinAsignar}" th:replace="fragments :: avatarSinAsignar ('avatar-pequeno')"></span></a>
+                       th:title="${tarea.titulo}"><span class="calendario-tarea-titulo" th:text="${tarea.titulo}"></span><th:block
+                       th:if="${deEquipo}"><span th:replace="fragments :: avataresResponsables (tarea=${tarea})"></span><th:block
+                       th:if="${tarea.sinAsignar}"><span th:replace="fragments :: avatarSinAsignar ('avatar-pequeno')"></span></th:block></th:block></a>
                 </td>
             </tr>
             </tbody>
