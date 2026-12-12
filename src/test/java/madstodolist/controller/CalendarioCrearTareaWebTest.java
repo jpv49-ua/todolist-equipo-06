@@ -164,4 +164,18 @@ public class CalendarioCrearTareaWebTest {
         assertThat(tareas).hasSize(1);
         assertThat(tareas.get(0).getResponsables()).isEmpty();
     }
+
+    @Test
+    public void cadaDiaDelCalendarioSePuedePulsarConElTecladoParaCrearUnaTarea() throws Exception {
+        // GIVEN un usuario logeado
+        Long usuarioId = usuarioLogeado();
+
+        // WHEN abre su calendario en diciembre de 2026
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario?mes=2026-12"))
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN cada día es un botón al que se llega con el tabulador y que dice qué hace
+        assertThat(html).containsPattern("class=\"calendario-dia\"[^>]*data-fecha=\"2026-12-15\"[^>]*"
+                + "tabindex=\"0\"[^>]*role=\"button\"[^>]*aria-label=\"Nueva tarea el 15 de diciembre\"");
+    }
 }
