@@ -2329,3 +2329,53 @@ body:has(.aviso-deshacer) .aviso-flotante {
         margin-bottom: .625rem;
     }
 }
+
+/* ---------- Aviso de tareas vencidas o para hoy en «Tareas» del menú ---------- */
+
+.contador-vencidas {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 .375rem;
+    border-radius: 1rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1;
+    background-color: var(--bs-danger);
+    color: #fff;
+}
+
+.menu-enlace .contador-vencidas {
+    margin-left: auto;
+}
+
+/* En la barra inferior, sobre la esquina del icono */
+.barra-inferior a {
+    position: relative;
+}
+
+.barra-inferior .contador-vencidas {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px);
+    min-width: 1.125rem;
+    height: 1.125rem;
+    font-size: .625rem;
+    box-shadow: 0 0 0 2px var(--menu-fondo, var(--bs-body-bg));
+}
+
+/* Número de un chip de filtro («Solo vencidas 2») */
+.chip-numero {
+    display: inline-block;
+    min-width: 1.125rem;
+    margin-left: .125rem;
+    padding: 0 .3rem;
+    border-radius: 1rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    text-align: center;
+    background-color: rgba(var(--bs-danger-rgb), .15);
+    color: var(--bs-danger-text-emphasis);
+}

@@ -49,7 +49,9 @@
         <label class="chip icono-estrella" for="filtroDestacadas">Solo destacadas</label>
         <input class="btn-check" type="checkbox" id="filtroVencidas" name="vencidas" value="true"
                onchange="this.form.submit()" th:checked="${soloVencidas}"/>
-        <label class="chip" for="filtroVencidas">Solo vencidas</label>
+        <label class="chip" for="filtroVencidas"
+               th:with="numVencidas=${@contadoresTareas.vencidasPersonales(usuario.id)}">Solo vencidas<th:block
+                th:if="${numVencidas > 0}"> <span class="chip-numero" th:text="${numVencidas}">2</span></th:block></label>
         <!-- Por defecto solo se ven las pendientes; marcándola salen también las completadas -->
         <input class="btn-check" type="checkbox" id="filtroCompletadas" name="completadas" value="true"
                onchange="this.form.submit()" th:checked="${verCompletadas}"/>
