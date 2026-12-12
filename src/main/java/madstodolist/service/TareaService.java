@@ -478,6 +478,7 @@ public class TareaService {
         tarea.setFechaFin(copia.getFechaFin());
         tarea.setRecurrencia(copia.getRecurrencia());
         tarea.setCreadaEn(copia.getCreadaEn());
+        tarea.setCompletadaEn(copia.getCompletadaEn());
         tarea.setGithubAutor(copia.getGithubAutor());
         if (copia.getCreadaPorId() != null) {
             usuarioRepository.findById(copia.getCreadaPorId()).ifPresent(tarea::setCreadaPor);

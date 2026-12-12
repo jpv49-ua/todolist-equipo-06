@@ -181,6 +181,9 @@ UPDATE public.tareas t SET posicion = n.fila
     WHERE t.id = n.id;
 UPDATE public.tareas SET usuario_id = NULL WHERE equipo_id IS NOT NULL;
 
+-- Las hechas se completaron al cargarlas, como en InitDbService
+UPDATE public.tareas SET completada_en = actualizada_en WHERE estado = 'DONE';
+
 -- Las secuencias siguen después del último id, para que la app pueda crear más filas
 SELECT setval('public.usuarios_id_seq',   (SELECT max(id) FROM public.usuarios));
 SELECT setval('public.equipos_id_seq',    (SELECT max(id) FROM public.equipos));
