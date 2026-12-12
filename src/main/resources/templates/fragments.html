@@ -217,10 +217,13 @@
         <!-- Para volver a la pantalla desde la que se deshace (Estados); el listado personal no lo usa -->
         <input type="hidden" name="volver" th:value="${urlActual}"/>
     </form>
-    <div class="aviso-reparto aviso-deshacer" role="status" th:if="${!#strings.isEmpty(tareaBorrada) and hayTareasBorradas}">
-        <!-- Tras un borrado en lote, cuántas; si no, el título de la borrada -->
-        <span th:text="${tareasBorradas != null and tareasBorradas > 1} ? ${tareasBorradas} + ' tareas borradas'
-                       : 'Tarea «' + ${tareaBorrada} + '» borrada'"></span>
+    <div class="aviso-reparto aviso-deshacer" role="status"
+         th:if="${(!#strings.isEmpty(tareaBorrada) or !#strings.isEmpty(avisoDeshacer)) and hayTareasBorradas}">
+        <!-- Tras otra acción en lote (destacar, prioridad…), lo que hizo; tras un borrado en lote,
+             cuántas; si no, el título de la borrada -->
+        <span th:text="${!#strings.isEmpty(avisoDeshacer)} ? ${avisoDeshacer}
+                       : (${tareasBorradas != null and tareasBorradas > 1} ? ${tareasBorradas} + ' tareas borradas'
+                       : 'Tarea «' + ${tareaBorrada} + '» borrada')"></span>
         <button class="aviso-reparto-deshacer" type="submit" form="formDeshacerBorrado">Deshacer
             <kbd class="atajo-deshacer">Ctrl+Z</kbd></button>
         <button type="button" class="btn-close btn-close-white" aria-label="Cerrar el aviso"></button>

@@ -5,6 +5,7 @@ import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.CalendarioMes;
+import madstodolist.dto.CambioLote;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.model.EstadoTareaEnum;
@@ -415,7 +416,14 @@ public class TareaController {
                                        RedirectAttributes redirect, HttpSession session) {
         comprobarUsuarioLogeado(idUsuario);
 
-        restauraLote(papeleraTareas.sacaUltimoLotePersonal(idUsuario), tareaService, redirect);
+        // Lo último que se hizo: un borrado (se recuperan las tareas) o una acción en lote (se vuelve atrás)
+        CambioLote ultimo = papeleraTareas.sacaUltimoLotePersonal(idUsuario);
+        if (ultimo == null || ultimo.isBorrado()) {
+            restauraLote(ultimo == null ? List.of() : ultimo.getAntes(), tareaService, redirect);
+        } else {
+            tareaService.deshaceCambioLote(ultimo);
+            redirect.addFlashAttribute("mensaje", "Deshecho: " + mensajeLote(ultimo.getAccion(), ultimo.getAntes().size()));
+        }
         añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
@@ -481,13 +489,16 @@ public class TareaController {
         }
 
         try {
-            List<TareaData> copias = tareaService.aplicaLote(ids, accion, valor, idUsuario);
-            if ("borrar".equals(accion)) {
+            CambioLote cambio = tareaService.aplicaLote(ids, accion, valor, idUsuario);
+            List<TareaData> copias = cambio.getAntes();
+            if (cambio.isBorrado()) {
                 papeleraTareas.guardaLote(copias);
                 redirect.addFlashAttribute("tareaBorrada", copias.get(0).getTitulo());
                 redirect.addFlashAttribute("tareasBorradas", copias.size());
             } else {
-                redirect.addFlashAttribute("mensaje", mensajeLote(accion, copias.size()));
+                // Como el borrado, se puede deshacer: sale el aviso con Deshacer (y vale Ctrl+Z)
+                papeleraTareas.guardaCambio(cambio);
+                redirect.addFlashAttribute("avisoDeshacer", mensajeLote(accion, copias.size()));
             }
         } catch (TareaServiceException e) {
             redirect.addFlashAttribute("error", e.getMessage());

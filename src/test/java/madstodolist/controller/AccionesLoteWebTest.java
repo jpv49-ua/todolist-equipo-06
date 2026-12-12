@@ -85,7 +85,7 @@ public class AccionesLoteWebTest {
                         .param("accion", "hecha")
                         .param("destacadas", "false").param("completadas", "true"))
                 .andExpect(redirectedUrl("/usuarios/" + ana + "/tareas?completadas=true"))
-                .andExpect(flash().attribute("mensaje", "2 tareas marcadas como hechas"));
+                .andExpect(flash().attribute("avisoDeshacer", "2 tareas marcadas como hechas"));
 
         assertThat(tareaService.findById(t1).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
         assertThat(tareaService.findById(t2).getEstado()).isEqualTo(EstadoTareaEnum.DONE);
@@ -107,7 +107,7 @@ public class AccionesLoteWebTest {
                 .andExpect(status().is3xxRedirection());
         mockMvc.perform(post("/usuarios/" + ana + "/tareas/lote")
                         .param("ids", t1.toString(), t2.toString()).param("accion", "prioridad").param("valor", "ALTA"))
-                .andExpect(flash().attribute("mensaje", "Prioridad cambiada en 2 tareas"));
+                .andExpect(flash().attribute("avisoDeshacer", "Prioridad cambiada en 2 tareas"));
         // La categoría se añade a las que ya tenga
         mockMvc.perform(post("/usuarios/" + ana + "/tareas/lote")
                         .param("ids", t1.toString(), t2.toString()).param("accion", "categoria").param("valor", casa.toString()))

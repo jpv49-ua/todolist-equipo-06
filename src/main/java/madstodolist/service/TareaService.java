@@ -9,6 +9,7 @@ import madstodolist.repository.HitoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.CambioLote;
 import madstodolist.dto.TareaData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -517,6 +518,18 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Marca la tarea como hecha, como cambiaEstadoTarea, y devuelve el id de la repetición que se
+    // haya creado al completarla (null si no es recurrente): para poder deshacerlo
+    private Long marcaHecha(Long idTarea, Long idUsuario) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        EstadoTareaEnum anterior = tarea.getEstado();
+        tarea.setEstado(EstadoTareaEnum.DONE);
+        Long creada = creaSiguienteRepeticion(tarea, anterior, idUsuario);
+        tareaRepository.save(tarea);
+        return creada;
+    }
+
     // Si la tarea es recurrente y acaba de pasar a Hecha desde un estado abierto, crea su siguiente
     // repetición y la tarea deja de ser recurrente (así, completarla otra vez no crea otra).
     // La nueva se crea como cualquier tarea nueva (posición en el tablero, creadaPor y, en un equipo
@@ -524,11 +537,12 @@ public class TareaService {
     // después y copiando título, descripción, prioridad, destacada, categorías y los responsables que
     // siguen en el equipo. No copia el hito, el estado ni nada de GitHub. La crea idUsuario (quien la
     // completa) o, si no se sabe, quien creó la original.
-    private void creaSiguienteRepeticion(Tarea tarea, EstadoTareaEnum anterior, Long idUsuario) {
+    // Devuelve el id de la repetición creada, o null si no se creó ninguna.
+    private Long creaSiguienteRepeticion(Tarea tarea, EstadoTareaEnum anterior, Long idUsuario) {
         RecurrenciaTareaEnum recurrencia = tarea.getRecurrencia();
         if (recurrencia == null || tarea.getEstado() != EstadoTareaEnum.DONE
                 || (anterior != null && anterior.isCerrada())) {
-            return;
+            return null;
         }
         TareaData creada;
         if (tarea.getEquipo() == null) {
@@ -557,6 +571,7 @@ public class TareaService {
         nueva.setRecurrencia(recurrencia);
         tareaRepository.save(nueva);
         tarea.setRecurrencia(null);
+        return nueva.getId();
     }
 
     // Tareas del equipo de una categoría. Si idCategoria es null, todas.
@@ -719,7 +734,7 @@ public class TareaService {
     // y borrar. Devuelve la copia de cada tarea antes del cambio (la de borraTarea, si se borran),
     // para poder deshacer el borrado. Quien llama comprueba antes que las tareas son suyas.
     @Transactional
-    public List<TareaData> aplicaLote(Collection<Long> idsTareas, String accion, String valor, Long idUsuario) {
+    public CambioLote aplicaLote(Collection<Long> idsTareas, String accion, String valor, Long idUsuario) {
         logger.debug("Aplicando " + accion + " a las tareas " + idsTareas);
         if (idsTareas == null || idsTareas.isEmpty()) {
             throw new TareaServiceException("No has elegido ninguna tarea");
@@ -743,6 +758,7 @@ public class TareaService {
         }
 
         List<TareaData> copias = new ArrayList<>();
+        List<Long> creadas = new ArrayList<>();
         for (Long idTarea : new LinkedHashSet<>(idsTareas)) {
             TareaData antes = findById(idTarea);
             if (antes == null) {
@@ -751,7 +767,10 @@ public class TareaService {
             switch (accion) {
                 case "hecha":
                     if (antes.getEstado() != EstadoTareaEnum.DONE) {
-                        cambiaEstadoTarea(idTarea, EstadoTareaEnum.DONE, idUsuario);
+                        Long creada = marcaHecha(idTarea, idUsuario);
+                        if (creada != null) {
+                            creadas.add(creada);
+                        }
                     }
                     copias.add(antes);
                     break;
@@ -774,7 +793,52 @@ public class TareaService {
                     copias.add(borraTarea(idTarea));
             }
         }
-        return copias;
+        return new CambioLote(accion, valor, copias, creadas);
+    }
+
+    // Deshace una acción en lote (no un borrado: eso es restauraTarea). Solo vuelve atrás lo que
+    // cambió esa acción, para no pisar lo que se haya cambiado después: el estado (y la recurrencia,
+    // que se quita al completar una recurrente) y borrando las repeticiones que se crearon; la
+    // estrella; la prioridad; o la categoría añadida, solo en las tareas que no la tenían. Las
+    // tareas que ya no existen se saltan. Devuelve cuántas se han vuelto atrás.
+    @Transactional
+    public int deshaceCambioLote(CambioLote cambio) {
+        int deshechas = 0;
+        for (TareaData antes : cambio.getAntes()) {
+            Tarea tarea = tareaRepository.findById(antes.getId()).orElse(null);
+            if (tarea == null) {
+                continue;
+            }
+            switch (cambio.getAccion()) {
+                case "hecha":
+                    tarea.setEstado(antes.getEstado());
+                    tarea.setRecurrencia(antes.getRecurrencia());
+                    break;
+                case "destacar":
+                case "quitarDestacada":
+                    tarea.setDestacada(antes.isDestacada());
+                    break;
+                case "prioridad":
+                    tarea.setPrioridad(antes.getPrioridad());
+                    break;
+                case "categoria":
+                    Long idCategoria = Long.valueOf(cambio.getValor());
+                    if (!antes.getCategoriaIds().contains(idCategoria)) {
+                        tarea.getCategorias().removeIf(c -> c.getId().equals(idCategoria));
+                    }
+                    break;
+                default:
+                    throw new TareaServiceException("No se puede deshacer: " + cambio.getAccion());
+            }
+            tareaRepository.save(tarea);
+            deshechas++;
+        }
+        for (Long creada : cambio.getCreadas()) {
+            if (tareaRepository.existsById(creada)) {
+                borraTarea(creada);
+            }
+        }
+        return deshechas;
     }
 
     // Cambia la prioridad de la tarea. Con null se queda sin prioridad (como una issue de GitHub sin ella).
