@@ -1,8 +1,10 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
@@ -40,6 +42,9 @@ public class CalendarioCrearTareaWebTest {
 
     @Autowired
     private UsuarioService usuarioService;
+
+    @Autowired
+    private EquipoService equipoService;
 
     @MockBean
     private ManagerUserSession managerUserSession;
@@ -133,5 +138,30 @@ public class CalendarioCrearTareaWebTest {
         assertThat(html).containsPattern("name=\"volver\"\\s+value=\"/usuarios/" + usuarioId + "/calendario\\?mes=2026-12\"");
         assertThat(html).containsPattern("<button[^>]*formmethod=\"get\"[^>]*formaction=\"" + nueva + "\"[^>]*>Más opciones<");
         assertThat(html).containsPattern("<button[^>]*type=\"submit\"[^>]*>Guardar<");
+    }
+
+    @Test
+    public void enElCalendarioDelEquipoLaVentanitaCreaLaTareaEnElEquipoSinAsignar() throws Exception {
+        // GIVEN un usuario logeado que es miembro de un equipo
+        Long usuarioId = usuarioLogeado();
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Web");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), usuarioId);
+        String calendario = "/equipos/" + equipo.getId() + "/calendario?mes=2026-12";
+
+        // WHEN abre el calendario del equipo
+        String html = this.mockMvc.perform(get(calendario)).andReturn().getResponse().getContentAsString();
+
+        // THEN la ventanita envía la tarea al alta de tareas del equipo
+        assertThat(html).containsPattern("<form[^>]*method=\"post\"[^>]*action=\"/equipos/" + equipo.getId() + "/tareas/nueva\"");
+
+        // AND al guardar sin elegir responsables, la tarea se crea en el equipo sin asignar
+        this.mockMvc.perform(post("/equipos/" + equipo.getId() + "/tareas/nueva")
+                        .param("titulo", "Preparar la demo")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("volver", calendario))
+                .andExpect(redirectedUrl(calendario));
+        List<TareaData> tareas = tareaService.allTareasEquipo(equipo.getId());
+        assertThat(tareas).hasSize(1);
+        assertThat(tareas.get(0).getResponsables()).isEmpty();
     }
 }
