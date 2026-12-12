@@ -75,6 +75,7 @@
         <!-- Barra de pestañas inferior (solo en móvil) -->
         <nav class="barra-inferior d-lg-none" th:aria-label="#{menu.accesosRapidos}">
             <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a>
+            <a class="icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}" th:text="#{menu.calendario}">Calendario</a>
             <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
             <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
                th:title="#{menu.nuevaTarea}"><span class="visually-hidden" th:text="#{menu.nuevaTarea}">Nueva tarea</span></a>
