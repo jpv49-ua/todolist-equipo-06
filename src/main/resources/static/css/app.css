@@ -947,6 +947,82 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     text-decoration: line-through;
 }
 
+/* Arrastrar una tarea a otro día (calendario.js) */
+.calendario-tarea[draggable] {
+    cursor: grab;
+}
+
+.calendario-tarea.arrastrando {
+    opacity: .5;
+}
+
+.calendario td.sobre {
+    background-color: rgba(var(--acento-rgb), .08);
+    outline: 2px dashed var(--acento);
+    outline-offset: -2px;
+}
+
+/* Agenda: en el móvil sustituye a la cuadrícula, que no cabe */
+.agenda,
+.agenda-vacia {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .calendario-contenedor,
+    .ayuda-arrastrar {
+        display: none;
+    }
+
+    .agenda {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .agenda-vacia {
+        display: block;
+    }
+
+    .agenda-dia {
+        padding: .625rem .75rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: .5rem;
+    }
+
+    .agenda-dia.hoy {
+        border-color: var(--acento);
+    }
+
+    .agenda-fecha {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin-bottom: .375rem;
+        font-size: .9375rem;
+        font-weight: 600;
+    }
+
+    .agenda-hoy {
+        padding: 0 .5rem;
+        border-radius: 1rem;
+        font-size: .75rem;
+        background-color: var(--acento);
+        color: var(--acento-contraste);
+    }
+
+    /* En la agenda caben los títulos enteros y se pulsan mejor con el dedo */
+    .agenda .calendario-tarea {
+        margin-bottom: .25rem;
+        padding: .375rem .625rem;
+        white-space: normal;
+        font-size: .875rem;
+    }
+}
+
 /* ---------- Login y registro (sin menú): formulario centrado en una tarjeta ---------- */
 
 .pagina-acceso {

@@ -534,6 +534,19 @@ public class EquipoController {
         return "detalleTareaEquipo";
     }
 
+    // Arrastrar una tarea del equipo a otro día de su calendario: como en el personal (MoverFechas)
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/fechas/mover")
+    public String mueveFechasTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                         @PathVariable(value="idTarea") Long idTarea,
+                                         @RequestParam("dias") long dias,
+                                         @RequestParam(value="volver", required=false) String volver,
+                                         RedirectAttributes flash) {
+        comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
+        comprobarTareaDeEquipo(idEquipo, idTarea);
+        MoverFechas.mueve(tareaService, idTarea, dias, flash);
+        return Volver.redirige(volver, "/equipos/" + idEquipo + "/calendario");
+    }
+
     @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
     public String formEditarTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                         @PathVariable(value="idTarea") Long idTarea,

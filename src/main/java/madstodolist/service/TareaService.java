@@ -829,6 +829,23 @@ public class TareaService {
         return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Mueve las fechas de una tarea tantos días como se indique (negativo: hacia atrás), sin cambiar
+    // cuántos días dura: es lo que hace arrastrarla a otro día en el calendario. Si solo tiene una de
+    // las dos fechas, mueve esa; si no tiene ninguna, no hay nada que mover.
+    @Transactional
+    public TareaData desplazaFechas(Long idTarea, long dias) {
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        if (tarea.getFechaInicio() == null && tarea.getFechaFin() == null) {
+            throw new TareaServiceException("La tarea «" + tarea.getTitulo() + "» no tiene fechas que mover");
+        }
+        return asignaFechas(idTarea,
+                tarea.getFechaInicio() == null ? null : tarea.getFechaInicio().plusDays(dias),
+                tarea.getFechaFin() == null ? null : tarea.getFechaFin().plusDays(dias));
+    }
+
     // Tareas personales del usuario que se ven en el calendario entre desde y hasta
     @Transactional(readOnly = true)
     public List<TareaData> tareasUsuarioEnPeriodo(Long idUsuario, LocalDate desde, LocalDate hasta) {

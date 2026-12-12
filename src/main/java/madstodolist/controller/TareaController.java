@@ -211,6 +211,22 @@ public class TareaController {
         return "calendario";
     }
 
+    // Arrastrar una tarea personal a otro día del calendario: mueve sus fechas «dias» días (ver
+    // MoverFechas) y vuelve al calendario del mismo mes. Solo su dueño (401).
+    @PostMapping("/tareas/{id}/fechas/mover")
+    public String mueveFechasTarea(@PathVariable(value="id") Long idTarea,
+                                   @RequestParam("dias") long dias,
+                                   @RequestParam(value="volver", required=false) String volver,
+                                   RedirectAttributes flash) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null || tarea.getEquipoId() != null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        MoverFechas.mueve(tareaService, idTarea, dias, flash);
+        return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/calendario");
+    }
+
     // Datos que necesita el formulario de edición de una tarea personal, además de tareaData
     private void preparaFormEditarTarea(TareaData tarea, String volver, Model model) {
         // Adónde volver al guardar o al cancelar: la página desde la que se abrió (ver Volver)
