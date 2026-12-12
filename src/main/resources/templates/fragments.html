@@ -114,7 +114,6 @@
             <a class="icono-hoy" th:aria-current="${ruta == rutaHoy} ? 'page'" th:href="@{/usuarios/{id}/hoy(id=${usuario.id})}"><th:block th:text="#{menu.hoy}">Hoy</th:block><th:block
                     th:replace="this :: contadorVencidas (${vencidas})"></th:block></a>
             <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a>
-            <a class="icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}" th:text="#{menu.calendario}">Calendario</a>
             <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}"
                th:title="#{menu.nuevaTarea}"><span class="visually-hidden" th:text="#{menu.nuevaTarea}">Nueva tarea</span></a>
             <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
