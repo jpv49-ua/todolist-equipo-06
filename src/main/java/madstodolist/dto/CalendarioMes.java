@@ -48,12 +48,20 @@ public class CalendarioMes {
     }
 
     // Una barra por cada tarea que ocupa algún día de la semana que empieza en ese lunes
+    private static LocalDate primerDia(TareaData tarea) {
+        return tarea.getFechaInicio() != null ? tarea.getFechaInicio() : tarea.getFechaFin();
+    }
+
+    private static LocalDate ultimoDia(TareaData tarea) {
+        return tarea.getFechaFin() != null ? tarea.getFechaFin() : tarea.getFechaInicio();
+    }
+
     private static BarrasSemana barrasDeLaSemana(LocalDate lunes, List<TareaData> tareas) {
         List<BarraCalendario> barras = new ArrayList<>();
         for (TareaData tarea : tareas) {
             if (tarea.seSolapaCon(lunes, lunes.plusDays(6))) {
-                LocalDate inicio = tarea.getFechaInicio() != null ? tarea.getFechaInicio() : tarea.getFechaFin();
-                LocalDate fin = tarea.getFechaFin() != null ? tarea.getFechaFin() : tarea.getFechaInicio();
+                LocalDate inicio = primerDia(tarea);
+                LocalDate fin = ultimoDia(tarea);
                 // Lo que se sale de la semana se corta en el lunes o en el domingo
                 LocalDate domingo = lunes.plusDays(6);
                 boolean continuaAntes = inicio.isBefore(lunes);
@@ -67,8 +75,11 @@ public class CalendarioMes {
         }
         // Primero las que empiezan antes y, si empiezan el mismo día, las más largas, para que
         // ocupen los carriles de arriba y las cortas rellenen los huecos de debajo
-        barras.sort(Comparator.comparingInt(BarraCalendario::getColumna)
-                .thenComparing(Comparator.comparingInt(BarraCalendario::getDias).reversed()));
+        // Como Google Calendar: primero la tarea que empezó antes, aunque fuera en otra semana, y
+        // entre las que empiezan el mismo día, la que dura más en total. Así, las que pasan de una
+        // semana a otra siguen en el mismo orden
+        barras.sort(Comparator.comparing((BarraCalendario barra) -> primerDia(barra.getTarea()))
+                .thenComparing(barra -> ultimoDia(barra.getTarea()), Comparator.reverseOrder()));
         return new BarrasSemana(barras);
     }
 
