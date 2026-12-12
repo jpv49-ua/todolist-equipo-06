@@ -1138,4 +1138,35 @@ public class TareaServiceTest {
         // THEN la descartada no sale: no es trabajo de nadie
         assertThat(tareas).extracting(TareaData::getTitulo).containsExactly("Lavar coche");
     }
+
+    // «Asignadas a mí» en Mis tareas: las de equipo de las que es responsable, sin hechas ni descartadas,
+    // por fecha de fin (las que no tienen, al final)
+    @Test
+    public void tareasDeEquipoAsignadasDevuelveLasPendientesDeEseResponsable() {
+        UsuarioData ana = new UsuarioData();
+        ana.setEmail("asignadas.ana@ua");
+        ana.setPassword("12345678");
+        Long idAna = usuarioService.registrar(ana).getId();
+        UsuarioData luis = new UsuarioData();
+        luis.setEmail("asignadas.luis@ua");
+        luis.setPassword("12345678");
+        Long idLuis = usuarioService.registrar(luis).getId();
+        Long equipo = equipoService.crearEquipo("Asignadas", idAna).getId();
+        equipoService.añadirUsuarioAEquipo(equipo, idLuis);
+
+        Long sinFecha = tareaService.nuevaTareaEquipo(equipo, idAna, "Sin fecha").getId();
+        Long tarde = tareaService.nuevaTareaEquipo(equipo, idAna, "Tarde").getId();
+        tareaService.asignaFechas(tarde, null, LocalDate.now().plusDays(9));
+        Long pronto = tareaService.nuevaTareaEquipo(equipo, idAna, "Pronto").getId();
+        tareaService.asignaFechas(pronto, null, LocalDate.now().plusDays(1));
+        tareaService.cambiaEstadoTarea(tareaService.nuevaTareaEquipo(equipo, idAna, "Hecha").getId(), EstadoTareaEnum.DONE);
+        tareaService.cambiaEstadoTarea(tareaService.nuevaTareaEquipo(equipo, idAna, "Descartada").getId(), EstadoTareaEnum.DESCARTADA);
+        tareaService.nuevaTareaEquipo(equipo, idLuis, "De Luis");
+        tareaService.nuevaTareaEquipo(equipo, (Long) null, "Sin asignar");
+        tareaService.nuevaTareaUsuario(idAna, "Personal");
+
+        List<TareaData> asignadas = tareaService.tareasDeEquipoAsignadas(idAna);
+        assertThat(asignadas).extracting(TareaData::getId).containsExactly(pronto, tarde, sinFecha);
+        assertThat(asignadas.get(0).getEquipoNombre()).isEqualTo("Asignadas");
+    }
 }
