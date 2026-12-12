@@ -953,20 +953,55 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     color: var(--acento-contraste);
 }
 
-/* Cada tarea es una etiqueta de una línea; el título completo sale al pasar el ratón */
+/* Cada tarea es una etiqueta de una línea con el color de su categoría (la primera, si tiene
+   varias; gris si no tiene) y un circulito con su estado, como las tareas de Google Calendar.
+   El título completo sale al pasar el ratón. */
 .calendario-tarea {
+    --color-tarea: var(--color-categoria, #5a6268);
     display: flex;
     align-items: center;
     gap: .25rem;
     margin-bottom: .125rem;
     padding: .0625rem .375rem;
+    border-left: 3px solid var(--color-tarea);
     border-radius: .375rem;
     overflow: hidden;
     white-space: nowrap;
     font-size: .75rem;
     text-decoration: none;
-    background-color: rgba(var(--acento-rgb), .15);
+    background-color: color-mix(in srgb, var(--color-tarea) 20%, transparent);
     color: var(--bs-body-color);
+}
+
+.calendario-tarea:hover {
+    background-color: color-mix(in srgb, var(--color-tarea) 35%, transparent);
+    color: var(--bs-body-color);
+}
+
+/* Estado: vacío por hacer, mitad en progreso, relleno y tachado hecha */
+.calendario-tarea::before {
+    content: "";
+    flex-shrink: 0;
+    width: .625rem;
+    height: .625rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-tarea);
+}
+
+.calendario-tarea.estado-IN_PROGRESS::before {
+    background: linear-gradient(90deg, transparent 50%, var(--color-tarea) 50%);
+}
+
+.calendario-tarea.estado-DONE::before {
+    background: var(--color-tarea);
+}
+
+.calendario-tarea.estado-DONE {
+    opacity: .6;
+}
+
+.calendario-tarea.estado-DONE .calendario-tarea-titulo {
+    text-decoration: line-through;
 }
 
 .calendario-tarea-titulo {
@@ -985,21 +1020,6 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     width: 1.1rem;
     height: 1.1rem;
     font-size: .5rem;
-}
-
-.calendario-tarea:hover {
-    background-color: rgba(var(--acento-rgb), .3);
-    color: var(--bs-body-color);
-}
-
-.calendario-tarea.estado-IN_PROGRESS {
-    background-color: rgba(37, 99, 235, .15);
-}
-
-.calendario-tarea.estado-DONE {
-    background-color: rgba(var(--bs-body-color-rgb), .06);
-    color: var(--bs-secondary-color);
-    text-decoration: line-through;
 }
 
 /* ---------- Login y registro (sin menú): formulario centrado en una tarjeta ---------- */

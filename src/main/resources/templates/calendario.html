@@ -52,7 +52,8 @@
                     <a th:each="tarea : ${dia.tareas}" class="calendario-tarea"
                        th:classappend="'estado-' + ${tarea.estado?.name()}"
                        th:href="@{${urlTareas + tarea.id + '/editar'}}"
-                       th:title="${tarea.titulo}"><span class="calendario-tarea-titulo" th:text="${tarea.titulo}"></span><th:block
+                       th:title="${tarea.titulo}"
+                       th:style="${tarea.categorias.isEmpty()} ? null : '--color-categoria: ' + ${tarea.categorias[0].color.hex}"><span class="calendario-tarea-titulo" th:text="${tarea.titulo}"></span><th:block
                        th:if="${deEquipo}"><span th:replace="fragments :: avataresResponsables (tarea=${tarea})"></span><th:block
                        th:if="${tarea.sinAsignar}"><span th:replace="fragments :: avatarSinAsignar ('avatar-pequeno')"></span></th:block></th:block></a>
                 </td>
