@@ -7,6 +7,8 @@ import java.util.List;
 public interface TareaRepository extends CrudRepository<Tarea, Long> {
 
     List<Tarea> findByEquipoIdOrderByIdAsc(Long equipoId);
+    // Tareas de equipo de las que el usuario es uno de los responsables
+    List<Tarea> findByResponsablesIdAndEquipoIsNotNull(Long usuarioId);
     List<Tarea> findByUsuarioIdAndEquipoIsNullOrderByIdAsc(Long usuarioId);
     List<Tarea> findByUsuarioIdAndEquipoIsNullAndCategoriasIdOrderByIdAsc(Long usuarioId, Long categoriaId);
     List<Tarea> findByEquipoIdAndCategoriasIdOrderByIdAsc(Long equipoId, Long categoriaId);

@@ -62,6 +62,26 @@
         <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}">Mis categorías</a>
     </form>
 
+    <!-- Tareas pendientes de sus equipos que tiene asignadas (las personales van en la tabla de abajo).
+         Una lista, no una tabla, para que en el móvil cada tarea ocupe sus líneas sin desbordar -->
+    <details class="asignadas-equipos" id="asignadasEquipos" open th:unless="${#lists.isEmpty(asignadas)}">
+        <summary>Asignadas a mí en equipos <span class="contador-pestana" th:text="${#lists.size(asignadas)}">2</span></summary>
+        <ul class="list-unstyled mb-0">
+            <li class="asignada-equipo" th:each="tarea : ${asignadas}">
+                <a class="badge rounded-pill text-bg-light border text-decoration-none"
+                   th:href="@{/equipos/{id}/estados(id=${tarea.equipoId})}" th:text="${tarea.equipoNombre}">Proyecto Web</a>
+                <a class="asignada-titulo"
+                   th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${tarea.equipoId},idTarea=${tarea.id},volver=${urlActual})}"
+                   th:text="${tarea.titulo}">Crear la API</a>
+                <span class="asignada-detalles">
+                    <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+                    <span class="text-body-secondary small" th:text="${tarea.estado.descripcion}">Por hacer</span>
+                    <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
+                </span>
+            </li>
+        </ul>
+    </details>
+
     <!-- Buscando sin resultados: el mensaje de la búsqueda tiene prioridad sobre los demás. El enlace
          vuelve al listado con el resto de filtros activos. -->
     <p class="text-body-secondary" th:if="${#lists.isEmpty(tareas) and !#strings.isEmpty(buscar)}">

@@ -292,6 +292,19 @@ public class TareaService {
                 .collect(Collectors.toList());
     }
 
+    // Tareas de equipo pendientes (ni hechas ni descartadas) de las que el usuario es responsable, para
+    // «Asignadas a mí en equipos» en Mis tareas: primero las que acaban antes, las que no tienen fecha de fin
+    // al final
+    @Transactional(readOnly = true)
+    public List<TareaData> tareasDeEquipoAsignadas(Long idUsuario) {
+        return tareaRepository.findByResponsablesIdAndEquipoIsNotNull(idUsuario).stream()
+                .filter(t -> t.getEstado() != EstadoTareaEnum.DONE && t.getEstado() != EstadoTareaEnum.DESCARTADA)
+                .sorted(Comparator.comparing(Tarea::getFechaFin, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(Tarea::getId))
+                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuario(Long idUsuario) {
         //logger.debug("Devolviendo las tareas personales del usuario " + idUsuario);

@@ -228,12 +228,13 @@ public class TareaEquipoWebTest {
         tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla");
         when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
 
-        //El listado personal solo muestra la tarea personal
-        this.mockMvc.perform(get("/usuarios/" + anaId + "/tareas"))
+        //La tabla del listado personal solo muestra la tarea personal; la de equipo sale aparte,
+        //en «Asignadas a mí en equipos» (AsignadasEnMisTareasWebTest)
+        String html = this.mockMvc.perform(get("/usuarios/" + anaId + "/tareas"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(allOf(
-                        containsString("Renovar el DNI"),
-                        not(containsString("Cortar la cebolla")))));
+                .andReturn().getResponse().getContentAsString();
+        String tabla = html.substring(html.indexOf("<table class=\"table tabla-tareas\""));
+        org.assertj.core.api.Assertions.assertThat(tabla).contains("Renovar el DNI").doesNotContain("Cortar la cebolla");
     }
 
     @Test
