@@ -139,10 +139,10 @@ public class OAuthWebTest {
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
-        // THEN: la sesión queda iniciada con el usuario nuevo y va a su lista de tareas
+        // THEN: la sesión queda iniciada con el usuario nuevo y va a su vista Hoy
         UsuarioData usuario = usuarioService.findByEmail("ana@gmail.com");
         assertThat(usuario.getGithubLogin()).isEqualTo("anagarcia");
-        assertThat(resultado.getResponse().getRedirectedUrl()).isEqualTo("/usuarios/" + usuario.getId() + "/tareas");
+        assertThat(resultado.getResponse().getRedirectedUrl()).isEqualTo("/usuarios/" + usuario.getId() + "/hoy");
         assertThat(sesion.getAttribute(ID_SESION)).isEqualTo(usuario.getId());
         // El state no se puede volver a usar
         assertThat(state(sesion, "github")).isNull();
