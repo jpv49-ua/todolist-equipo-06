@@ -155,6 +155,24 @@ public class CalendarioMesTest {
         assertThat(semana.getCarriles()).isEqualTo(2);
     }
 
+    @Test
+    public void lasBarrasQueEmpiezanAntesYLasMasLargasVanArriba() {
+        // GIVEN en la semana del 14 al 20 de diciembre, en este orden: una tarea solo el martes,
+        // otra solo el lunes y otra del lunes al viernes
+        TareaData martes = tarea("Renovar DNI", LocalDate.of(2026, 12, 15), LocalDate.of(2026, 12, 15));
+        TareaData lunes = tarea("Lavar coche", LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 14));
+        TareaData lunesAViernes = tarea("Estudiar", LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 18));
+
+        // WHEN
+        BarrasSemana semana = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7),
+                List.of(martes, lunes, lunesAViernes)).getSemanasBarras().get(2);
+
+        // THEN van primero las que empiezan antes y, entre las del lunes, la más larga:
+        // la del lunes al viernes arriba del todo, y las otras dos debajo
+        assertThat(semana.getBarras()).extracting(barra -> barra.getTarea().getTitulo() + " " + barra.getCarril())
+                .containsExactly("Estudiar 1", "Lavar coche 2", "Renovar DNI 2");
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
