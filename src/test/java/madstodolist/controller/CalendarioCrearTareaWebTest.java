@@ -1,6 +1,7 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -12,11 +13,16 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.LocalDate;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 // Crear una tarea pulsando un día del calendario, como en Google Calendar: una ventanita con el
@@ -63,5 +69,31 @@ public class CalendarioCrearTareaWebTest {
 
         // AND no se ha creado ninguna tarea
         assertThat(tareaService.allTareasUsuario(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void guardarCreaLaTareaConSusFechasYVuelveAlMismoMesDelCalendario() throws Exception {
+        // GIVEN un usuario logeado que está viendo diciembre de 2026 en su calendario
+        Long usuarioId = usuarioLogeado();
+        String calendario = "/usuarios/" + usuarioId + "/calendario?mes=2026-12";
+
+        // WHEN guarda desde la ventanita una tarea del 15 al 18
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Estudiar")
+                        .param("fechaInicio", "2026-12-15")
+                        .param("fechaFin", "2026-12-18")
+                        .param("volver", calendario))
+                // THEN vuelve al mismo mes del calendario
+                .andExpect(redirectedUrl(calendario));
+
+        // AND la tarea se ha creado con esas fechas
+        List<TareaData> tareas = tareaService.allTareasUsuario(usuarioId);
+        assertThat(tareas).hasSize(1);
+        assertThat(tareas.get(0).getFechaInicio()).isEqualTo(LocalDate.of(2026, 12, 15));
+        assertThat(tareas.get(0).getFechaFin()).isEqualTo(LocalDate.of(2026, 12, 18));
+
+        // AND ya sale en el calendario
+        this.mockMvc.perform(get(calendario))
+                .andExpect(content().string(containsString("Estudiar")));
     }
 }
