@@ -1588,6 +1588,25 @@ public class TareaWebTest {
     }
 
     @Test
+    public void calendarioDelUsuarioDibujaUnaTareaDeVariosDiasComoUnaSolaBarra() throws Exception {
+        // GIVEN una tarea del martes 22 al viernes 25 de diciembre
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        tareaService.asignaFechas(ids.get("tareaId"), LocalDate.of(2026, 12, 22), LocalDate.of(2026, 12, 25));
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN en la cuadrícula hay una sola barra, que empieza el martes y ocupa cuatro columnas,
+        // en vez de una etiqueta repetida en cada día (la Agenda del móvil la sigue poniendo en cada día)
+        assertThat(html).containsPattern("class=\"calendario-barra[^\"]*\"[^>]*style=\"grid-column: 2 / span 4; grid-row: 2\"");
+        assertThat(html.split("draggable=\"true\"", -1)).hasSize(2);
+    }
+
+    @Test
     public void calendarioDeOtroUsuarioDevuelveUnauthorized() throws Exception {
         // GIVEN un usuario con tareas y otro usuario logeado
         Map<String, Long> ids = addUsuarioTareasBD();
