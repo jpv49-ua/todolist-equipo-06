@@ -2195,3 +2195,11 @@ body:has(.aviso-deshacer) .aviso-flotante {
         min-width: 6.5rem;
     }
 }
+
+/* En el móvil los chips se desplazan en horizontal: «Quitar filtros» va el primero, para que se
+   vea sin desplazar que hay filtros recordados puestos (Mis tareas y Estados) */
+@media (max-width: 767.98px) {
+    .chips .chip-quitar-filtros {
+        order: -1;
+    }
+}

@@ -56,7 +56,7 @@
         <label class="chip" for="filtroCompletadas">Mostrar completadas y descartadas</label>
         <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
         <!-- Los filtros se recuerdan al salir de Mis tareas; este enlace los quita y los olvida -->
-        <a class="chip chip-enlace" th:if="${hayFiltros}" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},quitar=true)}">Quitar filtros</a>
+        <a class="chip chip-enlace chip-quitar-filtros" th:if="${hayFiltros}" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},quitar=true)}">Quitar filtros</a>
         <a class="chip chip-enlace" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}">Mis categorías</a>
     </form>
 

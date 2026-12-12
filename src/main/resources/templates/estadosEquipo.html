@@ -66,7 +66,7 @@
         <label class="chip" for="filtroDescartadas">Mostrar descartadas</label>
         <noscript><button class="btn btn-sm btn-outline-primary" type="submit">Filtrar</button></noscript>
         <!-- Los filtros se recuerdan al salir de Estados; este enlace los quita y los olvida -->
-        <a class="chip chip-enlace" th:if="${hayFiltros}" th:href="@{/equipos/{id}/estados(id=${equipo.id},quitar=true)}">Quitar filtros</a>
+        <a class="chip chip-enlace chip-quitar-filtros" th:if="${hayFiltros}" th:href="@{/equipos/{id}/estados(id=${equipo.id},quitar=true)}">Quitar filtros</a>
         <a class="chip chip-enlace" th:href="@{/equipos/{id}/categorias(id=${equipo.id},volver=${urlActual})}">Categorías del equipo</a>
         <span class="pista-reparto d-none d-lg-inline">Arrastra las tareas para cambiar su estado o su orden</span>
     </form>

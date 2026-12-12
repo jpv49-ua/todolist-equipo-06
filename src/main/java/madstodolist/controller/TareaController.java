@@ -129,6 +129,7 @@ public class TareaController {
                                 @RequestParam(value="orden", required=false) String orden,
                                 @RequestParam(value="buscar", required=false) String buscar,
                                 @RequestParam(value="quitar", defaultValue="false") boolean quitar,
+                                @RequestParam(value="vista", required=false) String vista,
                                 Model model, HttpSession session, HttpServletRequest request,
                                 RedirectAttributes redirect) {
 
@@ -138,11 +139,15 @@ public class TareaController {
         // Los filtros se recuerdan, como en Estados: al volver sin ninguno en la URL (desde el menú,
         // otra página o tras guardar una tarea) se redirige con los últimos que se pusieron. Con
         // ?quitar=true se olvidan; al filtrar se guardan (y si no queda ninguno, se olvidan).
-        // El orden no cuenta: lo recuerda OrdenTareas aparte.
+        // El orden no cuenta: lo recuerda OrdenTareas aparte. «Destacadas» del menú
+        // (?destacadas=true&vista=destacadas) es una vista aparte: no guarda ni olvida nada.
         String query = queryFiltros(idCategoria, soloDestacadas, soloVencidas, verCompletadas, estado, buscar);
+        boolean vistaDestacadas = "destacadas".equals(vista);
         boolean conFiltrosEnLaUrl = request.getParameterMap().keySet().stream()
                 .anyMatch(nombre -> !nombre.equals("orden") && !nombre.equals("quitar"));
-        if (quitar) {
+        if (vistaDestacadas) {
+            // Se muestra tal cual, sin tocar los filtros recordados
+        } else if (quitar) {
             session.removeAttribute(FILTROS_SESION);
         } else if (!conFiltrosEnLaUrl) {
             Object guardada = session.getAttribute(FILTROS_SESION);
@@ -156,7 +161,7 @@ public class TareaController {
         } else {
             session.setAttribute(FILTROS_SESION, query);
         }
-        model.addAttribute("hayFiltros", !query.isEmpty());
+        model.addAttribute("hayFiltros", !vistaDestacadas && !query.isEmpty());
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = OrdenTareas.aplica(
