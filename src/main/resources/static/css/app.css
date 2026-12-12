@@ -430,6 +430,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 /* ---------- Iconos de los enlaces del menú (máscaras SVG coloreadas con currentColor) ---------- */
 
+.icono-hoy::before,
 .icono-tareas::before,
 .icono-estrella::before,
 .icono-calendario::before,
@@ -452,6 +453,10 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .icono-estrella {
     --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E");
+}
+
+.icono-hoy {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E");
 }
 
 .icono-calendario {
@@ -2491,6 +2496,95 @@ body:has(.aviso-deshacer) .aviso-flotante {
 .enlace-descripcion:focus-visible {
     color: var(--bs-body-color) !important;
     text-decoration: underline;
+}
+
+/* ---------- Vista Hoy ---------- */
+
+.grupo-hoy + .grupo-hoy {
+    margin-top: 1.75rem;
+}
+
+.grupo-hoy-titulo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: .25rem;
+}
+
+.fila-hoy {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: .625rem 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.fila-hoy .boton-destacada {
+    margin-top: .125rem;
+}
+
+.fila-hoy-texto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.fila-hoy-titulo {
+    font-weight: 500;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.fila-hoy-titulo:hover,
+.fila-hoy-titulo:focus-visible {
+    text-decoration: underline;
+}
+
+.fila-hoy-detalles {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+}
+
+/* Círculo para marcar como hecha, como en las apps de tareas: al pasar el ratón sale el visto */
+.boton-hecha {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: .125rem;
+    padding: 0;
+    border: 2px solid var(--bs-secondary-color);
+    border-radius: 50%;
+    background: transparent center / 70% no-repeat;
+    cursor: pointer;
+}
+
+.boton-hecha:hover,
+.boton-hecha:focus-visible {
+    border-color: var(--bs-success);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23198754'%3E%3Cpath d='M13.485 3.929a1 1 0 0 1 .086 1.412l-6 7a1 1 0 0 1-1.46.054l-3-3a1 1 0 1 1 1.414-1.414l2.243 2.242 5.305-6.208a1 1 0 0 1 1.412-.086z'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 575.98px) {
+    .fila-hoy-detalles {
+        flex-basis: 100%;
+    }
+}
+
+/* En pantallas táctiles, el círculo un poco más grande para acertar con el dedo */
+@media (pointer: coarse) {
+    .boton-hecha {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
 }
 
 /* ---------- Subtareas (casillas «- [ ]» de la descripción) ---------- */

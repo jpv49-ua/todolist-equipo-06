@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.authentication.PapeleraTareas;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.dto.AgendaDias;
 import madstodolist.dto.CalendarioMes;
 import madstodolist.dto.CambioLote;
 import madstodolist.dto.TareaData;
@@ -25,6 +26,7 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -188,6 +190,18 @@ public class TareaController {
         // Las de sus equipos que tiene asignadas, aparte y sin los filtros del listado personal
         model.addAttribute("asignadas", tareaService.tareasDeEquipoAsignadas(idUsuario));
         return "listaTareas";
+    }
+
+    // Hoy: las tareas pendientes (personales y de equipo asignadas) que vencieron o vencen hoy,
+    // mañana o en los próximos 7 días, agrupadas (ver AgendaDias). Solo el propio usuario (401).
+    @GetMapping("/usuarios/{id}/hoy")
+    public String hoy(@PathVariable(value="id") Long idUsuario, Model model) {
+        comprobarUsuarioLogeado(idUsuario);
+        List<TareaData> tareas = new ArrayList<>(tareaService.allTareasUsuario(idUsuario));
+        tareas.addAll(tareaService.tareasDeEquipoAsignadas(idUsuario));
+        model.addAttribute("usuario", usuarioService.findById(idUsuario));
+        model.addAttribute("agenda", new AgendaDias(LocalDate.now(), tareas));
+        return "hoy";
     }
 
     // Calendario mensual de las tareas personales con fechas. Sin mes, el mes actual.
@@ -545,6 +559,7 @@ public class TareaController {
                                     @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                     @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                     @RequestParam(value="buscar", required=false) String buscar,
+                                    @RequestParam(value="volver", required=false) String volver,
                                     RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -555,6 +570,10 @@ public class TareaController {
 
         TareaData despues = tareaService.cambiaEstadoTarea(idTarea, estado, managerUserSession.usuarioLogeado());
         flash.addFlashAttribute("mensaje", mensajeCambioEstado(tarea, despues));
+        // Desde otra vista (p. ej. Hoy) se vuelve a ella
+        if (Volver.esRutaLocal(volver)) {
+            return Volver.redirige(volver, null);
+        }
         añadeFiltros(flash, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
@@ -586,7 +605,8 @@ public class TareaController {
                                        @RequestParam(value="completadas", defaultValue="false") boolean verCompletadas,
                                        @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                        @RequestParam(value="buscar", required=false) String buscar,
-                                       RedirectAttributes redirect, HttpSession session) {
+                                       @RequestParam(value="volver", required=false) String volver,
+                                    RedirectAttributes redirect, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -595,6 +615,10 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         tareaService.cambiaDestacada(idTarea, destacada);
+        // Desde otra vista (p. ej. Hoy) se vuelve a ella
+        if (Volver.esRutaLocal(volver)) {
+            return Volver.redirige(volver, null);
+        }
         añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, buscar);
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

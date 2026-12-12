@@ -200,15 +200,16 @@ public class BarraMenuWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
         // WHEN, THEN
-        // la barra inferior (solo en móvil) tiene tareas, equipos, nueva tarea, categorías y cuenta
+        // la barra inferior (solo en móvil) tiene hoy, tareas, nueva tarea, equipos y cuenta
+        // (categorías pasa al menú de usuario)
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
                 .andExpect(content().string(stringContainsInOrder(
                         "class=\"barra-inferior",
+                        "href=\"/usuarios/" + usuarioId + "/hoy\"",
                         "href=\"/usuarios/" + usuarioId + "/tareas\"",
-                        "href=\"/equipos\"",
                         // vuelve a la página en la que se pulsó (ver Volver)
                         "href=\"/usuarios/" + usuarioId + "/tareas/nueva?volver=/usuarios/" + usuarioId + "/tareas\"",
-                        "href=\"/usuarios/" + usuarioId + "/categorias?volver=/usuarios/" + usuarioId + "/tareas\"",
+                        "href=\"/equipos\"",
                         "href=\"/cuenta\"")));
     }
 

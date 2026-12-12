@@ -46,6 +46,7 @@
     <!-- Menú de usuario logeado -->
     <th:block th:if="${logeado}"
               th:with="nombreUsuario=${usuario.nombre != null and !#strings.isEmpty(usuario.nombre)} ? ${usuario.nombre} : ${usuario.email},
+                       rutaHoy=${'/usuarios/' + usuario.id + '/hoy'},
                        rutaTareas=${'/usuarios/' + usuario.id + '/tareas'},
                        rutaCategorias=${'/usuarios/' + usuario.id + '/categorias'},
                        rutaCalendario=${'/usuarios/' + usuario.id + '/calendario'},
@@ -53,8 +54,10 @@
                        conGitHub=${@estadoGitHub.vinculado(usuario.id)},
                        enDestacadas=${ruta == rutaTareas and param.vista != null and param.vista[0] == 'destacadas'}">
         <ul class="menu-enlaces">
-            <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas<th:block
+            <!-- Hoy lleva el número de vencidas o para hoy: son las que muestra arriba del todo -->
+            <li><a class="menu-enlace icono-hoy" th:aria-current="${ruta == rutaHoy} ? 'page'" th:href="@{/usuarios/{id}/hoy(id=${usuario.id})}">Hoy<th:block
                     th:replace="this :: contadorVencidas (${vencidas})"></th:block></a></li>
+            <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a></li>
             <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true,vista='destacadas')}">Destacadas</a></li>
             <li><a class="menu-enlace icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}">Calendario</a></li>
             <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a></li>
@@ -88,6 +91,8 @@
                     </a>
                     <div class="dropdown-divider d-lg-none" th:if="${conGitHub}"></div>
                     <a class="dropdown-item" th:href="@{/cuenta}">Cuenta</a>
+                    <!-- En el móvil, Categorías no cabe en la barra inferior (está Hoy) -->
+                    <a class="dropdown-item d-lg-none" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}">Mis categorías</a>
                     <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#modalAtajos">Atajos de teclado <kbd>?</kbd></button>
                     <a class="dropdown-item" th:href="@{/logout}" th:text="'Cerrar sesión ' + ${nombreUsuario}"></a>
                 </div>
@@ -96,12 +101,12 @@
 
         <!-- Barra de pestañas inferior (solo en móvil) -->
         <nav class="barra-inferior d-lg-none" aria-label="Accesos rápidos">
-            <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas<th:block
+            <a class="icono-hoy" th:aria-current="${ruta == rutaHoy} ? 'page'" th:href="@{/usuarios/{id}/hoy(id=${usuario.id})}">Hoy<th:block
                     th:replace="this :: contadorVencidas (${vencidas})"></th:block></a>
-            <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a>
+            <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Tareas</a>
             <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},volver=${urlActual})}"
                title="Nueva tarea"><span class="visually-hidden">Nueva tarea</span></a>
-            <a class="icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}">Categorías</a>
+            <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}">Equipos</a>
             <a class="icono-cuenta" th:aria-current="${#strings.startsWith(ruta, '/cuenta')} ? 'page'" th:href="@{/cuenta}">Cuenta</a>
         </nav>
         <!-- Ayuda de los atajos de teclado, solo con sesión (interfaz.js la abre con «?» y la pasa al final

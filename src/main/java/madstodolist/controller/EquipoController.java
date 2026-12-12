@@ -749,6 +749,7 @@ public class EquipoController {
                                           @RequestParam(value="filtroEstado", required=false) EstadoTareaEnum filtroEstado,
                                           @RequestParam(value="hito", required=false) Long idHito,
                                           @RequestParam(value="buscar", required=false) String buscar,
+                                          @RequestParam(value="volver", required=false) String volver,
                                           RedirectAttributes redirect) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         comprobarMiembroDeEquipo(idEquipo, usuario);
@@ -765,6 +766,10 @@ public class EquipoController {
             if (aviso != null) {
                 redirect.addFlashAttribute("aviso", aviso);
             }
+        }
+        // Desde otra vista (p. ej. Hoy) se vuelve a ella
+        if (Volver.esRutaLocal(volver)) {
+            return Volver.redirige(volver, null);
         }
         añadeFiltros(redirect, idCategoria, soloDestacadas, soloVencidas, verCompletadas, filtroEstado, idHito, buscar);
         return "redirect:/equipos/" + idEquipo;
