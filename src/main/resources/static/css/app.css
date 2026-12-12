@@ -373,7 +373,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
     bottom: 0;
     z-index: 1030;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     align-items: center;
     padding: .375rem .5rem calc(.5rem + env(safe-area-inset-bottom));
     background-color: var(--bs-body-bg);
@@ -431,6 +431,7 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 /* ---------- Iconos de los enlaces del menú (máscaras SVG coloreadas con currentColor) ---------- */
 
 .icono-tareas::before,
+.icono-estadisticas::before,
 .icono-estrella::before,
 .icono-calendario::before,
 .icono-equipos::before,
@@ -448,6 +449,10 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
 
 .icono-tareas {
     --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/%3E%3C/svg%3E");
+}
+
+.icono-estadisticas {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 16v-5M12 16V6M17 16v-8'/%3E%3C/svg%3E");
 }
 
 .icono-estrella {
@@ -1883,4 +1888,27 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 }
 .enlace-issue:hover {
     text-decoration: underline;
+}
+
+/* ---------- Estadísticas de tareas (fragmentos barraEstadisticas y leyendaEstadisticas) ---------- */
+
+/* Barra algo más alta que la de Bootstrap para que quepa el número de cada parte */
+.barra-estadisticas .progress-stacked {
+    --bs-progress-height: 1.5rem;
+    --bs-progress-font-size: .8125rem;
+    margin-bottom: .375rem;
+}
+
+/* Cuadrado de color de la leyenda: el color lo pone text-bg-success / text-bg-warning */
+.muestra-leyenda {
+    display: inline-block;
+    width: .875rem;
+    height: .875rem;
+    margin-right: .25rem;
+    vertical-align: -.125rem;
+    border-radius: var(--bs-border-radius-sm);
+}
+
+.fila-estadisticas + .fila-estadisticas {
+    margin-top: 1.25rem;
 }

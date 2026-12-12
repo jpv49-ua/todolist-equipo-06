@@ -46,9 +46,11 @@
                        rutaTareas=${'/usuarios/' + usuario.id + '/tareas'},
                        rutaCategorias=${'/usuarios/' + usuario.id + '/categorias'},
                        rutaCalendario=${'/usuarios/' + usuario.id + '/calendario'},
+                       rutaEstadisticas=${'/usuarios/' + usuario.id + '/estadisticas'},
                        enDestacadas=${ruta == rutaTareas and param.destacadas != null and param.destacadas[0] == 'true'}">
         <ul class="menu-enlaces">
             <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a></li>
+            <li><a class="menu-enlace icono-estadisticas" th:aria-current="${ruta == rutaEstadisticas} ? 'page'" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}" th:text="#{menu.estadisticas}">Estadísticas</a></li>
             <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true)}" th:text="#{menu.destacadas}">Destacadas</a></li>
             <li><a class="menu-enlace icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}" th:text="#{menu.calendario}">Calendario</a></li>
             <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a></li>
@@ -75,6 +77,7 @@
         <!-- Barra de pestañas inferior (solo en móvil) -->
         <nav class="barra-inferior d-lg-none" th:aria-label="#{menu.accesosRapidos}">
             <a class="icono-tareas" th:aria-current="${ruta == rutaTareas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a>
+            <a class="icono-estadisticas" th:aria-current="${ruta == rutaEstadisticas} ? 'page'" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}" th:text="#{menu.estadisticas}">Estadísticas</a>
             <a class="icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
             <a class="barra-inferior-nueva" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}"
                th:title="#{menu.nuevaTarea}"><span class="visually-hidden" th:text="#{menu.nuevaTarea}">Nueva tarea</span></a>
@@ -473,6 +476,53 @@
     <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
     <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
 </svg>
+
+<!-- Barra de unas estadísticas (EstadisticasTareas): hechas y pendientes apiladas (Bootstrap
+     .progress-stacked) y, al lado, los números y el porcentaje, para que el color no sea la única
+     información. Cada segmento es una progressbar con su texto («3 hechas de 10») y su ancho es su
+     porcentaje. Lleva el número dentro solo si cabe (15 % o más): .progress-stacked deja que el texto
+     se salga del segmento. text-bg-success y text-bg-warning ponen un texto con contraste sobre el
+     color, igual en modo claro y oscuro. Las descartadas van aparte y no cuentan en el porcentaje.
+     Sin pendientes ni hechas no hay barra, sino «No hay tareas». -->
+<div th:fragment="barraEstadisticas (estadisticas)" class="barra-estadisticas">
+    <div th:unless="${estadisticas.vacia}" class="progress-stacked">
+        <div class="progress" role="progressbar"
+             th:aria-valuenow="${estadisticas.hechas}" aria-valuemin="0" th:aria-valuemax="${estadisticas.totalContado}"
+             th:aria-label="#{estadisticas.aria.hechas(${estadisticas.hechas}, ${estadisticas.totalContado})}"
+             th:style="|width: ${estadisticas.porcentajeHechas}%|">
+            <div class="progress-bar text-bg-success"
+                 th:text="${estadisticas.porcentajeHechas >= 15} ? ${estadisticas.hechas} : ''"></div>
+        </div>
+        <div class="progress" role="progressbar"
+             th:aria-valuenow="${estadisticas.pendientes}" aria-valuemin="0" th:aria-valuemax="${estadisticas.totalContado}"
+             th:aria-label="#{estadisticas.aria.pendientes(${estadisticas.pendientes}, ${estadisticas.totalContado})}"
+             th:style="|width: ${estadisticas.porcentajePendientes}%|">
+            <div class="progress-bar text-bg-warning"
+                 th:text="${estadisticas.porcentajePendientes >= 15} ? ${estadisticas.pendientes} : ''"></div>
+        </div>
+    </div>
+    <p class="numeros-estadisticas small mb-0">
+        <span th:if="${estadisticas.vacia}" class="text-body-secondary" th:text="#{estadisticas.noHayTareas}">No hay tareas</span>
+        <th:block th:unless="${estadisticas.vacia}">
+            <span class="fw-semibold" th:text="#{estadisticas.hechasDe(${estadisticas.hechas}, ${estadisticas.totalContado}, ${estadisticas.porcentajeHechas})}"></span>
+            <span aria-hidden="true">·</span>
+            <span th:text="#{estadisticas.numPendientes(${estadisticas.pendientes})}"></span>
+        </th:block>
+        <th:block th:if="${estadisticas.descartadas > 0}">
+            <span aria-hidden="true">·</span>
+            <span class="text-body-secondary" th:text="#{estadisticas.numDescartadas(${estadisticas.descartadas})}"></span>
+        </th:block>
+    </p>
+</div>
+
+<!-- Leyenda de las barras de estadísticas: qué color es cada parte -->
+<ul th:fragment="leyendaEstadisticas" class="leyenda-estadisticas list-inline small mb-3"
+    th:aria-label="#{estadisticas.leyenda}">
+    <li class="list-inline-item"><span class="muestra-leyenda text-bg-success" aria-hidden="true"></span>
+        <span th:text="#{estadisticas.hechas}">Hechas</span></li>
+    <li class="list-inline-item"><span class="muestra-leyenda text-bg-warning" aria-hidden="true"></span>
+        <span th:text="#{estadisticas.pendientes}">Pendientes</span></li>
+</ul>
 
 <!-- Avatar de una persona: sus iniciales sobre su color fijo.
      'clases' permite añadir modificadores, por ejemplo 'avatar-pequeno'. -->
