@@ -973,9 +973,27 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
     gap: 1.5rem;
     margin-bottom: 1.25rem;
     border-bottom: 1px solid var(--bs-border-color);
+    /* Si no caben (en el móvil), se desplazan dentro de su franja en lugar de ensanchar la página.
+       position: relative para que los textos ocultos de los contadores (visually-hidden, absolutos)
+       también queden dentro y no ensanchen la página */
+    position: relative;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pestanas::-webkit-scrollbar {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .pestanas {
+        gap: 1rem;
+    }
 }
 
 .pestana {
+    flex-shrink: 0;
+    white-space: nowrap;
     padding: .625rem 0;
     font-size: .875rem;
     font-weight: 600;
@@ -1974,4 +1992,35 @@ a.tarjeta-reparto-titulo:hover {
 
 .migas .breadcrumb-item a:hover {
     text-decoration: underline;
+}
+
+/* Miembros del equipo en el móvil: cada fila de la tabla es una tarjeta, con el nombre, el email,
+   las tareas pendientes y las acciones del líder uno debajo de otro, sin desplazar en horizontal */
+@media (max-width: 767.98px) {
+    .tabla-miembros thead {
+        display: none;
+    }
+
+    .tabla-miembros,
+    .tabla-miembros tbody,
+    .tabla-miembros tr,
+    .tabla-miembros td {
+        display: block;
+        width: 100%;
+    }
+
+    .tabla-miembros tr {
+        padding: .5rem 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .tabla-miembros td {
+        border: 0;
+        padding: .125rem .5rem;
+    }
+
+    /* Las acciones del líder (text-nowrap de Bootstrap lleva !important) pasan de línea si no caben */
+    .tabla-miembros td.text-nowrap {
+        white-space: normal !important;
+    }
 }
