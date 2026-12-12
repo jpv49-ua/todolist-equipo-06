@@ -1912,3 +1912,48 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .fila-estadisticas + .fila-estadisticas {
     margin-top: 1.25rem;
 }
+
+/* Gráficas de las estadísticas (graficasEstadisticas.html): una sección con h2 por gráfica */
+.grafica-estadisticas {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+/* Una barra: etiqueta, barra y número */
+.fila-grafica {
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) 1fr 2.5rem;
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .375rem;
+    font-size: .875rem;
+}
+
+.fila-grafica .progress {
+    height: 1rem;
+}
+
+.fila-grafica-valor {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Carga por miembro: una barra apilada por fila */
+.fila-carga + .fila-carga {
+    margin-top: .875rem;
+}
+
+.barra-carga {
+    --bs-progress-height: 1rem;
+    margin-bottom: .25rem;
+}
+
+/* Número de tareas vencidas */
+.numero-destacado {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}

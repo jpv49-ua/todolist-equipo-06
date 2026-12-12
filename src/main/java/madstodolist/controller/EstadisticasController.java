@@ -81,6 +81,7 @@ public class EstadisticasController {
         model.addAttribute("logeado", true);
         model.addAttribute("equipo", equipo);
         model.addAttribute("estadisticas", tareaService.estadisticasEquipo(idEquipo, usuario.getId()));
+        model.addAttribute("graficas", tareaService.graficasEquipo(idEquipo, usuario.getId()));
         return "estadisticasEquipo";
     }
 }

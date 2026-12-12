@@ -55,6 +55,12 @@
             </section>
 
             <p class="small text-body-secondary mt-4" th:text="#{estadisticas.equipo.nota}"></p>
+
+            <!--/* Más gráficas: carga por miembro y prioridad, vencimientos, categorías y antigüedad */-->
+            <section th:replace="graficasEstadisticas :: graficaCarga (graficas=${graficas})"></section>
+            <section th:replace="graficasEstadisticas :: graficaVencimientos (vencimientos=${graficas.vencimientos})"></section>
+            <section th:replace="graficasEstadisticas :: graficaCategorias (categorias=${graficas.categorias})"></section>
+            <section th:replace="graficasEstadisticas :: graficaAntiguedad (antiguedad=${graficas.antiguedad})"></section>
         </div>
     </div>
 </div>

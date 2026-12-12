@@ -69,5 +69,8 @@ public class CategoriaPendientes {
 
     public int getPendientes() { return pendientes; }
 
+    // Pendientes de la barra más larga
+    public int getMaximo() { return maximo; }
+
     public double getAncho() { return Graficas.ancho(pendientes, maximo); }
 }

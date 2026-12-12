@@ -27,6 +27,11 @@ public class GraficasTareas {
     // Sin ninguna pendiente en ninguna fila de la carga
     public boolean isCargaVacia() { return carga == null || carga.stream().allMatch(CargaPrioridad::isVacia); }
 
+    // Si alguna fila de la carga tiene pendientes sin prioridad (solo entonces sale ese segmento)
+    public boolean isCargaConSinPrioridad() {
+        return carga != null && carga.stream().anyMatch(c -> c.getSinPrioridad() > 0);
+    }
+
     public Vencimientos getVencimientos() { return vencimientos; }
 
     public List<CategoriaPendientes> getCategorias() { return categorias; }

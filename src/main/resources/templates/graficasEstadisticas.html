@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!--/*
+    Fragmentos de las gráficas con CSS de las páginas de estadísticas (personales y de equipo).
+    Cada gráfica es una <section> con un h2, y sus números se ven siempre al lado de las barras:
+    el color nunca es la única información. Los anchos son relativos a la barra más larga.
+*/-->
+<body>
+
+<!--/* Una barra de una gráfica: etiqueta, barra (una progressbar con su texto) y número.
+     clase: clase de Bootstrap del color (p.ej. bg-primary); hex: color propio (o null) */-->
+<div th:fragment="filaGrafica (etiqueta, valor, maximo, ancho, aria, clase, hex)" class="fila-grafica">
+    <span class="fila-grafica-etiqueta" th:text="${etiqueta}"></span>
+    <div class="progress" role="progressbar"
+         th:aria-valuenow="${valor}" aria-valuemin="0" th:aria-valuemax="${maximo}" th:aria-label="${aria}">
+        <div class="progress-bar" th:classappend="${clase}"
+             th:style="|width: ${ancho}%${hex != null ? '; background-color: ' + hex : ''}|"></div>
+    </div>
+    <span class="fila-grafica-valor" th:text="${valor}"></span>
+</div>
+
+<!--/* Carga por miembro y prioridad (solo equipos): una barra apilada por miembro y «Sin asignar»
+     con sus pendientes por prioridad. Solo salen los segmentos con alguna tarea; el de «Sin prioridad»
+     (y su leyenda), solo si alguna fila lo tiene. Texto blanco: los colores de las prioridades tienen
+     contraste con él. */-->
+<section th:fragment="graficaCarga (graficas)" class="grafica-estadisticas" aria-labelledby="grafica-carga">
+    <h2 id="grafica-carga" class="h5" th:text="#{estadisticas.carga.titulo}">Carga por miembro y prioridad</h2>
+    <p th:if="${graficas.cargaVacia}" class="text-body-secondary" th:text="#{estadisticas.noHayPendientes}"></p>
+    <th:block th:unless="${graficas.cargaVacia}">
+        <p class="small text-body-secondary" th:text="#{estadisticas.carga.descripcion}"></p>
+        <ul class="leyenda-estadisticas list-inline small mb-3" th:aria-label="#{estadisticas.leyenda}"
+            th:with="primera=${graficas.carga[0]}">
+            <li class="list-inline-item"><span class="muestra-leyenda" aria-hidden="true"
+                    th:style="|background-color: ${primera.hexAlta}|"></span>
+                <span th:text="#{enum.PrioridadTareaEnum.ALTA}">Alta</span></li>
+            <li class="list-inline-item"><span class="muestra-leyenda" aria-hidden="true"
+                    th:style="|background-color: ${primera.hexMedia}|"></span>
+                <span th:text="#{enum.PrioridadTareaEnum.MEDIA}">Media</span></li>
+            <li class="list-inline-item"><span class="muestra-leyenda" aria-hidden="true"
+                    th:style="|background-color: ${primera.hexBaja}|"></span>
+                <span th:text="#{enum.PrioridadTareaEnum.BAJA}">Baja</span></li>
+            <li class="list-inline-item" th:if="${graficas.cargaConSinPrioridad}"><span
+                    class="muestra-leyenda text-bg-secondary" aria-hidden="true"></span>
+                <span th:text="#{estadisticas.sinPrioridad}">Sin prioridad</span></li>
+        </ul>
+
+        <div class="fila-carga" th:each="fila : ${graficas.carga}"
+             th:with="persona=${fila.usuario},
+                      nombre=${persona == null} ? #{responsables.sinAsignar}
+                             : (${persona.nombre != null and !#strings.isEmpty(persona.nombre)} ? ${persona.nombre} : ${persona.email})">
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <!--/* th:replace se aplica antes que th:if: la condición va en un th:block */-->
+                <th:block th:if="${persona != null}"><span th:replace="fragments :: avatarUsuario (persona=${persona}, clases='avatar-pequeno')"></span></th:block>
+                <th:block th:if="${persona == null}"><span th:replace="fragments :: avatarSinAsignar (clases='avatar-pequeno')"></span></th:block>
+                <span class="fw-semibold small" th:text="${fila.tu} ? #{columna.tu(${nombre})} : ${nombre}"></span>
+            </div>
+            <p th:if="${fila.vacia}" class="small text-body-secondary mb-0" th:text="#{estadisticas.carga.sinPendientes}"></p>
+            <th:block th:unless="${fila.vacia}">
+                <div class="progress-stacked barra-carga">
+                    <div th:if="${fila.alta > 0}" class="progress" role="progressbar"
+                         th:aria-valuenow="${fila.alta}" aria-valuemin="0" th:aria-valuemax="${fila.maximo}"
+                         th:aria-label="#{estadisticas.carga.segmento(${fila.alta}, #{enum.PrioridadTareaEnum.ALTA})}"
+                         th:style="|width: ${fila.anchoAlta}%|">
+                        <div class="progress-bar text-white" th:style="|background-color: ${fila.hexAlta}|"></div>
+                    </div>
+                    <div th:if="${fila.media > 0}" class="progress" role="progressbar"
+                         th:aria-valuenow="${fila.media}" aria-valuemin="0" th:aria-valuemax="${fila.maximo}"
+                         th:aria-label="#{estadisticas.carga.segmento(${fila.media}, #{enum.PrioridadTareaEnum.MEDIA})}"
+                         th:style="|width: ${fila.anchoMedia}%|">
+                        <div class="progress-bar text-white" th:style="|background-color: ${fila.hexMedia}|"></div>
+                    </div>
+                    <div th:if="${fila.baja > 0}" class="progress" role="progressbar"
+                         th:aria-valuenow="${fila.baja}" aria-valuemin="0" th:aria-valuemax="${fila.maximo}"
+                         th:aria-label="#{estadisticas.carga.segmento(${fila.baja}, #{enum.PrioridadTareaEnum.BAJA})}"
+                         th:style="|width: ${fila.anchoBaja}%|">
+                        <div class="progress-bar text-white" th:style="|background-color: ${fila.hexBaja}|"></div>
+                    </div>
+                    <div th:if="${fila.sinPrioridad > 0}" class="progress" role="progressbar"
+                         th:aria-valuenow="${fila.sinPrioridad}" aria-valuemin="0" th:aria-valuemax="${fila.maximo}"
+                         th:aria-label="#{estadisticas.carga.segmentoSinPrioridad(${fila.sinPrioridad})}"
+                         th:style="|width: ${fila.anchoSinPrioridad}%|">
+                        <div class="progress-bar text-bg-secondary"></div>
+                    </div>
+                </div>
+                <p class="numeros-estadisticas small mb-0">
+                    <th:block th:if="${fila.alta > 0}"><span th:text="#{estadisticas.carga.numero(#{enum.PrioridadTareaEnum.ALTA}, ${fila.alta})}"></span> <span aria-hidden="true">·</span></th:block>
+                    <th:block th:if="${fila.media > 0}"><span th:text="#{estadisticas.carga.numero(#{enum.PrioridadTareaEnum.MEDIA}, ${fila.media})}"></span> <span aria-hidden="true">·</span></th:block>
+                    <th:block th:if="${fila.baja > 0}"><span th:text="#{estadisticas.carga.numero(#{enum.PrioridadTareaEnum.BAJA}, ${fila.baja})}"></span> <span aria-hidden="true">·</span></th:block>
+                    <th:block th:if="${fila.sinPrioridad > 0}"><span th:text="#{estadisticas.carga.numero(#{estadisticas.sinPrioridad}, ${fila.sinPrioridad})}"></span> <span aria-hidden="true">·</span></th:block>
+                    <span class="fw-semibold" th:text="#{estadisticas.carga.total(${fila.total})}"></span>
+                </p>
+            </th:block>
+        </div>
+    </th:block>
+</section>
+
+<!--/* Vencimientos de las pendientes: las vencidas destacadas, una barra por cada una de las 8 semanas
+     desde la actual (etiquetada con su lunes) y, aparte, las de más adelante y las sin fecha de fin */-->
+<section th:fragment="graficaVencimientos (vencimientos)" class="grafica-estadisticas" aria-labelledby="grafica-vencimientos">
+    <h2 id="grafica-vencimientos" class="h5" th:text="#{estadisticas.vencimientos.titulo}">Vencimientos</h2>
+    <p th:if="${vencimientos.vacia}" class="text-body-secondary" th:text="#{estadisticas.noHayPendientes}"></p>
+    <th:block th:unless="${vencimientos.vacia}">
+        <p class="small text-body-secondary" th:text="#{estadisticas.vencimientos.descripcion}"></p>
+        <div class="vencidas mb-3">
+            <p class="small mb-0" th:text="#{estadisticas.vencimientos.vencidas}">Vencidas</p>
+            <p class="numero-destacado mb-0" th:classappend="${vencimientos.vencidas > 0} ? 'text-danger-emphasis'"
+               th:text="${vencimientos.vencidas}">0</p>
+        </div>
+        <th:block th:each="semana : ${vencimientos.semanas}">
+            <div th:replace="graficasEstadisticas :: filaGrafica (
+                    etiqueta=#{estadisticas.vencimientos.semana(${semana.etiqueta})},
+                    valor=${semana.tareas}, maximo=${vencimientos.maximo}, ancho=${semana.ancho},
+                    aria=#{estadisticas.vencimientos.aria(${semana.tareas}, ${semana.etiqueta})},
+                    clase='bg-primary', hex=null)"></div>
+        </th:block>
+        <p class="numeros-estadisticas small mt-2 mb-0">
+            <span th:text="#{estadisticas.vencimientos.masAdelante(${vencimientos.masAdelante})}"></span>
+            <span aria-hidden="true">·</span>
+            <span th:text="#{estadisticas.vencimientos.sinFecha(${vencimientos.sinFecha})}"></span>
+        </p>
+    </th:block>
+</section>
+
+<!--/* Pendientes por categoría: una barra por categoría con su color y «Sin categoría» al final.
+     Una tarea con varias categorías cuenta en cada una (lo dice la nota). */-->
+<section th:fragment="graficaCategorias (categorias)" class="grafica-estadisticas" aria-labelledby="grafica-categorias">
+    <h2 id="grafica-categorias" class="h5" th:text="#{estadisticas.categorias.titulo}">Pendientes por categoría</h2>
+    <p th:if="${#lists.isEmpty(categorias)}" class="text-body-secondary" th:text="#{estadisticas.noHayPendientes}"></p>
+    <th:block th:unless="${#lists.isEmpty(categorias)}">
+        <th:block th:each="categoria : ${categorias}"
+                  th:with="nombre=${categoria.sinCategoria} ? #{estadisticas.categorias.sinCategoria} : ${categoria.nombre}">
+            <div th:replace="graficasEstadisticas :: filaGrafica (etiqueta=${nombre},
+                    valor=${categoria.pendientes}, maximo=${categoria.maximo}, ancho=${categoria.ancho},
+                    aria=#{estadisticas.fila.aria(${nombre}, ${categoria.pendientes})},
+                    clase=${categoria.sinCategoria} ? 'bg-secondary' : '', hex=${categoria.hex})"></div>
+        </th:block>
+        <p class="small text-body-secondary mt-2 mb-0" th:text="#{estadisticas.categorias.nota}"></p>
+    </th:block>
+</section>
+
+<!--/* Antigüedad de las pendientes según cuándo se crearon */-->
+<section th:fragment="graficaAntiguedad (antiguedad)" class="grafica-estadisticas" aria-labelledby="grafica-antiguedad">
+    <h2 id="grafica-antiguedad" class="h5" th:text="#{estadisticas.antiguedad.titulo}">Antigüedad de las pendientes</h2>
+    <p th:if="${antiguedad.vacia}" class="text-body-secondary" th:text="#{estadisticas.noHayPendientes}"></p>
+    <th:block th:unless="${antiguedad.vacia}">
+        <div th:replace="graficasEstadisticas :: filaGrafica (etiqueta=#{estadisticas.antiguedad.menosDeUnaSemana},
+                valor=${antiguedad.menosDeUnaSemana}, maximo=${antiguedad.maximo},
+                ancho=${antiguedad.getAncho(antiguedad.menosDeUnaSemana)},
+                aria=#{estadisticas.fila.aria(#{estadisticas.antiguedad.menosDeUnaSemana}, ${antiguedad.menosDeUnaSemana})},
+                clase='bg-primary', hex=null)"></div>
+        <div th:replace="graficasEstadisticas :: filaGrafica (etiqueta=#{estadisticas.antiguedad.deUnaACuatroSemanas},
+                valor=${antiguedad.deUnaACuatroSemanas}, maximo=${antiguedad.maximo},
+                ancho=${antiguedad.getAncho(antiguedad.deUnaACuatroSemanas)},
+                aria=#{estadisticas.fila.aria(#{estadisticas.antiguedad.deUnaACuatroSemanas}, ${antiguedad.deUnaACuatroSemanas})},
+                clase='bg-primary', hex=null)"></div>
+        <div th:replace="graficasEstadisticas :: filaGrafica (etiqueta=#{estadisticas.antiguedad.masDeUnMes},
+                valor=${antiguedad.masDeUnMes}, maximo=${antiguedad.maximo},
+                ancho=${antiguedad.getAncho(antiguedad.masDeUnMes)},
+                aria=#{estadisticas.fila.aria(#{estadisticas.antiguedad.masDeUnMes}, ${antiguedad.masDeUnMes})},
+                clase='bg-primary', hex=null)"></div>
+        <p class="small text-body-secondary mt-2 mb-0" th:text="#{estadisticas.antiguedad.nota}"></p>
+    </th:block>
+</section>
+
+</body>
+</html>
