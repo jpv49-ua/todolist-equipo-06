@@ -4,8 +4,9 @@
 <!-- Calendario mensual de tareas, personal o de un equipo. El controlador pasa:
      calendario (CalendarioMes), titulo, subtitulo, urlCalendario (para cambiar de mes),
      urlLista (vista de lista), deEquipo (true en el del equipo: muestra los responsables de cada tarea)
-     y urlTareas (prefijo del enlace al detalle de cada tarea: urlTareas + id;
-     y de la URL para mover sus fechas al arrastrarla: urlTareas + id + /fechas/mover).
+     urlTareas (prefijo del enlace al detalle de cada tarea: urlTareas + id;
+     y de la URL para mover sus fechas al arrastrarla: urlTareas + id + /fechas/mover)
+     y urlNuevaTarea (adónde se envía la ventanita para crear una tarea pulsando un día).
      En escritorio es una cuadrícula en la que se arrastran las tareas a otro día (calendario.js);
      en el móvil, en su lugar, la Agenda: la lista de los días del mes que tienen tareas.
      Cada tarea lleva el color de su categoría (--color-categoria) y su título,
@@ -44,6 +45,30 @@
         <input type="hidden" name="dias" value=""/>
         <input type="hidden" name="volver" th:value="${urlActual}"/>
     </form>
+
+    <!-- Ventanita para crear una tarea pulsando un día (o arrastrando sobre varios), como en Google
+         Calendar: calendario.js la abre junto al día con sus fechas. Guardar la crea y vuelve a este
+         mes; Más opciones lleva lo escrito al formulario completo de nueva tarea. -->
+    <dialog id="nuevaTareaCalendario" class="nueva-tarea-calendario" th:if="${urlNuevaTarea != null}"
+            aria-labelledby="nuevaTareaCalendarioTitulo">
+        <form method="post" th:action="@{${urlNuevaTarea}}">
+            <h2 id="nuevaTareaCalendarioTitulo" class="visually-hidden" th:text="#{nueva.titulo}">Nueva tarea</h2>
+            <input class="form-control nueva-tarea-titulo" type="text" name="titulo" required maxlength="255"
+                   th:placeholder="#{calendario.nuevaTarea.placeholder}" th:aria-label="#{form.tituloTarea}"/>
+            <div class="nueva-tarea-fechas">
+                <label><span th:text="#{calendario.nuevaTarea.inicio}">Inicio</span>
+                    <input class="form-control form-control-sm" type="date" name="fechaInicio"/></label>
+                <label><span th:text="#{calendario.nuevaTarea.fin}">Fin</span>
+                    <input class="form-control form-control-sm" type="date" name="fechaFin"/></label>
+            </div>
+            <input type="hidden" name="volver" th:value="${urlActual}"/>
+            <div class="nueva-tarea-botones">
+                <button class="btn btn-link btn-sm" type="submit" formmethod="get" th:formaction="@{${urlNuevaTarea}}"
+                        formnovalidate th:text="#{calendario.nuevaTarea.masOpciones}">Más opciones</button>
+                <button class="btn btn-primary btn-sm" type="submit" th:text="#{calendario.nuevaTarea.guardar}">Guardar</button>
+            </div>
+        </form>
+    </dialog>
 
     <div class="calendario-contenedor">
         <table class="calendario">

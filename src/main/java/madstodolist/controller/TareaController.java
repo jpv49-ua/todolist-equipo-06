@@ -233,6 +233,8 @@ public class TareaController {
         model.addAttribute("urlEstadisticas", "/usuarios/" + idUsuario + "/estadisticas");
         // Al pulsar una tarea se abre su detalle: /tareas/{id}
         model.addAttribute("urlTareas", "/tareas/");
+        // Al pulsar un día se crea una tarea con ese día de inicio
+        model.addAttribute("urlNuevaTarea", "/usuarios/" + idUsuario + "/tareas/nueva");
         return "calendario";
     }
 

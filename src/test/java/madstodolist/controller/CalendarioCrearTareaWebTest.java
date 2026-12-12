@@ -122,7 +122,7 @@ public class CalendarioCrearTareaWebTest {
         String nueva = "/usuarios/" + usuarioId + "/tareas/nueva";
 
         // WHEN abre su calendario en diciembre de 2026
-        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario").param("mes", "2026-12"))
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/calendario?mes=2026-12"))
                 .andReturn().getResponse().getContentAsString();
 
         // THEN está la ventanita: un formulario que crea la tarea con su título y sus fechas
