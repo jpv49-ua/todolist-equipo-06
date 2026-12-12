@@ -1,4 +1,5 @@
-// Calendario (calendario.html): arrastrar una tarea a otro día mueve sus fechas.
+// Calendario (calendario.html): arrastrar una tarea a otro día mueve sus fechas, y pulsar un día
+// (o arrastrar sobre varios) abre la ventanita para crear una tarea con esas fechas.
 // - Cada tarea es una barra que lleva data-url (adónde enviar), data-dia (el primer día que ocupa en
 //   su semana) y data-dias (cuántos ocupa), y cada día de la cuadrícula, data-fecha.
 // - Se mueve desde el día de la barra por el que se coge: si se coge por el jueves y se suelta en el
@@ -108,4 +109,127 @@
             form.submit();
         });
     });
+
+    // Nueva tarea pulsando un día, como en Google Calendar:
+    // - Al pulsar un día (o con Intro o Espacio, si tiene el foco) se abre la ventanita junto a él,
+    //   con ese día de inicio y de fin. Arrastrando sobre varios, del primero al último.
+    // - Es un <dialog> modal: se cierra con Esc o al pulsar fuera y el foco vuelve al calendario.
+    // - Si la fecha de fin es anterior a la de inicio, se muestra el error y no se envía (el
+    //   servidor también lo comprueba). Más opciones lleva lo escrito al formulario completo.
+    var ventana = document.getElementById('nuevaTareaCalendario');
+    if (!ventana || typeof ventana.showModal !== 'function') {
+        return;
+    }
+    var formNueva = ventana.querySelector('form');
+    var titulo = formNueva.elements.titulo;
+    var inicio = formNueva.elements.fechaInicio;
+    var fin = formNueva.elements.fechaFin;
+    var error = ventana.querySelector('.nueva-tarea-error');
+    var dias = Array.prototype.slice.call(tabla.querySelectorAll('.calendario-dia[role="button"]'));
+    var seleccion = null;  // {desde, hasta}: los días que se están eligiendo al arrastrar
+
+    function marcarSeleccion(desde, hasta) {
+        var primero = desde < hasta ? desde : hasta;
+        var ultimo = desde < hasta ? hasta : desde;
+        dias.forEach(function (dia) {
+            dia.classList.toggle('seleccionado', dia.dataset.fecha >= primero && dia.dataset.fecha <= ultimo);
+        });
+    }
+
+    function quitarSeleccion() {
+        dias.forEach(function (dia) {
+            dia.classList.remove('seleccionado');
+        });
+    }
+
+    // Junto al día: a su derecha si cabe; si no, a su izquierda, y sin salirse de la pantalla
+    function colocarJuntoA(dia) {
+        var caja = dia.getBoundingClientRect();
+        var ancho = ventana.offsetWidth;
+        var alto = ventana.offsetHeight;
+        var izquierda = caja.right + 8;
+        if (izquierda + ancho > window.innerWidth - 8) {
+            izquierda = caja.left - ancho - 8;
+        }
+        izquierda = Math.max(8, Math.min(izquierda, window.innerWidth - ancho - 8));
+        var arriba = Math.max(8, Math.min(caja.top, window.innerHeight - alto - 8));
+        ventana.style.left = izquierda + 'px';
+        ventana.style.top = arriba + 'px';
+    }
+
+    function comprobarFechas() {
+        var mal = inicio.value && fin.value && fin.value < inicio.value;
+        error.hidden = !mal;
+        fin.setCustomValidity(mal ? error.textContent.trim() : '');
+        return !mal;
+    }
+
+    function abrir(desde, hasta, junto) {
+        formNueva.reset();
+        inicio.value = desde < hasta ? desde : hasta;
+        fin.value = desde < hasta ? hasta : desde;
+        comprobarFechas();
+        ventana.showModal();
+        colocarJuntoA(junto);
+        titulo.focus();
+    }
+
+    dias.forEach(function (dia) {
+        dia.addEventListener('pointerdown', function (e) {
+            // Solo el botón principal y en el hueco del día (las barras son enlaces a sus tareas)
+            if (e.button !== 0 || e.target.closest('.calendario-barra')) {
+                return;
+            }
+            e.preventDefault();
+            seleccion = {desde: dia.dataset.fecha, hasta: dia.dataset.fecha, dia: dia};
+            marcarSeleccion(seleccion.desde, seleccion.hasta);
+            // Mientras se elige, el ratón pasa a través de las barras a los días de debajo
+            tabla.classList.add('arrastrando-tarea');
+        });
+        dia.addEventListener('pointerenter', function () {
+            if (seleccion) {
+                seleccion.hasta = dia.dataset.fecha;
+                seleccion.dia = dia;
+                marcarSeleccion(seleccion.desde, seleccion.hasta);
+            }
+        });
+        dia.addEventListener('keydown', function (e) {
+            if (e.target === dia && (e.key === 'Enter' || e.key === ' ')) {
+                e.preventDefault();
+                marcarSeleccion(dia.dataset.fecha, dia.dataset.fecha);
+                abrir(dia.dataset.fecha, dia.dataset.fecha, dia);
+            }
+        });
+    });
+
+    document.addEventListener('pointerup', function () {
+        if (!seleccion) {
+            return;
+        }
+        var elegida = seleccion;
+        seleccion = null;
+        tabla.classList.remove('arrastrando-tarea');
+        abrir(elegida.desde, elegida.hasta, elegida.dia);
+    });
+
+    inicio.addEventListener('input', comprobarFechas);
+    fin.addEventListener('input', comprobarFechas);
+    formNueva.addEventListener('submit', function (e) {
+        // Más opciones (formnovalidate) se envía siempre, para corregirlo en el formulario
+        if (e.submitter && e.submitter.hasAttribute('formnovalidate')) {
+            return;
+        }
+        if (!comprobarFechas()) {
+            e.preventDefault();
+            fin.focus();
+        }
+    });
+
+    // Al pulsar fuera (en el fondo del diálogo, que es el propio <dialog>), se cierra
+    ventana.addEventListener('click', function (e) {
+        if (e.target === ventana) {
+            ventana.close();
+        }
+    });
+    ventana.addEventListener('close', quitarSeleccion);
 })();

@@ -61,6 +61,8 @@
                 <label><span th:text="#{calendario.nuevaTarea.fin}">Fin</span>
                     <input class="form-control form-control-sm" type="date" name="fechaFin"/></label>
             </div>
+            <div class="nueva-tarea-error text-danger small" role="alert" hidden th:text="#{tarea.error.fechas}">
+                La fecha de fin no puede ser anterior a la de inicio</div>
             <input type="hidden" name="volver" th:value="${urlActual}"/>
             <div class="nueva-tarea-botones">
                 <button class="btn btn-link btn-sm" type="submit" formmethod="get" th:formaction="@{${urlNuevaTarea}}"
@@ -143,7 +145,8 @@
 
     <p class="text-body-secondary small mt-2"><th:block th:text="#{calendario.nota}">Solo salen las tareas con fecha de inicio o de fin; una tarea
         con las dos ocupa todos los días entre ellas.</th:block>
-        <span class="ayuda-arrastrar" th:text="#{calendario.ayudaArrastrar}">Arrastra una tarea a otro día para mover sus fechas.</span></p>
+        <span class="ayuda-arrastrar" th:text="#{calendario.ayudaArrastrar}">Arrastra una tarea a otro día para mover sus fechas.</span>
+        <span class="ayuda-arrastrar" th:if="${urlNuevaTarea != null}" th:text="#{calendario.ayudaCrear}">Pulsa un día, o arrastra sobre varios, para crear una tarea.</span></p>
 </div>
 
 <div th:replace="fragments::javascript"/>
