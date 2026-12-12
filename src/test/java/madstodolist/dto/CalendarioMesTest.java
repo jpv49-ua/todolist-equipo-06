@@ -100,6 +100,21 @@ public class CalendarioMesTest {
         assertThat(barras.get(0).getDias()).isEqualTo(1);
     }
 
+    @Test
+    public void unaTareaDeVariosDiasEsUnaSolaBarraQueLosOcupa() {
+        // GIVEN una tarea del martes 22 al viernes 25 de diciembre (cuarta semana: del lunes 21 al domingo 27)
+        TareaData estudiar = tarea("Estudiar", LocalDate.of(2026, 12, 22), LocalDate.of(2026, 12, 25));
+
+        // WHEN
+        CalendarioMes calendario = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7), List.of(estudiar));
+
+        // THEN es una sola barra que empieza el martes y ocupa cuatro días
+        List<BarraCalendario> barras = calendario.getSemanasBarras().get(3).getBarras();
+        assertThat(barras).hasSize(1);
+        assertThat(barras.get(0).getColumna()).isEqualTo(2);
+        assertThat(barras.get(0).getDias()).isEqualTo(4);
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
