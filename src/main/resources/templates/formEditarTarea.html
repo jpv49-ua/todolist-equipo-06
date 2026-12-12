@@ -9,7 +9,13 @@
 
 <div id="contenido" role="main" tabindex="-1" class="container-fluid mt-3">
 
-    <h2 th:text="'Modificación de la tarea ' + ${tarea.getId()}"></h2>
+    <nav class="migas" aria-label="Migas de pan">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Mis tareas</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Editar tarea</li>
+        </ol>
+    </nav>
+    <h2>Editar tarea</h2>
 
     <form method="post" th:action="@{/tareas/{id}/editar(id=${tarea.id})}" th:object="${tareaData}">
         <input type="hidden" name="volver" th:value="${volver}"/>

@@ -1954,3 +1954,24 @@ a.tarjeta-reparto-titulo:hover {
     color: var(--bs-warning-text-emphasis);
     font-weight: 600;
 }
+
+/* Migas de pan de los formularios y de la página de una tarea (breadcrumb de Bootstrap). En el móvil
+   las migas pasan a otra línea si no caben, y un título largo se parte en lugar de desbordar */
+.migas .breadcrumb {
+    margin-bottom: .5rem;
+    font-size: .875rem;
+    row-gap: .125rem;
+}
+
+.migas .breadcrumb-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.migas .breadcrumb-item a {
+    text-decoration: none;
+}
+
+.migas .breadcrumb-item a:hover {
+    text-decoration: underline;
+}

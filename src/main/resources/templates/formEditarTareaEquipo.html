@@ -12,8 +12,14 @@
     <div class="row">
         <div class="col-md-7">
 
+            <nav class="migas" aria-label="Migas de pan">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/equipos}">Equipos</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/estados(id=${equipo.id})}" th:text="${equipo.nombre}">Proyecto Web</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Editar tarea</li>
+                </ol>
+            </nav>
             <h2>Editar tarea</h2>
-            <p class="text-muted" th:text="'Equipo ' + ${equipo.nombre}"></p>
 
             <div class="alert alert-danger alert-dismissible fade show" role="alert"
                  th:if="${!#strings.isEmpty(error)}">

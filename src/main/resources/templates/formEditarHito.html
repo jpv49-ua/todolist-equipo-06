@@ -11,7 +11,14 @@
 
     <div class="cabecera-pagina">
         <div>
-            <a class="enlace-volver" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">&larr; Hitos</a>
+            <nav class="migas" aria-label="Migas de pan">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a th:href="@{/equipos}">Equipos</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/estados(id=${equipo.id})}" th:text="${equipo.nombre}">Proyecto Web</a></li>
+                    <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/hitos(id=${equipo.id})}">Hitos</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Editar hito</li>
+                </ol>
+            </nav>
             <h1 th:text="'Editar el hito ' + ${hito.nombre}"></h1>
         </div>
     </div>
