@@ -155,6 +155,27 @@ public class InitDbService {
         enHito(primeraVersion, crearTarea(luis, web, "Escribir los tests de la API", TODO, backend, false, null, 9, 16));
         crearTarea(marta, movil, "Añadir el modo oscuro", IN_PROGRESS, null, false, null, -4, 10);
         crearTarea(luis, marketing, "Publicar el anuncio en redes sociales", DONE, null, false, null, -10, -7);
+        // Tareas con subtareas (casillas en la descripción): a medias, sin empezar y todas hechas
+        crearTarea(user, null, "Preparar la mudanza", IN_PROGRESS, personal, false,
+                "Al piso nuevo a final de mes\n\n- [x] Pedir presupuesto a dos empresas\n- [x] Comprar cajas\n"
+                        + "- [ ] Dar de baja la luz y el agua\n- [ ] Empaquetar la cocina\n- [ ] Cambiar la dirección en el banco",
+                -6, 9);
+        crearTarea(user, null, "Organizar el viaje a Lisboa", TODO, null, true,
+                "- [ ] Reservar el vuelo\n- [ ] Buscar alojamiento\n- [ ] Mirar qué visitar", 8, 12);
+        crearTarea(user, null, "Hacer la compra de la semana", DONE, null, false,
+                "- [x] Fruta\n- [x] Leche\n- [x] Pan\n- [x] Detergente", -3, -2);
+        crearTarea(ana, null, "Estudiar para el examen de inglés", IN_PROGRESS, universidad, false,
+                "Examen oral y escrito\n\n- [x] Repasar el vocabulario\n- [ ] Hacer dos exámenes de práctica\n"
+                        + "- [ ] Preparar la presentación oral", -4, 6);
+        crearTarea(marta, movil, "Preparar la versión 1.1", TODO, null, false,
+                "- [ ] Actualizar las dependencias\n- [ ] Probar en Android\n- [ ] Probar en iOS\n"
+                        + "- [ ] Escribir las notas de la versión", 2, 9);
+        enHito(primeraVersion, crearTarea(luis, web, "Preparar la demo para el cliente", TODO, frontend, false,
+                "Reunión con el cliente al acabar la primera versión\n\n- [ ] Preparar los datos de ejemplo\n"
+                        + "- [ ] Ensayar la demo\n- [ ] Grabar un vídeo por si falla la conexión", 11, 13));
+        crearTarea(luis, marketing, "Planificar las publicaciones de diciembre", IN_PROGRESS, null, false,
+                "- [x] Calendario de publicaciones\n- [x] Textos de la primera semana\n- [ ] Imágenes\n"
+                        + "- [ ] Programar en las redes", -3, 6);
 
         // Algunas tareas tienen dos categorías
         dni.getCategorias().add(personal);
@@ -174,7 +195,9 @@ public class InitDbService {
                 "Preparar la campaña de lanzamiento",
                 "Revisar los usuarios bloqueados",
                 "Entregar la práctica de MADS",
-                "Preparar la presentación del TFG");
+                "Preparar la presentación del TFG",
+                "Preparar la mudanza",
+                "Preparar la versión 1.1");
         prioridad(PrioridadTareaEnum.MEDIA,
                 "Comprar regalo de cumpleaños",
                 "Llamar al fontanero",
@@ -187,7 +210,10 @@ public class InitDbService {
                 "Preparar la copia de seguridad",
                 "Comprar los billetes de tren",
                 "Pedir las vacaciones",
-                "Escribir los tests de la API");
+                "Escribir los tests de la API",
+                "Organizar el viaje a Lisboa",
+                "Estudiar para el examen de inglés",
+                "Preparar la demo para el cliente");
         prioridad(PrioridadTareaEnum.BAJA,
                 "Lavar coche",
                 "Ir al gimnasio",
@@ -196,7 +222,8 @@ public class InitDbService {
                 "Diseñar los carteles",
                 "Revisar el registro de nuevos usuarios",
                 "Apuntarse a pádel",
-                "Revisar el contrato de la luz");
+                "Revisar el contrato de la luz",
+                "Planificar las publicaciones de diciembre");
     }
 
     // Pone la prioridad a las tareas con esos títulos (en los datos de prueba no se repiten)
