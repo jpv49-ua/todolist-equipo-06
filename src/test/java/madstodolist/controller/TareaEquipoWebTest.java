@@ -1484,6 +1484,26 @@ public class TareaEquipoWebTest {
     }
 
     @Test
+    public void calendarioDelEquipoMuestraElAvatarNeutroEnLasTareasSinAsignar() throws Exception {
+        // GIVEN un equipo con una tarea sin asignar en diciembre
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Sacar la basura").getId();
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 20), null);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN la tarea lleva el avatar neutro de las tareas sin asignar
+        assertThat(html).containsPattern("(?s)class=\"calendario-tarea[^\"]*\"[^>]*>(?:(?!</a>).)*"
+                + "class=\"avatar avatar-sin-asignar[^\"]*\"");
+    }
+
+    @Test
     public void calendarioDelEquipoDeUnNoMiembroDevuelveUnauthorized() throws Exception {
         // GIVEN un equipo del que el usuario logeado no es miembro
         Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
