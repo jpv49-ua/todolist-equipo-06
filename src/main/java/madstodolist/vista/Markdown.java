@@ -6,6 +6,9 @@ import org.commonmark.renderer.html.HtmlRenderer;
 import org.commonmark.renderer.text.TextContentRenderer;
 import org.springframework.stereotype.Component;
 
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 // Convierte la descripción de las tareas, escrita en Markdown como el cuerpo de una
 // issue de GitHub. Las plantillas lo usan como ${@markdown.html(...)}.
 @Component("markdown")
@@ -32,7 +35,7 @@ public class Markdown {
             return "";
         }
         Node documento = parser.parse(markdown);
-        return html.render(documento);
+        return casillas(html.render(documento), false);
     }
 
     // Primera línea con texto, sin las marcas de Markdown y como mucho de LONGITUD_RESUMEN
@@ -51,7 +54,16 @@ public class Markdown {
         return sigue ? linea + "…" : linea;
     }
 
-    // Subtareas: las casillas «- [ ]» y «- [x]» de la descripción (pendiente)
+    // Subtareas, como en las issues de GitHub: cada elemento de lista que empieza por «[ ]» o «[x]»
+    // es una casilla. Se cuentan en orden, saltando los bloques de código (```), y el detalle las
+    // marca por su número (data-indice), que es el mismo en el texto y en el HTML.
+    private static final Pattern CASILLA = Pattern.compile(
+            "^((?:\\s*>)*\\s*(?:[-*+]|\\d+[.)])\\s+)\\[( |x|X)\\](?=\\s|$)");
+    private static final Pattern VALLA = Pattern.compile("^\\s{0,3}(```|~~~)");
+    // En el HTML, el texto del elemento de lista empieza por la casilla (con <p> si la lista es «suelta»)
+    private static final Pattern CASILLA_HTML = Pattern.compile("<li>(<p>)?\\[( |x|X)\\](?=\\s|<)");
+
+    // Cuántas casillas hay y cuántas están marcadas; null si la descripción no tiene ninguna
     public static class Progreso {
         private final int hechas;
         private final int total;
@@ -67,14 +79,78 @@ public class Markdown {
     }
 
     public Progreso progreso(String markdown) {
-        return null;
+        if (markdown == null) {
+            return null;
+        }
+        int[] cuenta = new int[2];
+        recorreCasillas(markdown, (lineas, i, m) -> {
+            cuenta[1]++;
+            if (!m.group(2).equals(" ")) {
+                cuenta[0]++;
+            }
+        });
+        return cuenta[1] == 0 ? null : new Progreso(cuenta[0], cuenta[1]);
     }
 
+    // El texto con la casilla número indice (desde 0) marcada o no; null si no hay tantas casillas
     public String marca(String markdown, int indice, boolean hecha) {
-        return null;
+        if (markdown == null || indice < 0) {
+            return null;
+        }
+        int[] vista = {0};
+        boolean[] cambiada = {false};
+        String[] lineas = recorreCasillas(markdown, (ls, i, m) -> {
+            if (vista[0]++ == indice) {
+                ls[i] = m.group(1) + (hecha ? "[x]" : "[ ]") + ls[i].substring(m.end());
+                cambiada[0] = true;
+            }
+        });
+        return cambiada[0] ? String.join("\n", lineas) : null;
     }
 
+    private interface VisitaCasilla {
+        void visita(String[] lineas, int i, Matcher m);
+    }
+
+    private static String[] recorreCasillas(String markdown, VisitaCasilla visita) {
+        String[] lineas = markdown.split("\n", -1);
+        boolean enCodigo = false;
+        for (int i = 0; i < lineas.length; i++) {
+            if (VALLA.matcher(lineas[i]).find()) {
+                enCodigo = !enCodigo;
+                continue;
+            }
+            Matcher m = CASILLA.matcher(lineas[i]);
+            if (!enCodigo && m.find()) {
+                visita.visita(lineas, i, m);
+            }
+        }
+        return lineas;
+    }
+
+    // Como html(), pero con las casillas activas y numeradas, para marcarlas desde el detalle
     public String htmlEditable(String markdown) {
-        return html(markdown);
+        if (markdown == null) {
+            return "";
+        }
+        return casillas(html.render(parser.parse(markdown)), true);
+    }
+
+    private static String casillas(String html, boolean editable) {
+        Matcher m = CASILLA_HTML.matcher(html);
+        StringBuilder sb = new StringBuilder();
+        int indice = 0;
+        while (m.find()) {
+            String casilla = "<input type=\"checkbox\" class=\"form-check-input casilla-subtarea\""
+                    + (editable ? " data-indice=\"" + indice + "\"" : "")
+                    + (m.group(2).equals(" ") ? "" : " checked")
+                    + (editable ? "" : " disabled")
+                    + " aria-label=\"Subtarea\">";
+            m.appendReplacement(sb, Matcher.quoteReplacement(
+                    "<li class=\"subtarea\">" + (m.group(1) != null ? m.group(1) : "") + casilla));
+            indice++;
+        }
+        m.appendTail(sb);
+        return sb.toString();
     }
 }

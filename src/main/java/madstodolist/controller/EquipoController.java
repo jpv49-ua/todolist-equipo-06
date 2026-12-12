@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import madstodolist.controller.exception.UsuarioNoLiderEquipoException;
@@ -532,6 +533,22 @@ public class EquipoController {
         // Adónde vuelven Volver, y Editar y Duplicar al guardar: la vista desde la que se abrió
         model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo + "/estados"));
         return "detalleTareaEquipo";
+    }
+
+    // Marcar una subtarea (casilla de la descripción) desde el detalle, como en las personales
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/subtareas/{indice}")
+    public Object marcaSubtareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                      @PathVariable(value="idTarea") Long idTarea,
+                                      @PathVariable(value="indice") int indice,
+                                      @RequestParam(value="hecha") boolean hecha,
+                                      @RequestParam(value="volver", required=false) String volver,
+                                      @RequestHeader(value="X-Requested-With", required=false) String conFetch) {
+        comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
+        comprobarTareaDeEquipo(idEquipo, idTarea);
+        if (!tareaService.marcaSubtarea(idTarea, indice, hecha)) {
+            throw new TareaNotFoundException();
+        }
+        return Subtareas.respuesta(conFetch, "/equipos/" + idEquipo + "/tareas/" + idTarea, volver);
     }
 
     // Arrastrar una tarea del equipo a otro día de su calendario: como en el personal (MoverFechas)

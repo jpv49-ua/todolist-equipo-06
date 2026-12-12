@@ -104,6 +104,7 @@
                         <span class="estado-tarea" th:classappend="'estado-' + ${tarea.estado}" th:title="${tarea.estado.descripcion}"
                               aria-hidden="true"></span><span class="visually-hidden" th:text="${tarea.estado.descripcion}">Por hacer</span>
                         <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+                        <th:block th:replace="fragments :: contadorSubtareas (tarea=${tarea})"></th:block>
                         <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
                     </div>
                     <div class="tarjeta-reparto-pie">

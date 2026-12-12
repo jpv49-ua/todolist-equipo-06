@@ -93,7 +93,7 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, destacada,
     (9,  'Arreglar la bicicleta',                   4,    NULL, 'TODO', false, NULL, CURRENT_DATE + 3, CURRENT_DATE + 10),
     -- Equipo Proyecto Web
     (10, 'Diseñar el modelo de datos',              1,    1,    'DONE',    false, NULL, CURRENT_DATE - 21, CURRENT_DATE - 14),
-    (11, 'Maquetar la página de inicio',            3,    1,    'IN_PROGRESS',    true,  'Seguir el prototipo de Figma', CURRENT_DATE - 7, CURRENT_DATE + 5),
+    (11, 'Maquetar la página de inicio',            3,    1,    'IN_PROGRESS',    true,  E'Seguir el prototipo de Figma\n\n- [x] Cabecera\n- [ ] Portada\n- [ ] Pie', CURRENT_DATE - 7, CURRENT_DATE + 5),
     (12, 'Crear la API de usuarios',                4,    1,    'IN_PROGRESS',    false, NULL, CURRENT_DATE - 5, CURRENT_DATE + 9),
     (13, 'Añadir validación a los formularios',     1,    1,    'TODO',    false, NULL, CURRENT_DATE + 6, CURRENT_DATE + 13),
     (14, 'Configurar la integración continua',      NULL, 1,    'TODO',    false, NULL, CURRENT_DATE + 3, CURRENT_DATE + 8),
@@ -113,7 +113,7 @@ INSERT INTO public.tareas (id, titulo, usuario_id, equipo_id, estado, destacada,
     (25, 'Actualizar la página Acerca de',          2,    NULL, 'DONE', false, NULL, CURRENT_DATE - 6, CURRENT_DATE - 4),
     -- Más tareas personales de user
     (26, 'Llamar al fontanero',                     1,    NULL, 'TODO',    false, NULL, CURRENT_DATE + 1, CURRENT_DATE + 1),
-    (27, 'Hacer la declaración de la renta',        1,    NULL, 'IN_PROGRESS',    true,  'Plazo hasta el 30 de junio', CURRENT_DATE - 15, CURRENT_DATE + 30),
+    (27, 'Hacer la declaración de la renta',        1,    NULL, 'IN_PROGRESS',    true,  E'Plazo hasta el 30 de junio\n\n- [x] Descargar el borrador\n- [ ] Revisar las deducciones\n- [ ] Presentarla', CURRENT_DATE - 15, CURRENT_DATE + 30),
     -- Más tareas personales del administrador
     (28, 'Revisar el registro de nuevos usuarios',  2,    NULL, 'TODO', false, NULL, CURRENT_DATE + 2, CURRENT_DATE + 4),
     (29, 'Eliminar los equipos sin miembros',       2,    NULL, 'DONE', false, NULL, CURRENT_DATE - 9, CURRENT_DATE - 9),

@@ -11,6 +11,7 @@ import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.CambioLote;
 import madstodolist.dto.TareaData;
+import madstodolist.vista.Markdown;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,6 +41,9 @@ import java.util.stream.Collectors;
 public class TareaService {
 
     Logger logger = LoggerFactory.getLogger(TareaService.class);
+
+    @Autowired
+    private Markdown markdown;
 
     @Autowired
     private UsuarioRepository usuarioRepository;
@@ -372,6 +376,23 @@ public class TareaService {
         tarea.setDescripcion(null);
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
+    }
+
+    // Marca o desmarca la subtarea número indice (desde 0): la casilla «- [ ]» de la descripción.
+    // Devuelve false si la tarea no tiene tantas casillas
+    @Transactional
+    public boolean marcaSubtarea(Long idTarea, int indice, boolean hecha) {
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        String descripcion = markdown.marca(tarea.getDescripcion(), indice, hecha);
+        if (descripcion == null) {
+            return false;
+        }
+        tarea.setDescripcion(descripcion);
+        tareaRepository.save(tarea);
+        return true;
     }
 
     // Pone la descripción que llega de los formularios de crear y editar la tarea, donde

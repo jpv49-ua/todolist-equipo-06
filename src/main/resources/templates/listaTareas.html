@@ -194,6 +194,7 @@
                 <!-- Con descripción: su primera línea enlaza al detalle, donde se lee entera sin editarla;
                      el lápiz abre directamente la edición, y la papelera la borra -->
                 <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
+                    <th:block th:replace="fragments :: contadorSubtareas (tarea=${tarea})"></th:block>
                     <a class="enlace-descripcion text-body-secondary" th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}"
                        th:title="'Ver la descripción de «' + ${tarea.titulo} + '»'"
                        th:text="${@markdown.primeraLinea(tarea.descripcion)}"></a>

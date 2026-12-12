@@ -78,13 +78,19 @@
 
     <h4 class="mt-4">Descripción</h4>
     <p class="text-body-secondary" th:if="${#strings.isEmpty(tarea.descripcion)}">La tarea no tiene descripción.</p>
-    <div class="descripcion-tarea" th:unless="${#strings.isEmpty(tarea.descripcion)}"
-         th:utext="${@markdown.html(tarea.descripcion)}"></div>
+    <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
+        <th:block th:replace="fragments :: progresoSubtareas (tarea=${tarea})"></th:block>
+        <!-- Las casillas «- [ ]» se marcan aquí mismo (subtareas.js) -->
+        <div class="descripcion-tarea"
+             th:data-url-subtareas="@{/equipos/{id}/tareas/{idTarea}/subtareas(id=${equipo.id},idTarea=${tarea.id})}"
+             th:utext="${@markdown.htmlEditable(tarea.descripcion)}"></div>
+    </th:block>
 
     <p class="mt-4"><a class="btn btn-link ps-0" th:href="@{${volver}}">&larr; Volver</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>
+<script th:src="@{/js/subtareas.js}"></script>
 
 </body>
 </html>

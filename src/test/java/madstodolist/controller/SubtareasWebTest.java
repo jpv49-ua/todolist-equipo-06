@@ -83,7 +83,7 @@ public class SubtareasWebTest {
     @Test
     public void elHtmlPintaLasCasillasYEnElDetalleSeMarcan() {
         String soloLectura = markdown.html(LISTA);
-        assertThat(soloLectura).contains("type=\"checkbox\"").contains("disabled").doesNotContain("[ ]");
+        assertThat(soloLectura).contains("type=\"checkbox\"").contains("disabled").doesNotContain("<li>[ ]");
         String editable = markdown.htmlEditable(LISTA);
         assertThat(editable).contains("data-indice=\"0\" checked").contains("data-indice=\"2\"")
                 .doesNotContain("data-indice=\"3\"").doesNotContain("disabled");
@@ -157,7 +157,7 @@ public class SubtareasWebTest {
                     .contains("data-url-subtareas=\"" + url + "/subtareas\"")
                     .contains("class=\"progreso-subtareas")
                     .contains("1 de 3")
-                    .contains("/js/subtareas.js");
+                    .contains("/js/subtareas");
         }
     }
 

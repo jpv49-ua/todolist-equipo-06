@@ -2493,6 +2493,82 @@ body:has(.aviso-deshacer) .aviso-flotante {
     text-decoration: underline;
 }
 
+/* ---------- Subtareas (casillas «- [ ]» de la descripción) ---------- */
+
+/* Contador «2/5» en las filas y las tarjetas; verde con todas hechas */
+.contador-subtareas {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-right: .375rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.contador-subtareas.completo {
+    color: var(--bs-success-text-emphasis);
+}
+
+/* Barra de progreso del detalle */
+.progreso-subtareas {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    max-width: 28rem;
+    margin-bottom: .75rem;
+}
+
+.progreso-subtareas .progress {
+    flex: 1;
+    height: .375rem;
+}
+
+.progreso-subtareas .progress-bar {
+    transition: width .2s ease;
+}
+
+.progreso-subtareas.completo .progress-bar {
+    background-color: var(--bs-success);
+}
+
+.progreso-subtareas small {
+    white-space: nowrap;
+}
+
+/* Casillas de la descripción: sin viñeta, alineadas con el texto y con área táctil suficiente */
+.descripcion-tarea li.subtarea {
+    list-style: none;
+    margin-left: -1.25rem;
+}
+
+.descripcion-tarea .casilla-subtarea {
+    margin: 0 .5rem 0 0;
+    vertical-align: -.15em;
+    cursor: pointer;
+}
+
+.descripcion-tarea .casilla-subtarea:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.descripcion-tarea li.subtarea > p {
+    display: inline;
+}
+
+@media (pointer: coarse) {
+    .descripcion-tarea .casilla-subtarea {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .descripcion-tarea li.subtarea {
+        padding: .25rem 0;
+    }
+}
+
 /* ---------- Cuenta conectada con GitHub (pie del panel izquierdo y menú de usuario en el móvil) ---------- */
 
 .menu-github {

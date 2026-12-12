@@ -105,7 +105,7 @@ public class InitDbService {
 
         // Tareas del equipo Proyecto Web
         enHito(prototipo, crearTarea(user, web, "Diseñar el modelo de datos", DONE, backend, false, null, -21, -14));
-        enHito(primeraVersion, crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma", -7, 5));
+        enHito(primeraVersion, crearTarea(ana, web, "Maquetar la página de inicio", IN_PROGRESS, frontend, true, "Seguir el prototipo de Figma\n\n- [x] Cabecera\n- [ ] Portada\n- [ ] Pie", -7, 5));
         // Compartida: Luis y Ana
         Tarea api = enHito(primeraVersion, crearTarea(luis, web, "Crear la API de usuarios", IN_PROGRESS, backend, false, null, -5, 9));
         api.getResponsables().add(ana);
@@ -132,7 +132,7 @@ public class InitDbService {
 
         // Más tareas personales de user
         crearTarea(user, null, "Llamar al fontanero", TODO, personal, false, null, 1, 1);
-        crearTarea(user, null, "Hacer la declaración de la renta", IN_PROGRESS, tramites, true, "Plazo hasta el 30 de junio", -15, 30);
+        crearTarea(user, null, "Hacer la declaración de la renta", IN_PROGRESS, tramites, true, "Plazo hasta el 30 de junio\n\n- [x] Descargar el borrador\n- [ ] Revisar las deducciones\n- [ ] Presentarla", -15, 30);
         // Más tareas personales del administrador
         crearTarea(admin, null, "Revisar el registro de nuevos usuarios", TODO, null, false, null, 2, 4);
         crearTarea(admin, null, "Eliminar los equipos sin miembros", DONE, null, false, null, -9, -9);

@@ -350,6 +350,24 @@ public class TareaController {
         return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas");
     }
 
+    // Marcar una subtarea (casilla de la descripción) desde el detalle. subtareas.js lo envía con
+    // fetch y la cabecera X-Requested-With, y entonces responde 204 sin redirigir
+    @PostMapping("/tareas/{id}/subtareas/{indice}")
+    public Object marcaSubtarea(@PathVariable(value="id") Long idTarea, @PathVariable(value="indice") int indice,
+                                @RequestParam(value="hecha") boolean hecha,
+                                @RequestParam(value="volver", required=false) String volver,
+                                @RequestHeader(value="X-Requested-With", required=false) String conFetch) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        if (!tareaService.marcaSubtarea(idTarea, indice, hecha)) {
+            throw new TareaNotFoundException();
+        }
+        return Subtareas.respuesta(conFetch, "/tareas/" + idTarea, volver);
+    }
+
     @DeleteMapping("/tareas/{id}/descripcion")
     @ResponseBody
     public String borrarDescripcion(@PathVariable(value="id") Long idTarea, HttpSession session) {

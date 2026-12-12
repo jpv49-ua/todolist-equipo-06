@@ -71,7 +71,10 @@
                 <svg th:replace="fragments :: iconoEditar"></svg> Añadir descripción</a>
         </th:block>
         <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
-            <div id="descripcion" class="descripcion-tarea" th:utext="${@markdown.html(tarea.descripcion)}"></div>
+            <th:block th:replace="fragments :: progresoSubtareas (tarea=${tarea})"></th:block>
+            <!-- Las casillas «- [ ]» se marcan aquí mismo (subtareas.js) -->
+            <div id="descripcion" class="descripcion-tarea" th:data-url-subtareas="@{/tareas/{id}/subtareas(id=${tarea.id})}"
+                 th:utext="${@markdown.htmlEditable(tarea.descripcion)}"></div>
             <div class="d-flex flex-wrap gap-2 mt-2">
                 <a class="btn btn-outline-primary btn-sm" th:href="${urlEditarDescripcion}">
                     <svg th:replace="fragments :: iconoEditar"></svg> Editar descripción</a>
@@ -107,6 +110,7 @@
 </div>
 
 <div th:replace="fragments::javascript"/>
+<script th:src="@{/js/subtareas.js}"></script>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción -->
 <script type="text/javascript">
