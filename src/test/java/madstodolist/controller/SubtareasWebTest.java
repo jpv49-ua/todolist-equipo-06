@@ -86,7 +86,8 @@ public class SubtareasWebTest {
         assertThat(soloLectura).contains("type=\"checkbox\"").contains("disabled").doesNotContain("<li>[ ]");
         String editable = markdown.htmlEditable(LISTA);
         assertThat(editable).contains("data-indice=\"0\" checked").contains("data-indice=\"2\"")
-                .doesNotContain("data-indice=\"3\"").doesNotContain("disabled");
+                .doesNotContain("data-indice=\"3\"").doesNotContain("disabled")
+                .contains("aria-label=\"Programar\"");
     }
 
     @Test

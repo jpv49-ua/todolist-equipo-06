@@ -136,6 +136,20 @@ public class Markdown {
         return casillas(html.render(parser.parse(markdown)), true);
     }
 
+    // El texto que sigue a la casilla en su elemento de lista (ya escapado, sin etiquetas), para que
+    // el lector de pantalla diga «Revisar las deducciones, casilla» y no solo «casilla»
+    private static String textoDeLaCasilla(String html, int desde) {
+        int hasta = html.length();
+        for (String fin : new String[]{"</li>", "<ul", "<ol", "</p>"}) {
+            int i = html.indexOf(fin, desde);
+            if (i >= 0 && i < hasta) {
+                hasta = i;
+            }
+        }
+        String texto = html.substring(desde, hasta).replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").trim();
+        return texto.isEmpty() ? "Subtarea" : texto.replace("\"", "&quot;");
+    }
+
     private static String casillas(String html, boolean editable) {
         Matcher m = CASILLA_HTML.matcher(html);
         StringBuilder sb = new StringBuilder();
@@ -145,7 +159,7 @@ public class Markdown {
                     + (editable ? " data-indice=\"" + indice + "\"" : "")
                     + (m.group(2).equals(" ") ? "" : " checked")
                     + (editable ? "" : " disabled")
-                    + " aria-label=\"Subtarea\">";
+                    + " aria-label=\"" + textoDeLaCasilla(html, m.end()) + "\">";
             m.appendReplacement(sb, Matcher.quoteReplacement(
                     "<li class=\"subtarea\">" + (m.group(1) != null ? m.group(1) : "") + casilla));
             indice++;

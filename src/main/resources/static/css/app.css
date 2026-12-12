@@ -238,6 +238,8 @@ h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
     display: flex;
     align-items: center;
     gap: .25rem;
+    /* Puede encogerse (el nombre del usuario se corta) para que la barra del móvil quepa con la lupa */
+    min-width: 0;
 }
 
 .menu-boton-tema {
@@ -2803,6 +2805,8 @@ body:has(.aviso-deshacer) .aviso-flotante {
 }
 
 .descripcion-tarea .casilla-subtarea {
+    /* Borde con contraste suficiente (el de Bootstrap apenas se ve sin marcar) */
+    border-color: var(--bs-secondary-color);
     margin: 0 .5rem 0 0;
     vertical-align: -.15em;
     cursor: pointer;
