@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -127,12 +128,37 @@ public class TareaController {
                                 @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
                                 @RequestParam(value="orden", required=false) String orden,
                                 @RequestParam(value="buscar", required=false) String buscar,
-                                Model model, HttpSession session) {
+                                @RequestParam(value="quitar", defaultValue="false") boolean quitar,
+                                Model model, HttpSession session, HttpServletRequest request,
+                                RedirectAttributes redirect) {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        UsuarioData usuario = usuarioService.findById(idUsuario);
         String ordenSeleccionado = OrdenTareas.elige(orden, session);
+        // Los filtros se recuerdan, como en Estados: al volver sin ninguno en la URL (desde el menú,
+        // otra página o tras guardar una tarea) se redirige con los últimos que se pusieron. Con
+        // ?quitar=true se olvidan; al filtrar se guardan (y si no queda ninguno, se olvidan).
+        // El orden no cuenta: lo recuerda OrdenTareas aparte.
+        String query = queryFiltros(idCategoria, soloDestacadas, soloVencidas, verCompletadas, estado, buscar);
+        boolean conFiltrosEnLaUrl = request.getParameterMap().keySet().stream()
+                .anyMatch(nombre -> !nombre.equals("orden") && !nombre.equals("quitar"));
+        if (quitar) {
+            session.removeAttribute(FILTROS_SESION);
+        } else if (!conFiltrosEnLaUrl) {
+            Object guardada = session.getAttribute(FILTROS_SESION);
+            if (guardada instanceof String) {
+                // Sin perder el aviso de la acción anterior (p. ej., «Tarea creada correctamente»)
+                FlashReenvio.reenvia(request, redirect);
+                return "redirect:/usuarios/" + idUsuario + "/tareas?" + guardada;
+            }
+        } else if (query.isEmpty()) {
+            session.removeAttribute(FILTROS_SESION);
+        } else {
+            session.setAttribute(FILTROS_SESION, query);
+        }
+        model.addAttribute("hayFiltros", !query.isEmpty());
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = OrdenTareas.aplica(
                 soloVencidas(tareaService.allTareasUsuario(idUsuario, idCategoria, soloDestacadas, verCompletadas,
                         estado, buscar), soloVencidas),
@@ -521,10 +547,31 @@ public class TareaController {
         return soloVencidas ? tareas.stream().filter(TareaData::isVencida).collect(Collectors.toList()) : tareas;
     }
 
+    // Filtros de Mis tareas recordados en la sesión (la query, sin el orden)
+    static final String FILTROS_SESION = "filtrosMisTareas";
+
+    // Query con los filtros activos de Mis tareas, en el mismo orden que el formulario; vacía si no hay
+    // ninguno. Es la que se recuerda en la sesión.
+    private static String queryFiltros(Long idCategoria, boolean soloDestacadas, boolean soloVencidas,
+                                       boolean verCompletadas, EstadoTareaEnum estado, String buscar) {
+        UriComponentsBuilder url = UriComponentsBuilder.fromUriString(
+                urlListadoBase("", idCategoria, soloDestacadas, soloVencidas, verCompletadas, estado));
+        if (buscar != null && !buscar.trim().isEmpty()) {
+            url.queryParam("buscar", buscar);
+        }
+        String query = url.encode().build().getQuery();
+        return query == null ? "" : query;
+    }
+
     // URL del listado con los filtros activos indicados (sin la búsqueda): la del enlace Quitar búsqueda
     private String urlListado(String ruta, Long idCategoria, boolean soloDestacadas, boolean soloVencidas,
                               boolean verCompletadas,
                               EstadoTareaEnum estado) {
+        return urlListadoBase(ruta, idCategoria, soloDestacadas, soloVencidas, verCompletadas, estado);
+    }
+
+    private static String urlListadoBase(String ruta, Long idCategoria, boolean soloDestacadas, boolean soloVencidas,
+                                         boolean verCompletadas, EstadoTareaEnum estado) {
         UriComponentsBuilder url = UriComponentsBuilder.fromPath(ruta);
         if (idCategoria != null) {
             url.queryParam("categoria", idCategoria);

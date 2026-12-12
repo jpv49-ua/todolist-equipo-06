@@ -154,7 +154,8 @@ public class EstadosController {
     @GetMapping("/equipos/{id}/estados")
     public String estadosEquipo(@PathVariable("id") Long idEquipo, @ModelAttribute("filtros") FiltrosEstados filtros,
                                 @RequestParam(value = "quitar", defaultValue = "false") boolean quitar,
-                                HttpServletRequest request, HttpSession session, Model model) {
+                                HttpServletRequest request, HttpSession session, Model model,
+                                RedirectAttributes redirect) {
         comprobarMiembro(idEquipo, model);
 
         Map<Long, String> recordados = filtrosRecordados(session);
@@ -164,6 +165,8 @@ public class EstadosController {
         } else if (request.getParameterMap().isEmpty()) {
             String guardada = recordados.get(idEquipo);
             if (guardada != null) {
+                // Sin perder el aviso de la acción anterior (p. ej., «Tarea creada correctamente»)
+                FlashReenvio.reenvia(request, redirect);
                 return "redirect:/equipos/" + idEquipo + "/estados?" + guardada;
             }
         } else if (query.isEmpty()) {
