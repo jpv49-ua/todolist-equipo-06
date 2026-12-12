@@ -211,6 +211,21 @@ public class BarraMenuWebTest {
     }
 
     @Test
+    public void barraInferiorTieneElCalendarioDetrasDeLasTareas() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // La barra inferior del móvil enlaza con el calendario, justo después de las tareas
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(stringContainsInOrder(
+                        "class=\"barra-inferior",
+                        "href=\"/usuarios/" + usuarioId + "/tareas\"",
+                        "href=\"/usuarios/" + usuarioId + "/calendario\"",
+                        "href=\"/equipos\"")));
+    }
+
+    @Test
     public void todasLasPaginasDeclaranElViewportParaMoviles() throws Exception {
         // Sin <meta name="viewport"> el móvil dibuja la página con ~980px de ancho y la reduce,
         // así que se ve la versión de escritorio en pequeño en vez de la versión para móvil
