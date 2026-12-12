@@ -51,13 +51,29 @@ public class TareaController {
             throw new UsuarioNoLogeadoException();
     }
 
+    // El formulario vacío, o con lo escrito si falló al crearla (lo usa nuevaTarea)
+    private String formNuevaTarea(Long idUsuario, TareaData tareaData, String volver, Model model,
+                                  HttpSession session) {
+        return formNuevaTarea(idUsuario, tareaData, null, volver, model, session);
+    }
+
+    // Con copiar (Duplicar), el formulario sale relleno con los datos de esa tarea, que tiene que ser
+    // una tarea personal del mismo usuario
     @GetMapping("/usuarios/{id}/tareas/nueva")
     public String formNuevaTarea(@PathVariable(value="id") Long idUsuario,
                                  @ModelAttribute TareaData tareaData,
+                                 @RequestParam(value="copiar", required=false) Long copiar,
                                  @RequestParam(value="volver", required=false) String volver, Model model,
                                  HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
+        if (copiar != null) {
+            TareaData original = tareaService.findById(copiar);
+            if (original == null || original.getEquipoId() != null || !idUsuario.equals(original.getUsuarioId())) {
+                throw new TareaNotFoundException();
+            }
+            CopiaTarea.rellena(tareaData, original);
+        }
         // Adónde volver al crearla o al cancelar: la página desde la que se abrió (ver Volver)
         model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + idUsuario + "/tareas"));
 

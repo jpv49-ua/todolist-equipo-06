@@ -140,6 +140,9 @@
                                             th:value="${it.last} ? '' : ${c.tareas[it.index + 1].id}">Bajar</button>
                                 </form>
                                 <div class="dropdown-divider"></div>
+                                <!-- Duplicar: abre Nueva tarea rellena con sus datos -->
+                                <a class="dropdown-item"
+                                   th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},copiar=${tarea.id},volver=${urlActual})}">Duplicar</a>
                                 <!-- En un equipo conectado, crear la issue de una tarea que aún no la tiene -->
                                 <form method="post" th:if="${equipo.githubRepo != null and tarea.githubIssue == null}"
                                       th:action="@{/equipos/{id}/github/subir/{idTarea}(id=${equipo.id},idTarea=${tarea.id})}">

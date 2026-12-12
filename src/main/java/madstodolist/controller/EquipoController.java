@@ -453,7 +453,13 @@ public class EquipoController {
     @GetMapping("/equipos/{id}/tareas/nueva")
     public String formNuevaTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                        @ModelAttribute TareaData tareaData,
+                                       @RequestParam(value="copiar", required=false) Long copiar,
                                        @RequestParam(value="volver", required=false) String volver, Model model) {
+        // Con copiar (Duplicar), sale relleno con los datos de esa tarea, que tiene que ser de este equipo
+        if (copiar != null) {
+            comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
+            CopiaTarea.rellena(tareaData, comprobarTareaDeEquipo(idEquipo, copiar));
+        }
         // Una tarea nueva sale «Sin prioridad» salvo que se elija una
         return pintaFormNuevaTareaEquipo(idEquipo, volver, model);
     }

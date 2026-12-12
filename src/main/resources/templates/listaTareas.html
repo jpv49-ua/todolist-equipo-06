@@ -153,6 +153,9 @@
             <td class="tarea-acciones">
                 <a class="boton-icono" th:href="@{/tareas/{id}/editar(id=${tarea.id},volver=${urlActual})}"
                    title="Editar tarea" aria-label="Editar tarea"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                <!-- Duplicar: abre Nueva tarea rellena con sus datos -->
+                <a class="boton-icono" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id},copiar=${tarea.id},volver=${urlActual})}"
+                   title="Duplicar tarea" aria-label="Duplicar tarea"><svg th:replace="fragments :: iconoDuplicar"></svg></a>
                 <!-- Sin confirmación: el borrado se puede deshacer con el aviso o con Ctrl+Z / ⌘+Z -->
                 <form class="d-inline" method="post" th:action="@{/tareas/{id}/borrar(id=${tarea.id})}">
                     <th:block th:replace="fragments :: filtrosListado"></th:block>
