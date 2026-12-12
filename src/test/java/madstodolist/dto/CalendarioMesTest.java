@@ -137,6 +137,24 @@ public class CalendarioMesTest {
         assertThat(segunda.isContinuaDespues()).isFalse();
     }
 
+    @Test
+    public void lasBarrasQueCoincidenVanEnCarrilesDistintosYLasDemasReutilizanElPrimero() {
+        // GIVEN en la semana del 14 al 20 de diciembre: una tarea del lunes al miércoles, otra del
+        // martes al jueves, que coincide con ella, y otra el viernes, que no coincide con ninguna
+        TareaData lunesAMiercoles = tarea("Lavar coche", LocalDate.of(2026, 12, 14), LocalDate.of(2026, 12, 16));
+        TareaData martesAJueves = tarea("Renovar DNI", LocalDate.of(2026, 12, 15), LocalDate.of(2026, 12, 17));
+        TareaData viernes = tarea("Pagar el seguro", LocalDate.of(2026, 12, 18), LocalDate.of(2026, 12, 18));
+
+        // WHEN
+        BarrasSemana semana = new CalendarioMes(DICIEMBRE, LocalDate.of(2026, 12, 7),
+                List.of(lunesAMiercoles, martesAJueves, viernes)).getSemanasBarras().get(2);
+
+        // THEN las dos primeras van en filas distintas, la del viernes en la primera, y la semana tiene dos
+        assertThat(semana.getBarras()).extracting(barra -> barra.getTarea().getTitulo() + " " + barra.getCarril())
+                .containsExactlyInAnyOrder("Lavar coche 1", "Renovar DNI 2", "Pagar el seguro 1");
+        assertThat(semana.getCarriles()).isEqualTo(2);
+    }
+
     private static TareaData tarea(String titulo, LocalDate inicio, LocalDate fin) {
         TareaData tarea = new TareaData();
         tarea.setTitulo(titulo);
