@@ -3,9 +3,11 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.ColorCategoriaEnum;
 import madstodolist.model.EstadoTareaEnum;
 import madstodolist.model.PrioridadTareaEnum;
 import madstodolist.model.RecurrenciaTareaEnum;
+import madstodolist.service.CategoriaService;
 import madstodolist.service.EquipoService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
@@ -22,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.time.LocalDate;
+import java.util.Set;
 
 import java.util.List;
 
@@ -54,6 +57,9 @@ public class TareaEquipoWebTest {
 
     @Autowired
     private TareaService tareaService;
+
+    @Autowired
+    private CategoriaService categoriaService;
 
     @MockBean
     private ManagerUserSession managerUserSession;
@@ -1501,6 +1507,28 @@ public class TareaEquipoWebTest {
         // THEN la tarea lleva el avatar neutro de las tareas sin asignar
         assertThat(html).containsPattern("(?s)class=\"calendario-tarea[^\"]*\"[^>]*>(?:(?!</a>).)*"
                 + "class=\"avatar avatar-sin-asignar[^\"]*\"");
+    }
+
+    @Test
+    public void calendarioDelEquipoColoreaCadaTareaConElColorDeSuCategoria() throws Exception {
+        // GIVEN una tarea del equipo en diciembre con la categoría «Cocina», verde
+        Long anaId = addUsuarioBD("ana.garcia@gmail.com", "Ana García");
+        Long equipoId = equipoService.crearEquipo("Piso compartido").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long cocinaId = categoriaService.nuevaCategoriaEquipo(equipoId, "Cocina", ColorCategoriaEnum.VERDE).getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, anaId, "Cortar la cebolla").getId();
+        tareaService.asignaCategorias(tareaId, Set.of(cocinaId));
+        tareaService.asignaFechas(tareaId, LocalDate.of(2026, 12, 1), null);
+        when(managerUserSession.usuarioLogeado()).thenReturn(anaId);
+
+        // WHEN
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId + "/calendario").param("mes", "2026-12"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN la tarea lleva el color de su categoría, como en el calendario personal
+        assertThat(html).containsPattern("class=\"calendario-tarea[^\"]*\"[^>]*style=\"--color-categoria: "
+                + ColorCategoriaEnum.VERDE.getHex() + "\"");
     }
 
     @Test
