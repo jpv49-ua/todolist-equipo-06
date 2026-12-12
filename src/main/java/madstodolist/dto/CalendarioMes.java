@@ -53,8 +53,15 @@ public class CalendarioMes {
             if (tarea.seSolapaCon(lunes, lunes.plusDays(6))) {
                 LocalDate inicio = tarea.getFechaInicio() != null ? tarea.getFechaInicio() : tarea.getFechaFin();
                 LocalDate fin = tarea.getFechaFin() != null ? tarea.getFechaFin() : tarea.getFechaInicio();
-                int dias = (int) ChronoUnit.DAYS.between(inicio, fin) + 1;
-                barras.add(new BarraCalendario(tarea, inicio.getDayOfWeek().getValue(), dias));
+                // Lo que se sale de la semana se corta en el lunes o en el domingo
+                LocalDate domingo = lunes.plusDays(6);
+                boolean continuaAntes = inicio.isBefore(lunes);
+                boolean continuaDespues = fin.isAfter(domingo);
+                LocalDate desde = continuaAntes ? lunes : inicio;
+                LocalDate hasta = continuaDespues ? domingo : fin;
+                int dias = (int) ChronoUnit.DAYS.between(desde, hasta) + 1;
+                barras.add(new BarraCalendario(tarea, desde.getDayOfWeek().getValue(), dias,
+                        continuaAntes, continuaDespues));
             }
         }
         return new BarrasSemana(barras);
