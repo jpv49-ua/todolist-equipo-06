@@ -91,9 +91,9 @@
                 <article class="tarjeta-reparto" draggable="true" th:each="tarea : ${c.tareas}"
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
-                        <!-- Como en Estados: el título abre la edición de la tarea y al guardar se vuelve aquí -->
+                        <!-- Como en Estados: el título abre el detalle de la tarea, con Volver aquí -->
                         <a class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"
-                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"></a>
+                           th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"></a>
                         <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
                         <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
                     </div>
@@ -122,6 +122,8 @@
                                 </svg>
                             </button>
                             <div class="dropdown-menu dropdown-menu-end menu-mover">
+                                <a class="dropdown-item" th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}">Editar</a>
+                                <div class="dropdown-divider"></div>
                                 <!-- Mover a…: lo mismo que arrastrar desde esta columna -->
                                 <form method="post"
                                       th:action="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">

@@ -111,7 +111,7 @@ public class VolverWebTest {
         assertThat(e.html("/equipos/" + e.equipo + "/cronograma"))
                 .contains("/equipos/" + e.equipo + "/tareas/nueva?volver=/equipos/" + e.equipo + "/cronograma");
         assertThat(e.html("/equipos/" + e.equipo + "/calendario"))
-                .contains("/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar?volver=/equipos/" + e.equipo + "/calendario");
+                .contains("/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "?volver=/equipos/" + e.equipo + "/calendario");
     }
 
     @Test
@@ -151,7 +151,7 @@ public class VolverWebTest {
         String calendario = "/usuarios/" + e.ana + "/calendario?mes=" + java.time.YearMonth.now();
         String lista = "/usuarios/" + e.ana + "/tareas?estado=TODO&buscar=pan";
 
-        assertThat(e.html(calendario)).contains("/tareas/" + e.tareaPersonal + "/editar?volver=/usuarios/" + e.ana + "/calendario");
+        assertThat(e.html(calendario)).contains("/tareas/" + e.tareaPersonal + "?volver=/usuarios/" + e.ana + "/calendario");
         assertThat(e.html(lista))
                 .contains("/tareas/" + e.tareaPersonal + "/editar?volver=/usuarios/" + e.ana + "/tareas")
                 .contains("/usuarios/" + e.ana + "/tareas/nueva?volver=/usuarios/" + e.ana + "/tareas");
@@ -354,14 +354,14 @@ public class VolverWebTest {
         assertGuardaVolver(html, lista);
     }
 
-    // En el Reparto, el título de cada tarjeta abre su edición y al guardar se vuelve al Reparto
+    // En el Reparto, el título de cada tarjeta abre su detalle, con Volver al Reparto
     @Test
-    public void enElRepartoElTituloDeLaTareaAbreSuEdicion() throws Exception {
+    public void enElRepartoElTituloDeLaTareaAbreSuDetalle() throws Exception {
         Escenario e = new Escenario();
         String reparto = "/equipos/" + e.equipo + "/reparto";
-        String editar = "/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "/editar?volver=" + reparto;
+        String detalle = "/equipos/" + e.equipo + "/tareas/" + e.tareaEquipo + "?volver=" + reparto;
 
         assertThat(e.html(reparto)).containsPattern(
-                "<a class=\"tarjeta-reparto-titulo\"[^>]*href=\"" + java.util.regex.Pattern.quote(editar) + "\"[^>]*>Crear la API</a>");
+                "<a class=\"tarjeta-reparto-titulo\"[^>]*href=\"" + java.util.regex.Pattern.quote(detalle) + "\"[^>]*>Crear la API</a>");
     }
 }

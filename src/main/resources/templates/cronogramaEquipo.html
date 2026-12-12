@@ -88,7 +88,7 @@
                 <ul class="filas-cronograma">
                     <li class="fila-cronograma" th:each="f : ${g.filas}">
                         <a class="titulo-cronograma" th:text="${f.tarea.titulo}"
-                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${f.tarea.id},volver=${urlActual})}"></a>
+                           th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${f.tarea.id},volver=${urlActual})}"></a>
                         <div class="pista-cronograma">
                             <div class="barra-cronograma" th:if="${f.visible}" th:style="${f.gridColumn}"
                                  th:classappend="${(f.retrasada ? 'barra-retrasada ' : '')
@@ -119,7 +119,7 @@
         <h2 class="h6">Sin fechas</h2>
         <ul>
             <li th:each="t : ${cronograma.sinFechas}"><a th:text="${t.titulo}"
-                    th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${t.id},volver=${urlActual})}"></a></li>
+                    th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${t.id},volver=${urlActual})}"></a></li>
         </ul>
     </section>
 </div>

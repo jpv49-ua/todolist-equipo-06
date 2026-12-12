@@ -2203,3 +2203,53 @@ body:has(.aviso-deshacer) .aviso-flotante {
         order: -1;
     }
 }
+
+/* ---------- Detalle de una tarea de equipo ---------- */
+
+.detalle-tarea-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    overflow-wrap: anywhere;
+}
+
+/* Los datos en dos columnas (nombre y valor); en el móvil, cada nombre encima de su valor */
+.datos-tarea {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: .625rem 1rem;
+    margin: 1.25rem 0 0;
+    max-width: 48rem;
+}
+
+.datos-tarea dt {
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+}
+
+.datos-tarea dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+}
+
+.estado-tarea-texto,
+.responsable-detalle {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+@media (max-width: 575.98px) {
+    .datos-tarea {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .125rem;
+    }
+
+    .datos-tarea dd {
+        margin-bottom: .625rem;
+    }
+}

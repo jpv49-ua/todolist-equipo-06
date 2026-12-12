@@ -89,7 +89,7 @@
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
                         <a class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"
-                           th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"></a>
+                           th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}"></a>
                            <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
                         <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
                     </div>
@@ -140,6 +140,7 @@
                                             th:value="${it.last} ? '' : ${c.tareas[it.index + 1].id}">Bajar</button>
                                 </form>
                                 <div class="dropdown-divider"></div>
+                                <a class="dropdown-item" th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}">Editar</a>
                                 <!-- Duplicar: abre Nueva tarea rellena con sus datos -->
                                 <a class="dropdown-item"
                                    th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},copiar=${tarea.id},volver=${urlActual})}">Duplicar</a>

@@ -1055,7 +1055,7 @@ public class TareaEquipoWebTest {
                         containsString("Diciembre de 2026"),
                         containsString("Cortar la cebolla"),
                         containsString("Sacar la basura"),
-                        containsString("/equipos/" + equipoId + "/tareas/" + asignadaId + "/editar"))));
+                        containsString("/equipos/" + equipoId + "/tareas/" + asignadaId + "?volver="))));
     }
 
     @Test

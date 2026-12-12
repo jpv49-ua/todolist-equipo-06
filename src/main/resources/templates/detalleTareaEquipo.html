@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<!-- Detalle de una tarea de equipo, de solo lectura (EquipoController.detalleTareaEquipo): lo que
+     abren las tarjetas de Estados, Reparto, Cronograma, el calendario y «Asignadas a mí» -->
+<head th:replace="fragments :: head (titulo=${tarea.titulo} + ' · Tarea del equipo')"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
+
+<div id="contenido" role="main" tabindex="-1" class="container-fluid detalle-tarea-equipo">
+
+    <nav class="migas mt-3" aria-label="Migas de pan">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/equipos}">Equipos</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/equipos/{id}/estados(id=${equipo.id})}" th:text="${equipo.nombre}">Equipo</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="${tarea.titulo}">Tarea</li>
+        </ol>
+    </nav>
+
+    <div class="cabecera-pagina">
+        <div>
+            <h2 class="detalle-tarea-titulo">
+                <span th:text="${tarea.titulo}">Título</span>
+                <a th:replace="fragments :: enlaceIssue (tarea=${tarea}, equipo=${equipo})"></a>
+                <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
+            </h2>
+            <p class="mb-0"><span th:replace="fragments :: autoriaTarea (tarea=${tarea})"></span></p>
+        </div>
+        <div class="cabecera-acciones">
+            <a class="btn btn-primary" th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${volver})}">
+                <svg th:replace="fragments :: iconoEditar"></svg> Editar</a>
+            <a class="btn btn-outline-secondary" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},copiar=${tarea.id},volver=${volver})}">
+                <svg th:replace="fragments :: iconoDuplicar"></svg> Duplicar</a>
+        </div>
+    </div>
+
+    <!-- Los datos de la tarea, en una lista de términos: en el móvil cada uno ocupa su línea -->
+    <dl class="datos-tarea">
+        <dt>Estado</dt>
+        <dd><span class="estado-tarea-texto"><span class="estado-tarea" th:classappend="'estado-' + ${tarea.estado}" aria-hidden="true"></span>
+            <span th:text="${tarea.estado?.descripcion}">Por hacer</span></span></dd>
+
+        <dt>Responsables</dt>
+        <dd>
+            <span class="text-body-secondary" th:if="${#lists.isEmpty(tarea.responsables) and #lists.isEmpty(tarea.githubAjenos)}">Sin asignar</span>
+            <span class="responsable-detalle" th:each="r : ${tarea.responsables}">
+                <span th:replace="fragments :: avatarUsuario (persona=${r}, clases='avatar-pequeno')"></span>
+                <span th:text="${r.nombre} ?: ${r.email}"></span>
+            </span>
+            <span class="responsable-detalle" th:each="l : ${tarea.githubAjenos}" th:text="'@' + ${l}"></span>
+        </dd>
+
+        <dt>Prioridad</dt>
+        <dd><span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+            <span class="text-body-secondary" th:if="${tarea.prioridad == null}">Sin prioridad</span></dd>
+
+        <dt>Fechas</dt>
+        <dd>
+            <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
+            <span class="text-body-secondary" th:if="${tarea.fechaInicio == null and tarea.fechaFin == null}">Sin fechas</span>
+        </dd>
+
+        <dt>Hito</dt>
+        <dd>
+            <a th:if="${tarea.hitoId != null}" th:href="@{/equipos/{id}/hitos(id=${equipo.id})}" th:text="${tarea.hitoNombre}">Hito</a>
+            <span class="text-body-secondary" th:if="${tarea.hitoId == null}">Sin hito</span>
+        </dd>
+
+        <dt>Categorías</dt>
+        <dd>
+            <span class="d-inline-flex flex-wrap column-gap-2"><th:block
+                    th:replace="fragments :: etiquetasCategorias (tarea=${tarea})"></th:block></span>
+            <span class="text-body-secondary" th:if="${#lists.isEmpty(tarea.categorias)}">Sin categoría</span>
+        </dd>
+    </dl>
+
+    <h4 class="mt-4">Descripción</h4>
+    <p class="text-body-secondary" th:if="${#strings.isEmpty(tarea.descripcion)}">La tarea no tiene descripción.</p>
+    <div class="descripcion-tarea" th:unless="${#strings.isEmpty(tarea.descripcion)}"
+         th:utext="${@markdown.html(tarea.descripcion)}"></div>
+
+    <p class="mt-4"><a class="btn btn-link ps-0" th:href="@{${volver}}">&larr; Volver</a></p>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

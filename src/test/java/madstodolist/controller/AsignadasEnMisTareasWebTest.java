@@ -65,7 +65,7 @@ public class AsignadasEnMisTareasWebTest {
         assertThat(html).contains("id=\"asignadasEquipos\"").contains("Asignadas a mí en equipos")
                 .contains("Crear la API").contains("Proyecto Web")
                 .contains("href=\"/equipos/" + equipo + "/estados\"")
-                .contains("href=\"/equipos/" + equipo + "/tareas/" + api + "/editar?volver=/usuarios/" + ana + "/tareas\"")
+                .contains("href=\"/equipos/" + equipo + "/tareas/" + api + "?volver=/usuarios/" + ana + "/tareas\"")
                 .doesNotContain("Escribir los tests").doesNotContain("Revisar la accesibilidad")
                 .doesNotContain("Diseñar el logo").contains("Comprar pan");
     }

@@ -3,7 +3,7 @@
 
 <!-- Calendario mensual de tareas, personal o de un equipo. El controlador pasa:
      calendario (CalendarioMes), titulo, subtitulo, urlCalendario (para cambiar de mes),
-     urlLista (vista de lista) y urlTareas (prefijo del enlace a cada tarea: urlTareas + id + /editar). -->
+     urlLista (vista de lista) y urlTareas (prefijo del enlace al detalle de cada tarea: urlTareas + id). -->
 <head th:replace="fragments :: head (titulo='Calendario')"></head>
 
 <body>
@@ -51,7 +51,7 @@
                           th:attr="aria-current=${dia.hoy} ? 'date'"></span>
                     <a th:each="tarea : ${dia.tareas}" class="calendario-tarea"
                        th:classappend="'estado-' + ${tarea.estado?.name()}"
-                       th:href="@{${urlTareas + tarea.id + '/editar'}(volver=${urlActual})}"
+                       th:href="@{${urlTareas + tarea.id}(volver=${urlActual})}"
                        th:title="${tarea.titulo}" th:text="${tarea.titulo}"></a>
                 </td>
             </tr>

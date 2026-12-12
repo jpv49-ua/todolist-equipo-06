@@ -515,6 +515,25 @@ public class EquipoController {
         return Volver.redirige(volver, "/equipos/" + idEquipo + "/estados");
     }
 
+    // Detalle de una tarea de equipo, de solo lectura, como el de las personales: sus datos, la
+    // descripción en Markdown y los botones Editar y Duplicar. Es lo que abren las tarjetas de los
+    // tableros. Solo para miembros (401) y tareas de ese equipo (404).
+    @GetMapping("/equipos/{id}/tareas/{idTarea}")
+    public String detalleTareaEquipo(@PathVariable(value="id") Long idEquipo,
+                                     @PathVariable(value="idTarea") Long idTarea,
+                                     @RequestParam(value="volver", required=false) String volver, Model model) {
+        UsuarioData usuario = comprobarUsuarioLogeado();
+        EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
+        TareaData tarea = comprobarTareaDeEquipo(idEquipo, idTarea);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("logeado", true);
+        model.addAttribute("equipo", equipo);
+        model.addAttribute("tarea", tarea);
+        // Adónde vuelven Volver, y Editar y Duplicar al guardar: la vista desde la que se abrió
+        model.addAttribute("volver", Volver.seguro(volver, "/equipos/" + idEquipo + "/estados"));
+        return "detalleTareaEquipo";
+    }
+
     @GetMapping("/equipos/{id}/tareas/{idTarea}/editar")
     public String formEditarTareaEquipo(@PathVariable(value="id") Long idEquipo,
                                         @PathVariable(value="idTarea") Long idTarea,
@@ -735,7 +754,7 @@ public class EquipoController {
         model.addAttribute("subtitulo", "Tareas del equipo " + equipo.getNombre());
         model.addAttribute("urlCalendario", "/equipos/" + idEquipo + "/calendario");
         model.addAttribute("urlLista", "/equipos/" + idEquipo + "/estados");
-        // Al pulsar una tarea se abre su formulario de edición: /equipos/{id}/tareas/{idTarea}/editar
+        // Al pulsar una tarea se abre su detalle: /equipos/{id}/tareas/{idTarea}
         model.addAttribute("urlTareas", "/equipos/" + idEquipo + "/tareas/");
         return "calendario";
     }

@@ -206,7 +206,7 @@ public class TareaController {
         model.addAttribute("subtitulo", "Tareas de " + (usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail()));
         model.addAttribute("urlCalendario", "/usuarios/" + idUsuario + "/calendario");
         model.addAttribute("urlLista", "/usuarios/" + idUsuario + "/tareas");
-        // Al pulsar una tarea se abre su formulario de edición: /tareas/{id}/editar
+        // Al pulsar una tarea se abre su detalle: /tareas/{id}
         model.addAttribute("urlTareas", "/tareas/");
         return "calendario";
     }

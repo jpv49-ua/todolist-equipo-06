@@ -69,7 +69,7 @@
                 <a class="badge rounded-pill text-bg-light border text-decoration-none"
                    th:href="@{/equipos/{id}/estados(id=${tarea.equipoId})}" th:text="${tarea.equipoNombre}">Proyecto Web</a>
                 <a class="asignada-titulo"
-                   th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${tarea.equipoId},idTarea=${tarea.id},volver=${urlActual})}"
+                   th:href="@{/equipos/{id}/tareas/{idTarea}(id=${tarea.equipoId},idTarea=${tarea.id},volver=${urlActual})}"
                    th:text="${tarea.titulo}">Crear la API</a>
                 <span class="asignada-detalles">
                     <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
