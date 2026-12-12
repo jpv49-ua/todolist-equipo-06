@@ -2914,3 +2914,61 @@ body:has(.aviso-deshacer) .aviso-flotante {
 .tarjeta-reparto-cabecera .boton-destacada {
     line-height: 1;
 }
+
+/* ---------- Cambiar el título en la lista (tituloEnLinea.js) ---------- */
+
+/* Lápiz junto al título de Mis tareas: aparece al pasar el ratón o con el foco en la fila; en
+   pantallas táctiles, donde no hay ratón encima, se ve siempre */
+.boton-cambiar-titulo.boton-icono {
+    opacity: 0;
+    vertical-align: middle;
+}
+
+tr:hover .boton-cambiar-titulo.boton-icono,
+tr:focus-within .boton-cambiar-titulo.boton-icono {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .boton-cambiar-titulo.boton-icono {
+        opacity: .7;
+    }
+}
+
+/* El campo ocupa el sitio del título; en la tarjeta, la cabecera deja bajar el error a otra línea */
+.campo-titulo {
+    display: inline-block;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    font-weight: 500;
+}
+
+/* En la fila va detrás de la casilla de selección y la estrella (unos 3.5rem), sin pasar de línea */
+.celda-titulo .campo-titulo {
+    width: min(22rem, calc(100% - 3.5rem));
+}
+
+/* Mientras se escribe, el lápiz sobra */
+.celda-titulo:has(.campo-titulo) .boton-cambiar-titulo {
+    display: none;
+}
+
+.tarjeta-reparto-cabecera:has(.campo-titulo) {
+    flex-wrap: wrap;
+}
+
+.tarjeta-reparto-cabecera .campo-titulo {
+    font-size: .8125rem;
+}
+
+.error-titulo {
+    flex-basis: 100%;
+    color: var(--bs-form-invalid-color);
+    font-size: .75rem;
+}
+
+.error-titulo:empty {
+    display: none;
+}

@@ -89,6 +89,7 @@
                 </h2>
 
                 <article class="tarjeta-reparto" draggable="true" th:each="tarea : ${c.tareas}"
+                         th:data-url-titulo="@{/equipos/{id}/tareas/{idTarea}/titulo(id=${equipo.id},idTarea=${tarea.id})}"
                          th:classappend="${tarea.estado.name() == 'DONE'} ? 'tarjeta-hecha'"
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/responsable(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
@@ -132,6 +133,8 @@
                                 </svg>
                             </button>
                             <div class="dropdown-menu dropdown-menu-end menu-mover">
+                                <!-- Cambiar el título en la tarjeta (también con doble clic o F2 sobre él): tituloEnLinea.js -->
+                                <button class="dropdown-item boton-cambiar-titulo" type="button">Cambiar título</button>
                                 <a class="dropdown-item" th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}">Editar</a>
                                 <div class="dropdown-divider"></div>
                                 <!-- Mover a…: lo mismo que arrastrar desde esta columna -->
@@ -235,6 +238,7 @@
 
 <div th:replace="fragments::javascript"/>
 <script th:src="@{/js/reparto.js}"></script>
+<script th:src="@{/js/tituloEnLinea.js}"></script>
 <th:block th:replace="fragments :: deshacerBorrado (url=@{/equipos/{id}/tareas/deshacer-borrado(id=${equipo.id})})"></th:block>
 
 </body>

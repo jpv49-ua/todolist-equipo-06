@@ -548,7 +548,22 @@ public class EquipoController {
         if (!tareaService.marcaSubtarea(idTarea, indice, hecha)) {
             throw new TareaNotFoundException();
         }
-        return Subtareas.respuesta(conFetch, "/equipos/" + idEquipo + "/tareas/" + idTarea, volver);
+        return RespuestaFetch.subtarea(conFetch, "/equipos/" + idEquipo + "/tareas/" + idTarea, volver);
+    }
+
+    // Cambiar el título desde Estados o Reparto, como en Mis tareas. El cambio llega a la issue de
+    // GitHub como cualquier otra edición (SincronizacionGitHubInterceptor)
+    @PostMapping("/equipos/{id}/tareas/{idTarea}/titulo")
+    public Object cambiaTituloEquipo(@PathVariable(value="id") Long idEquipo,
+                                     @PathVariable(value="idTarea") Long idTarea,
+                                     @RequestParam(value="titulo", required=false) String titulo,
+                                     @RequestParam(value="volver", required=false) String volver,
+                                     @RequestHeader(value="X-Requested-With", required=false) String conFetch,
+                                     RedirectAttributes flash) {
+        comprobarMiembroDeEquipo(idEquipo, comprobarUsuarioLogeado());
+        comprobarTareaDeEquipo(idEquipo, idTarea);
+        return RespuestaFetch.titulo(conFetch, () -> tareaService.cambiaTitulo(idTarea, titulo).getTitulo(),
+                volver, "/equipos/" + idEquipo + "/estados", flash);
     }
 
     // Arrastrar una tarea del equipo a otro día de su calendario: como en el personal (MoverFechas)

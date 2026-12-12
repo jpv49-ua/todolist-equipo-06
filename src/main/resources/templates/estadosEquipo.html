@@ -93,6 +93,7 @@
                 </h2>
 
                 <article class="tarjeta-reparto" draggable="true" th:each="tarea, it : ${c.tareas}" th:data-id="${tarea.id}"
+                         th:data-url-titulo="@{/equipos/{id}/tareas/{idTarea}/titulo(id=${equipo.id},idTarea=${tarea.id})}"
                          th:data-url="@{/equipos/{id}/tareas/{idTarea}/mover(id=${equipo.id},idTarea=${tarea.id})}">
                     <div class="tarjeta-reparto-cabecera">
                         <a class="tarjeta-reparto-titulo" th:text="${tarea.titulo}"
@@ -153,6 +154,8 @@
                                             th:value="${it.last} ? '' : ${c.tareas[it.index + 1].id}">Bajar</button>
                                 </form>
                                 <div class="dropdown-divider"></div>
+                                <!-- Cambiar el título en la tarjeta (también con doble clic o F2 sobre él): tituloEnLinea.js -->
+                                <button class="dropdown-item boton-cambiar-titulo" type="button">Cambiar título</button>
                                 <a class="dropdown-item" th:href="@{/equipos/{id}/tareas/{idTarea}/editar(id=${equipo.id},idTarea=${tarea.id},volver=${urlActual})}">Editar</a>
                                 <!-- Duplicar: abre Nueva tarea rellena con sus datos -->
                                 <a class="dropdown-item"
@@ -204,6 +207,7 @@
 
 <div th:replace="fragments::javascript"/>
 <script th:src="@{/js/estados.js}"></script>
+<script th:src="@{/js/tituloEnLinea.js}"></script>
 <th:block th:replace="fragments :: deshacerBorrado (url=@{/equipos/{id}/tareas/deshacer-borrado(id=${equipo.id})})"></th:block>
 
 </body>

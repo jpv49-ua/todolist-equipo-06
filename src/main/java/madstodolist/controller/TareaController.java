@@ -379,7 +379,23 @@ public class TareaController {
         if (!tareaService.marcaSubtarea(idTarea, indice, hecha)) {
             throw new TareaNotFoundException();
         }
-        return Subtareas.respuesta(conFetch, "/tareas/" + idTarea, volver);
+        return RespuestaFetch.subtarea(conFetch, "/tareas/" + idTarea, volver);
+    }
+
+    // Cambiar el título desde Mis tareas, sin el formulario Editar (tituloEnLinea.js, con fetch)
+    @PostMapping("/tareas/{id}/titulo")
+    public Object cambiaTitulo(@PathVariable(value="id") Long idTarea,
+                               @RequestParam(value="titulo", required=false) String titulo,
+                               @RequestParam(value="volver", required=false) String volver,
+                               @RequestHeader(value="X-Requested-With", required=false) String conFetch,
+                               RedirectAttributes flash) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+        return RespuestaFetch.titulo(conFetch, () -> tareaService.cambiaTitulo(idTarea, titulo).getTitulo(),
+                volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas", flash);
     }
 
     @DeleteMapping("/tareas/{id}/descripcion")

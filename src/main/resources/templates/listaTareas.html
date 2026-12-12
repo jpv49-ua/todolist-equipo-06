@@ -168,13 +168,16 @@
         </tr>
         </thead>
         <tbody>
-        <tr th:each="tarea: ${tareas}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha' : (${tarea.estado?.name() == 'DESCARTADA'} ? 'tarea-descartada')">
+        <tr th:each="tarea: ${tareas}" th:data-url-titulo="@{/tareas/{id}/titulo(id=${tarea.id})}" th:classappend="${tarea.estado?.name() == 'DONE'} ? 'tarea-hecha' : (${tarea.estado?.name() == 'DESCARTADA'} ? 'tarea-descartada')">
             <td class="celda-titulo">
                 <input class="form-check-input casilla-lote" type="checkbox" form="formLote" name="ids"
                        th:value="${tarea.id}" th:aria-label="'Seleccionar «' + ${tarea.titulo} + '»'"/>
                 <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/tareas/{id}/destacada(id=${tarea.id})})"></form>
                 <!-- El nombre abre el detalle de la tarea, sin editar (como las tarjetas de los equipos) -->
                 <a class="tarea-titulo" th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}" th:text="${tarea.titulo}"></a>
+                <!-- Cambiar el título aquí mismo (también con doble clic o F2 sobre él): tituloEnLinea.js -->
+                <button class="boton-icono boton-cambiar-titulo" type="button"
+                        title="Cambiar título" aria-label="Cambiar título"><svg th:replace="fragments :: iconoEditar"></svg></button>
             </td>
             <td class="celda-categoria">
                 <span class="d-inline-flex flex-wrap column-gap-2 small"><th:block
@@ -244,6 +247,7 @@
 
 <th:block th:replace="fragments :: deshacerBorrado (url=@{/usuarios/{id}/tareas/deshacer-borrado(id=${usuario.id})})"></th:block>
 <script th:src="@{/js/lote.js}"></script>
+<script th:src="@{/js/tituloEnLinea.js}"></script>
 
 <!-- Lanzamos una petición DELETE por JavaScript para borrar la descripción de una tarea -->
 <script type="text/javascript">

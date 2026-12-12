@@ -336,6 +336,16 @@ public class TareaService {
         else return modelMapper.map(tarea, TareaData.class);
     }
 
+    // Cambia solo el título (personal o de equipo; los responsables no se tocan), sin los espacios
+    // de los lados. Para cambiarlo desde la lista: no puede quedar vacío ni pasar del máximo.
+    @Transactional
+    public TareaData cambiaTitulo(Long idTarea, String nuevoTitulo) {
+        if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la tarea no puede estar vacío");
+        }
+        return modificaTarea(idTarea, nuevoTitulo.trim());
+    }
+
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo) {
         logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo);
