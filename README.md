@@ -786,6 +786,14 @@ Accesibilidad: el menú (`fragments :: menu`) empieza con un enlace *Saltar al c
 
 El título de la pestaña del navegador (`fragments :: head (titulo)`) lleva delante el nombre del equipo o de la tarea, para distinguir varias pestañas abiertas aunque se corten: «Proyecto Web · Estados», «Proyecto Web · Miembros», «Crear la API · Editar», «Lavar coche · Tarea»…
 
+Migas de pan: los formularios y la página de una tarea empiezan con la ruta hasta ellos (`<nav class="migas" aria-label="Migas de pan">`, el *breadcrumb* de Bootstrap). Cada paso se puede pulsar y el último, la página actual, lleva `aria-current="page"`:
+- tareas personales: «Mis tareas › Nueva tarea», «Mis tareas › Editar tarea» y «Mis tareas › {título}»;
+- tareas de equipo: «Equipos › {equipo} › Nueva tarea / Editar tarea», donde el equipo lleva a su *Estados*;
+- hitos: «Equipos › {equipo} › Hitos › Editar hito»;
+- roles: «Equipos › {equipo} › Nuevo rol / Editar rol», donde el equipo lleva a *Miembros*.
+
+En el móvil, las migas pasan a otra línea si no caben y un título largo se parte.
+
 Límites de longitud: los títulos y nombres (tareas, equipos, categorías, hitos, roles y el nombre del usuario) tienen como mucho 255 caracteres, lo que cabe en su columna. Las descripciones de tareas y de hitos tienen como mucho 10000. Los campos no dejan escribir más (`maxlength`) y, si aun así llega un texto más largo, el servicio lanza su excepción con un mensaje («El título de la tarea no puede tener más de 255 caracteres»), que el formulario muestra en lugar de dar un error 500. En los formularios de tareas se comprueba antes de crear o modificar nada (`TareaService.compruebaTextos`), para no dejar la tarea a medias. Los límites están en `Textos.MAX_NOMBRE` y `Textos.MAX_DESCRIPCION`.
 
 Los formularios para crear algo (tarea personal o de equipo, equipo y rol), el login y el registro se abren con el cursor en su primer campo (`autofocus`), para escribir sin hacer clic. Los de editar no lo llevan.
