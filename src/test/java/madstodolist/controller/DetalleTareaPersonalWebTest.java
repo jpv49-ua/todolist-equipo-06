@@ -129,4 +129,18 @@ public class DetalleTareaPersonalWebTest {
                 .contains("href=\"/tareas/" + conDescripcion + "?editar=descripcion&volver=" + lista + "\"")
                 .contains("href=\"/tareas/" + sinDescripcion + "?editar=descripcion&volver=" + lista + "\">+ añadir descripción</a>");
     }
+
+    @Test
+    public void enMisTareasPincharElNombreAbreElDetalleSinEditar() throws Exception {
+        registra();
+        Long tarea = tareaService.nuevaTareaUsuario(ana, "Lavar coche").getId();
+        String lista = "/usuarios/" + ana + "/tareas";
+
+        assertThat(html(lista)).containsPattern("<a class=\"tarea-titulo\" href=\""
+                + java.util.regex.Pattern.quote("/tareas/" + tarea + "?volver=" + lista) + "\"[^>]*>Lavar coche</a>");
+        // También en la vista Destacadas, con su propia URL para volver
+        tareaService.cambiaDestacada(tarea, true);
+        assertThat(html(lista + "?destacadas=true&vista=destacadas"))
+                .contains("href=\"/tareas/" + tarea + "?volver=" + lista + "?destacadas=true&vista=destacadas\"");
+    }
 }

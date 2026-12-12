@@ -653,7 +653,7 @@ public class TareaWebTest {
         this.mockMvc.perform(get(listado).session(sesion)
                         .flashAttrs(borrado.getFlashMap()))
                 .andExpect(content().string(allOf(
-                        not(containsString("<span class=\"tarea-titulo\">Lavar coche</span>")),
+                        not(containsString(">Lavar coche</a>")),
                         containsString("Tarea «Lavar coche» borrada"),
                         containsString("Deshacer"),
                         containsString("id=\"formDeshacerBorrado\""),
