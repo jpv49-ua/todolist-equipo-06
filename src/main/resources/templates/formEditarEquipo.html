@@ -15,7 +15,7 @@
 
     <form method="post" th:action="@{/equipos/{id}/editar(id=${equipoData.id})}" th:object="${equipoData}">
         <input type="hidden" name="volver" th:value="${volver}"/>
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
             <div class="mb-3">
                 <label for="nombre">Nombre del equipo:</label>
                 <input class="form-control" id="nombre" name="nombre" required th:field="*{nombre}" type="text" maxlength="255"/>

@@ -37,7 +37,7 @@
     </div>
 
     <div class="row mt-3">
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
             <form method="post" th:action="@{/tareas/{id}/descripcion(id=${tarea.id})}" th:object="${tareaData}">
                 <input type="hidden" name="volver" th:value="${volver}"/>
                 <div class="mb-3">

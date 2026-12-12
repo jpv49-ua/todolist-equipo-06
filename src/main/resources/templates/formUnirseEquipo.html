@@ -17,7 +17,7 @@
 
     <form method="post" th:action="@{/equipos/{id}/unirse(id=${equipo.id})}">
         <input type="hidden" name="volver" th:value="${volver}"/>
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
             <div class="mb-3">
                 <label for="password">Contraseña del equipo:</label>
                 <input class="form-control" id="password" name="password" type="password"
@@ -28,9 +28,9 @@
         </div>
     </form>
 
-    <hr class="col-6 my-4">
+    <hr class="col-12 col-lg-6 my-4">
 
-    <div class="col-6">
+    <div class="col-12 col-lg-6">
         <p class="mb-2">¿No la tienes? Pídele al líder que te deje entrar.</p>
         <form method="post" th:action="@{/equipos/{id}/solicitar(id=${equipo.id})}">
             <input type="hidden" name="volver" th:value="${volver}"/>

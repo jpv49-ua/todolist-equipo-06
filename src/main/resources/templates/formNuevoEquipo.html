@@ -14,7 +14,7 @@
     <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
 
     <form method="post" th:action="@{/equipos/nuevo}" th:object="${equipoData}">
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
         <div class="mb-3">
             <label for="nombre">Nombre del equipo:</label>
             <input class="form-control" id="nombre" autofocus name="nombre" required th:field="*{nombre}" type="text" maxlength="255"/>

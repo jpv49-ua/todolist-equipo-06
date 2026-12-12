@@ -12,7 +12,7 @@
     <h2>Editar perfil</h2>
 
     <form method="post" th:action="@{/cuenta/editar}" th:object="${perfilData}">
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
             <div class="mb-3">
                 <label for="email">Correo electrónico</label>
                 <input id="email" class="form-control" name="email" type="text"
@@ -35,7 +35,7 @@
     </form>
 
     <div class="row mt-3">
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
             <div th:object="${perfilData}">
                 <ul th:if="${#fields.hasErrors('*')}" class="alert alert-danger">
                     <li th:each="err : ${#fields.errors('*')}" th:text="${err}"></li>

@@ -19,7 +19,7 @@
 
     <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
         <input type="hidden" name="volver" th:value="${volver}"/>
-        <div class="col-6">
+        <div class="col-12 col-lg-6">
         <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}">
             <span th:text="${error}"></span>
         </div>
