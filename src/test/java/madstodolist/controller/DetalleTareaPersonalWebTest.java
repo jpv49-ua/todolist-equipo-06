@@ -141,6 +141,6 @@ public class DetalleTareaPersonalWebTest {
         // También en la vista Destacadas, con su propia URL para volver
         tareaService.cambiaDestacada(tarea, true);
         assertThat(html(lista + "?destacadas=true&vista=destacadas"))
-                .contains("href=\"/tareas/" + tarea + "?volver=" + lista + "?destacadas=true&vista=destacadas\"");
+                .contains("href=\"/tareas/" + tarea + "?volver=" + lista + "?destacadas%3Dtrue%26vista%3Ddestacadas\"");
     }
 }

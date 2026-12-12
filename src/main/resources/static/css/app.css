@@ -702,6 +702,15 @@ html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
 .tarea-titulo {
     font-weight: 500;
     overflow-wrap: anywhere;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+/* El nombre es un enlace al detalle: se subraya al pasar el ratón o con el foco */
+a.tarea-titulo:hover,
+a.tarea-titulo:focus-visible {
+    color: var(--acento);
+    text-decoration: underline;
 }
 
 .tarea-hecha .tarea-titulo,

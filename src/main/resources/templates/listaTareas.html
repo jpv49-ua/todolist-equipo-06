@@ -173,7 +173,8 @@
                 <input class="form-check-input casilla-lote" type="checkbox" form="formLote" name="ids"
                        th:value="${tarea.id}" th:aria-label="'Seleccionar «' + ${tarea.titulo} + '»'"/>
                 <form th:replace="fragments :: botonDestacada (tarea=${tarea}, url=@{/tareas/{id}/destacada(id=${tarea.id})})"></form>
-                <span class="tarea-titulo" th:text="${tarea.titulo}"></span>
+                <!-- El nombre abre el detalle de la tarea, sin editar (como las tarjetas de los equipos) -->
+                <a class="tarea-titulo" th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}" th:text="${tarea.titulo}"></a>
             </td>
             <td class="celda-categoria">
                 <span class="d-inline-flex flex-wrap column-gap-2 small"><th:block
