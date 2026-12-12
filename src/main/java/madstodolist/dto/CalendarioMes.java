@@ -9,6 +9,7 @@ import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Collectors;
@@ -64,6 +65,10 @@ public class CalendarioMes {
                         continuaAntes, continuaDespues));
             }
         }
+        // Primero las que empiezan antes y, si empiezan el mismo día, las más largas, para que
+        // ocupen los carriles de arriba y las cortas rellenen los huecos de debajo
+        barras.sort(Comparator.comparingInt(BarraCalendario::getColumna)
+                .thenComparing(Comparator.comparingInt(BarraCalendario::getDias).reversed()));
         return new BarrasSemana(barras);
     }
 
