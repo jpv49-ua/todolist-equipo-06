@@ -19,6 +19,7 @@ public class CalendarioMes {
     private final YearMonth mes;
     private final Locale idioma;
     private final List<List<DiaCalendario>> semanas = new ArrayList<>();
+    private final List<BarrasSemana> semanasBarras = new ArrayList<>();
 
     // En español
     public CalendarioMes(YearMonth mes, LocalDate hoy, List<TareaData> tareas) {
@@ -40,7 +41,20 @@ public class CalendarioMes {
                 semana.add(new DiaCalendario(fecha, YearMonth.from(fecha).equals(mes), fecha.equals(hoy), tareasDelDia));
             }
             semanas.add(semana);
+            semanasBarras.add(barrasDeLaSemana(lunes, tareas));
         }
+    }
+
+    // Una barra por cada tarea que ocupa algún día de la semana que empieza en ese lunes
+    private static BarrasSemana barrasDeLaSemana(LocalDate lunes, List<TareaData> tareas) {
+        List<BarraCalendario> barras = new ArrayList<>();
+        for (TareaData tarea : tareas) {
+            if (tarea.seSolapaCon(lunes, lunes.plusDays(6))) {
+                LocalDate inicio = tarea.getFechaInicio() != null ? tarea.getFechaInicio() : tarea.getFechaFin();
+                barras.add(new BarraCalendario(tarea, inicio.getDayOfWeek().getValue(), 1));
+            }
+        }
+        return new BarrasSemana(barras);
     }
 
     // Lunes de la semana del día 1 del mes
@@ -75,5 +89,10 @@ public class CalendarioMes {
 
     public List<List<DiaCalendario>> getSemanas() {
         return semanas;
+    }
+
+    // Las barras de cada semana, en el mismo orden que getSemanas()
+    public List<BarrasSemana> getSemanasBarras() {
+        return semanasBarras;
     }
 }
