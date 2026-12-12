@@ -6,6 +6,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,7 +52,9 @@ public class CalendarioMes {
         for (TareaData tarea : tareas) {
             if (tarea.seSolapaCon(lunes, lunes.plusDays(6))) {
                 LocalDate inicio = tarea.getFechaInicio() != null ? tarea.getFechaInicio() : tarea.getFechaFin();
-                barras.add(new BarraCalendario(tarea, inicio.getDayOfWeek().getValue(), 1));
+                LocalDate fin = tarea.getFechaFin() != null ? tarea.getFechaFin() : tarea.getFechaInicio();
+                int dias = (int) ChronoUnit.DAYS.between(inicio, fin) + 1;
+                barras.add(new BarraCalendario(tarea, inicio.getDayOfWeek().getValue(), dias));
             }
         }
         return new BarrasSemana(barras);
