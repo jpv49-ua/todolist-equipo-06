@@ -172,7 +172,7 @@ public class VolverWebTest {
                 .andExpect(redirectedUrl(lista));
 
         // Descripción
-        assertGuardaVolver(e.html("/tareas/" + e.tareaPersonal, lista), lista);
+        assertGuardaVolver(e.html("/tareas/" + e.tareaPersonal + "?editar=descripcion", lista), lista);
         mockMvc.perform(post("/tareas/" + e.tareaPersonal + "/descripcion").param("descripcion", "De centeno")
                         .param("volver", lista))
                 .andExpect(redirectedUrl(lista));

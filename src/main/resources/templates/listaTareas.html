@@ -187,14 +187,17 @@
                 <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
             </td>
             <td class="celda-descripcion small">
-                <!-- Sin descripción: solo se puede añadir -->
+                <!-- Sin descripción: solo se puede añadir (abre el detalle ya editándola) -->
                 <a th:if="${#strings.isEmpty(tarea.descripcion)}" class="text-decoration-none"
-                   th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}">+ añadir descripción</a>
-                <!-- Con descripción: se muestra su primera línea (la completa, en el detalle) y se puede editar o borrar -->
+                   th:href="@{/tareas/{id}(id=${tarea.id},editar='descripcion',volver=${urlActual})}">+ añadir descripción</a>
+                <!-- Con descripción: su primera línea enlaza al detalle, donde se lee entera sin editarla;
+                     el lápiz abre directamente la edición, y la papelera la borra -->
                 <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
-                    <span class="text-body-secondary" th:text="${@markdown.primeraLinea(tarea.descripcion)}"></span>
-                    <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}"
-                       title="Ver o editar la descripción" aria-label="Ver o editar la descripción"><svg th:replace="fragments :: iconoEditar"></svg></a>
+                    <a class="enlace-descripcion text-body-secondary" th:href="@{/tareas/{id}(id=${tarea.id},volver=${urlActual})}"
+                       th:title="'Ver la descripción de «' + ${tarea.titulo} + '»'"
+                       th:text="${@markdown.primeraLinea(tarea.descripcion)}"></a>
+                    <a class="boton-icono" th:href="@{/tareas/{id}(id=${tarea.id},editar='descripcion',volver=${urlActual})}"
+                       title="Editar la descripción" aria-label="Editar la descripción"><svg th:replace="fragments :: iconoEditar"></svg></a>
                     <button class="boton-icono peligro" type="button"
                             title="Borrar descripción" aria-label="Borrar descripción"
                             th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', \'la descripción\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg></button>

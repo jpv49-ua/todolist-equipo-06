@@ -81,7 +81,7 @@ public class VistaPreviaMarkdownWebTest {
         when(managerUserSession.usuarioLogeado()).thenReturn(ana);
 
         for (String url : new String[]{"/usuarios/" + ana + "/tareas/nueva", "/tareas/" + tarea + "/editar",
-                "/tareas/" + tarea, "/equipos/" + equipo + "/tareas/nueva", "/equipos/" + equipo + "/hitos",
+                "/tareas/" + tarea + "?editar=descripcion", "/equipos/" + equipo + "/tareas/nueva", "/equipos/" + equipo + "/hitos",
                 "/equipos/" + equipo + "/hitos/" + hito + "/editar"}) {
             String html = mockMvc.perform(get(url)).andExpect(status().isOk())
                     .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);

@@ -68,7 +68,7 @@ public class DetalleTareaPersonalWebTest {
                 .doesNotContain("action=\"/tareas/" + tarea + "/descripcion\"")
                 .contains("href=\"/tareas/" + tarea + "?editar=descripcion&volver=" + lista + "\"")
                 .contains("Editar descripción")
-                .contains("Borrar descripción")
+                .contains("Borrar descripción</button>")
                 // Editar y Duplicar la tarea entera, y Volver
                 .contains("href=\"/tareas/" + tarea + "/editar?volver=" + lista + "\"")
                 .contains("href=\"/usuarios/" + ana + "/tareas/nueva?copiar=" + tarea + "&volver=" + lista + "\"")
@@ -99,7 +99,7 @@ public class DetalleTareaPersonalWebTest {
                 .contains("La tarea no tiene descripción.")
                 .contains("Añadir descripción")
                 .doesNotContain("<textarea")
-                .doesNotContain("Borrar descripción");
+                .doesNotContain("Borrar descripción</button>");
     }
 
     @Test

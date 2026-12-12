@@ -68,7 +68,7 @@ public class LimitesLongitudWebTest {
         assertThat(html("/equipos/" + equipo + "/hitos")).contains("maxlength=\"255\"").contains("maxlength=\"10000\"");
         assertThat(html("/equipos/" + equipo + "/categorias")).contains("maxlength=\"255\"");
         assertThat(html("/usuarios/" + ana + "/categorias")).contains("maxlength=\"255\"");
-        assertThat(html("/tareas/" + tarea)).contains("maxlength=\"10000\"").contains("data-contador");
+        assertThat(html("/tareas/" + tarea + "?editar=descripcion")).contains("maxlength=\"10000\"").contains("data-contador");
         assertThat(html("/js/interfaz.js")).contains("data-contador");
     }
 

@@ -300,9 +300,13 @@ public class TareaController {
         return Volver.redirige(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas");
     }
 
+    // Detalle de una tarea personal, de solo lectura como el de las de equipo. Con
+    // ?editar=descripcion, en lugar del texto de la descripción sale el formulario para cambiarla.
     @GetMapping("/tareas/{id}")
     public String detalleTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
-                               @RequestParam(value="volver", required=false) String volver, Model model, HttpSession session) {
+                               @RequestParam(value="volver", required=false) String volver,
+                               @RequestParam(value="editar", required=false) String editar,
+                               Model model, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -314,6 +318,7 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("tarea", tarea);
         model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas"));
+        model.addAttribute("editandoDescripcion", "descripcion".equals(editar));
         tareaData.setDescripcion(tarea.getDescripcion());
         return "detalleTarea";
     }
@@ -337,6 +342,7 @@ public class TareaController {
             model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
             model.addAttribute("tarea", tarea);
             model.addAttribute("volver", Volver.seguro(volver, "/usuarios/" + tarea.getUsuarioId() + "/tareas"));
+            model.addAttribute("editandoDescripcion", true);
             return "detalleTarea";
         }
         flash.addFlashAttribute("mensaje", "Descripción guardada correctamente");

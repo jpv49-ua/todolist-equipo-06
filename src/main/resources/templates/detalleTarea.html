@@ -1,66 +1,109 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
+<!-- Detalle de una tarea personal (TareaController.detalleTarea), de solo lectura como el de las
+     tareas de equipo: sus datos y la descripción en Markdown. Con editandoDescripcion (al pulsar
+     «Editar descripción», o si al guardarla hubo un error) sale el formulario en lugar del texto. -->
 <head th:replace="fragments :: head (titulo=${tarea.titulo} + ' · Tarea')"></head>
 
 <body>
 
 <nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
 
-<div id="contenido" role="main" tabindex="-1" class="container-fluid">
+<div id="contenido" role="main" tabindex="-1" class="container-fluid detalle-tarea-equipo"
+     th:with="urlDetalle=@{/tareas/{id}(id=${tarea.id},volver=${volver})},
+              urlEditarDescripcion=@{/tareas/{id}(id=${tarea.id},editar='descripcion',volver=${volver})}">
 
-    <div class="row mt-3">
-        <div class="col">
-            <nav class="migas" aria-label="Migas de pan">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Mis tareas</a></li>
-                    <li class="breadcrumb-item active" aria-current="page" th:text="${tarea.titulo}">Tarea</li>
-                </ol>
-            </nav>
-            <h2 th:text="'Tarea: ' + ${tarea.titulo}"></h2>
-            <p class="mb-0"><span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span></p>
+    <nav class="migas mt-3" aria-label="Migas de pan">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Mis tareas</a></li>
+            <li class="breadcrumb-item active" aria-current="page" th:text="${tarea.titulo}">Tarea</li>
+        </ol>
+    </nav>
+
+    <div class="cabecera-pagina">
+        <div>
+            <h2 class="detalle-tarea-titulo">
+                <span th:text="${tarea.titulo}">Título</span>
+                <span class="estrella-destacada" th:if="${tarea.destacada}" role="img" aria-label="Destacada" title="Destacada"></span>
+            </h2>
             <p class="mb-0"><span th:replace="fragments :: autoriaTarea (tarea=${tarea})"></span></p>
         </div>
+        <div class="cabecera-acciones">
+            <a class="btn btn-primary" th:href="@{/tareas/{id}/editar(id=${tarea.id},volver=${volver})}">
+                <svg th:replace="fragments :: iconoEditar"></svg> Editar</a>
+            <a class="btn btn-outline-secondary" th:href="@{/usuarios/{id}/tareas/nueva(id=${tarea.usuarioId},copiar=${tarea.id},volver=${volver})}">
+                <svg th:replace="fragments :: iconoDuplicar"></svg> Duplicar</a>
+        </div>
     </div>
 
-    <div class="row mt-3">
-        <div class="col">
-            <h4>Descripción</h4>
-            <p th:if="${#strings.isEmpty(tarea.descripcion)}">La tarea no tiene descripción.</p>
-            <div th:unless="${#strings.isEmpty(tarea.descripcion)}">
-                <!-- Markdown convertido a HTML: el HTML que traiga el texto se escapa (ver Markdown.java) -->
-                <div id="descripcion" class="descripcion-tarea" th:utext="${@markdown.html(tarea.descripcion)}"></div>
-                <button class="btn btn-outline-danger btn-sm" onmouseover="" style="cursor: pointer;"
+    <!-- Los datos de la tarea, como en el detalle de las de equipo (en el móvil, en una columna) -->
+    <dl class="datos-tarea">
+        <dt>Estado</dt>
+        <dd><span class="estado-tarea-texto"><span class="estado-tarea" th:classappend="'estado-' + ${tarea.estado}" aria-hidden="true"></span>
+            <span th:text="${tarea.estado?.descripcion}">Por hacer</span></span></dd>
+
+        <dt>Prioridad</dt>
+        <dd><span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+            <span class="text-body-secondary" th:if="${tarea.prioridad == null}">Sin prioridad</span></dd>
+
+        <dt>Fechas</dt>
+        <dd>
+            <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
+            <span class="text-body-secondary" th:if="${tarea.fechaInicio == null and tarea.fechaFin == null}">Sin fechas</span>
+        </dd>
+
+        <dt>Categorías</dt>
+        <dd>
+            <span class="d-inline-flex flex-wrap column-gap-2"><th:block
+                    th:replace="fragments :: etiquetasCategorias (tarea=${tarea})"></th:block></span>
+            <span class="text-body-secondary" th:if="${#lists.isEmpty(tarea.categorias)}">Sin categoría</span>
+        </dd>
+    </dl>
+
+    <h4 class="mt-4">Descripción</h4>
+
+    <!-- Leyendo: la descripción en Markdown (el HTML que traiga el texto se escapa, ver Markdown.java) -->
+    <th:block th:unless="${editandoDescripcion}">
+        <th:block th:if="${#strings.isEmpty(tarea.descripcion)}">
+            <p class="text-body-secondary">La tarea no tiene descripción.</p>
+            <a class="btn btn-outline-primary btn-sm" th:href="${urlEditarDescripcion}">
+                <svg th:replace="fragments :: iconoEditar"></svg> Añadir descripción</a>
+        </th:block>
+        <th:block th:unless="${#strings.isEmpty(tarea.descripcion)}">
+            <div id="descripcion" class="descripcion-tarea" th:utext="${@markdown.html(tarea.descripcion)}"></div>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <a class="btn btn-outline-primary btn-sm" th:href="${urlEditarDescripcion}">
+                    <svg th:replace="fragments :: iconoEditar"></svg> Editar descripción</a>
+                <button class="btn btn-outline-danger btn-sm" type="button"
                         th:onclick="'del(\'/tareas/' + ${tarea.id} + '/descripcion\', this)'"><svg th:replace="fragments :: iconoBorrar"></svg> Borrar descripción</button>
             </div>
-        </div>
-    </div>
+        </th:block>
+    </th:block>
 
-    <div class="row mt-3">
-        <div class="col-12 col-lg-6">
-            <form method="post" th:action="@{/tareas/{id}/descripcion(id=${tarea.id})}" th:object="${tareaData}">
-                <input type="hidden" name="volver" th:value="${volver}"/>
-                <div class="mb-3">
-                    <label for="descripcion-texto"
-                           th:text="${#strings.isEmpty(tarea.descripcion)} ? 'Añadir descripción:' : 'Modificar descripción:'"></label>
-                    <textarea class="form-control font-monospace" id="descripcion-texto" name="descripcion" required
-                              th:text="*{descripcion}" rows="10" maxlength="10000" data-contador data-vista-previa></textarea>
-                    <div class="form-text">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
-                </div>
-                <button class="btn btn-outline-primary" type="submit">Guardar descripción</button>
-                <a class="btn btn-link" th:href="@{${volver}}">Volver</a>
-            </form>
-        </div>
-    </div>
-
-    <div class="row mt-2">
-        <div class="col">
+    <!-- Editando: el formulario, con lo escrito si al guardarlo hubo un error -->
+    <div class="row" th:if="${editandoDescripcion}">
+        <div class="col-12 col-lg-8">
             <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
                 <span th:text="${error}"></span>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
             </div>
+            <form method="post" th:action="@{/tareas/{id}/descripcion(id=${tarea.id})}" th:object="${tareaData}">
+                <input type="hidden" name="volver" th:value="${volver}"/>
+                <div class="mb-3">
+                    <label class="visually-hidden" for="descripcion-texto"
+                           th:text="${#strings.isEmpty(tarea.descripcion)} ? 'Añadir descripción' : 'Modificar descripción'"></label>
+                    <textarea class="form-control font-monospace" id="descripcion-texto" name="descripcion" required autofocus
+                              th:text="*{descripcion}" rows="10" maxlength="10000" data-contador data-vista-previa></textarea>
+                    <div class="form-text">Admite Markdown: **negrita**, listas con «-», enlaces…</div>
+                </div>
+                <button class="btn btn-primary" type="submit">Guardar descripción</button>
+                <a class="btn btn-link" th:href="${urlDetalle}">Cancelar</a>
+            </form>
         </div>
     </div>
+
+    <p class="mt-4"><a class="btn btn-link ps-0" th:href="@{${volver}}">&larr; Volver</a></p>
 </div>
 
 <div th:replace="fragments::javascript"/>

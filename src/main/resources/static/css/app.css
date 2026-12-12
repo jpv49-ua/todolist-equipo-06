@@ -2466,3 +2466,15 @@ body:has(.aviso-deshacer) .aviso-flotante {
         padding: 1.5rem 1rem;
     }
 }
+
+/* Primera línea de la descripción en Mis tareas: enlace al detalle de la tarea, sin pinta de enlace
+   hasta pasar el ratón */
+.enlace-descripcion {
+    text-decoration: none;
+}
+
+.enlace-descripcion:hover,
+.enlace-descripcion:focus-visible {
+    color: var(--bs-body-color) !important;
+    text-decoration: underline;
+}
