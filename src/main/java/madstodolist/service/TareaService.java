@@ -9,7 +9,11 @@ import madstodolist.repository.HitoRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.EstadisticasEquipo;
+import madstodolist.dto.EstadisticasMiembro;
+import madstodolist.dto.EstadisticasTareas;
 import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -308,6 +312,50 @@ public class TareaService {
         return tareaRepository.findByUsuarioIdAndEquipoIsNullOrderByIdAsc(idUsuario).stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
                 .collect(Collectors.toList());
+    }
+
+    // Estadísticas de las tareas personales del usuario (no las de sus equipos), en todos
+    // los estados: pendientes, hechas y descartadas
+    @Transactional(readOnly = true)
+    public EstadisticasTareas estadisticasUsuario(Long idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("tarea.error.usuarioNoExisteEstadisticas", args(idUsuario));
+        }
+        return EstadisticasTareas.de(allTareasUsuario(idUsuario));
+    }
+
+    // Estadísticas de las tareas del equipo, con los miembros por nombre
+    @Transactional(readOnly = true)
+    public EstadisticasEquipo estadisticasEquipo(Long idEquipo) {
+        return estadisticasEquipo(idEquipo, null);
+    }
+
+    // Estadísticas de las tareas del equipo: el total, una fila por miembro (primero el usuario
+    // logeado, si se indica, y después por nombre) y las sin asignar. Como en el reparto, una tarea
+    // compartida cuenta en cada responsable y es «sin asignar» la que no tiene responsables ni en el
+    // equipo ni en GitHub (TareaData.isSinAsignar); la que solo tiene assignees de GitHub que no son
+    // del equipo cuenta en el total, pero no tiene fila.
+    @Transactional(readOnly = true)
+    public EstadisticasEquipo estadisticasEquipo(Long idEquipo, Long idUsuarioLogeado) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null) {
+            throw new TareaServiceException("tarea.error.equipoNoExisteEstadisticas", args(idEquipo));
+        }
+        List<TareaData> tareas = allTareasEquipo(idEquipo);
+
+        List<EstadisticasMiembro> miembros = equipo.getUsuarios().stream()
+                .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
+                .sorted(Comparator.comparing((UsuarioData m) -> !m.getId().equals(idUsuarioLogeado))
+                        .thenComparing(m -> m.getNombre() != null ? m.getNombre() : m.getEmail(),
+                                String.CASE_INSENSITIVE_ORDER))
+                .map(m -> new EstadisticasMiembro(m, m.getId().equals(idUsuarioLogeado),
+                        EstadisticasTareas.de(tareas.stream()
+                                .filter(t -> t.getResponsableIds().contains(m.getId()))
+                                .collect(Collectors.toList()))))
+                .collect(Collectors.toList());
+
+        return new EstadisticasEquipo(EstadisticasTareas.de(tareas), miembros,
+                EstadisticasTareas.de(tareas.stream().filter(TareaData::isSinAsignar).collect(Collectors.toList())));
     }
 
     @Transactional(readOnly = true)
