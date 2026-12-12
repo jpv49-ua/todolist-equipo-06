@@ -57,6 +57,16 @@ public class InterfazJsWebTest {
                 .contains("bootstrap.Alert.getOrCreateInstance");
     }
 
+    // La X del aviso flotante lo cierra (el aviso no es un .alert, así que no basta data-bs-dismiss),
+    // y si el aviso aparece justo debajo del ratón (p. ej., donde estaba la barra de acciones en lote)
+    // no cuenta como «ratón encima»: solo espera si el ratón entra después de salir
+    @Test
+    public void interfazJsCierraElAvisoConLaXYNoEsperaSiApareceBajoElRaton() throws Exception {
+        assertThat(get200("/js/interfaz.js"))
+                .contains("[data-cerrar-aviso]")
+                .contains("matches(':hover')");
+    }
+
     // Al salir de un formulario con cambios sin guardar, el navegador pregunta antes
     @Test
     public void interfazJsAvisaDeLosCambiosSinGuardar() throws Exception {

@@ -77,6 +77,8 @@ public class AvisosFlotantesWebTest {
             assertThat(html).as(url).containsPattern("aviso-flotante[^\"]*\" role=\"status\"[^>]*>\\s*<span>Todo guardado</span>");
             assertThat(veces(html, "Todo guardado")).as(url).isEqualTo(1);
             assertThat(html).as(url).doesNotContain("alert-success");
+            // Su X la maneja interfaz.js (data-bs-dismiss="alert" no lo encuentra: no es un .alert)
+            assertThat(html).as(url).containsPattern("<button type=\"button\" class=\"btn-close btn-close-white\" data-cerrar-aviso[^>]*aria-label=\"Cerrar el aviso\"");
         }
     }
 
