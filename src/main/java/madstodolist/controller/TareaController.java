@@ -195,7 +195,7 @@ public class TareaController {
         model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
         // Calendario (del selector de vista) lleva los filtros que también tiene: categoría y estado
-        String filtrosCalendario = EstadosCalendario.query(idCategoria, estado);
+        String filtrosCalendario = FiltrosCalendario.query(idCategoria, estado);
         model.addAttribute("urlCalendario", "/usuarios/" + idUsuario + "/calendario"
                 + (filtrosCalendario.isEmpty() ? "" : "?" + filtrosCalendario));
         // Las de sus equipos que tiene asignadas, aparte y sin los filtros del listado personal
@@ -228,15 +228,7 @@ public class TareaController {
         YearMonth mesMostrado = mes != null ? mes : YearMonth.from(hoy);
         List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(idUsuario,
                 CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
-        // Con estado, solo las tareas en ese estado, y con categoría, solo las que la tienen, como en el listado
-        if (estado != null) {
-            tareas = tareas.stream().filter(tarea -> tarea.getEstado() == estado).collect(Collectors.toList());
-        }
-        if (idCategoria != null) {
-            tareas = tareas.stream()
-                    .filter(tarea -> tarea.getCategorias().stream().anyMatch(c -> idCategoria.equals(c.getId())))
-                    .collect(Collectors.toList());
-        }
+        tareas = FiltrosCalendario.aplica(tareas, idCategoria, estado);
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
         model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas, LocaleContextHolder.getLocale()));
@@ -245,7 +237,7 @@ public class TareaController {
                 usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail()));
         model.addAttribute("urlCalendario", "/usuarios/" + idUsuario + "/calendario");
         // Lista lleva al listado con los mismos filtros (usa los mismos nombres: categoria y estado)
-        String filtros = EstadosCalendario.query(idCategoria, estado);
+        String filtros = FiltrosCalendario.query(idCategoria, estado);
         model.addAttribute("urlLista", "/usuarios/" + idUsuario + "/tareas" + (filtros.isEmpty() ? "" : "?" + filtros));
         model.addAttribute("urlEstadisticas", "/usuarios/" + idUsuario + "/estadisticas");
         // Al pulsar una tarea se abre su detalle: /tareas/{id}
@@ -256,7 +248,7 @@ public class TareaController {
         model.addAttribute("mes", mesMostrado.toString());
         model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
         model.addAttribute("categoriaSeleccionada", idCategoria);
-        model.addAttribute("estados", EstadosCalendario.VISIBLES);
+        model.addAttribute("estados", FiltrosCalendario.ESTADOS);
         model.addAttribute("estadoSeleccionado", estado);
         // Para que Hoy y las flechas de mes conserven los filtros
         model.addAttribute("filtrosCalendario", filtros);
