@@ -63,7 +63,7 @@ public class AcercaDeWebTest {
         // se realiza la petición GET,
         // el HTML devuelto contiene la versión actual de la aplicación.
         this.mockMvc.perform(get("/about"))
-                .andExpect(content().string(containsString("Versión 1.4.0-SNAPSHOT")));
+                .andExpect(content().string(containsString("Versión 1.4.0")));
     }
 
     @Test
@@ -73,7 +73,7 @@ public class AcercaDeWebTest {
         // La versión sale del pom.xml (app.version=@project.version@), no de un texto fijo
         this.mockMvc.perform(get("/login"))
                 .andExpect(content().string(allOf(
-                        containsString("Versión 1.4.0-SNAPSHOT"),
+                        containsString("Versión 1.4.0"),
                         not(containsString("@project.version@")))));
     }
 
