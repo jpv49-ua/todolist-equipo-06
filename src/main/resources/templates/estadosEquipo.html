@@ -17,7 +17,8 @@
         </div>
         <div class="cabecera-acciones">
             <nav th:replace="fragments :: selectorVista (urlLista=${'/equipos/' + equipo.id + '/estados'},
-                 urlCalendario=${'/equipos/' + equipo.id + '/calendario'}, activa='lista')"></nav>
+                 urlCalendario=${'/equipos/' + equipo.id + '/calendario' + (filtros.categoria != null ? '?categoria=' + filtros.categoria : '')},
+                 activa='lista')"></nav>
             <a data-atajo="nueva" class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a>
         </div>
     </div>
@@ -44,17 +45,7 @@
             <option th:each="m : ${miembros}" th:value="${m.id}" th:text="${m.nombre} ?: ${m.email}"
                     th:selected="${m.id == filtros.responsable}"></option>
         </select>
-        <div class="filtro-categoria">
-            <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
-                  th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
-            <label class="visually-hidden" for="filtroCategoria" th:text="#{lista.categoria}">Categoría</label>
-            <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
-                    th:classappend="${categoriaSeleccionada != null} ? 'activo'">
-                <option value="" th:text="#{lista.todasCategorias}">Todas las categorías</option>
-                <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
-                        th:selected="${categoria.id == categoriaSeleccionada}"></option>
-            </select>
-        </div>
+        <div th:replace="fragments :: desplegableCategoria"></div>
         <th:block th:replace="fragments :: desplegableHito"></th:block>
         <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
                onchange="this.form.submit()" th:checked="${filtros.destacadas}"/>

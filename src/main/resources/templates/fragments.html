@@ -66,8 +66,8 @@
             <li><a class="menu-enlace icono-hoy" th:aria-current="${ruta == rutaHoy} ? 'page'" th:href="@{/usuarios/{id}/hoy(id=${usuario.id})}"><th:block th:text="#{menu.hoy}">Hoy</th:block><th:block
                     th:replace="this :: contadorVencidas (${vencidas})"></th:block></a></li>
             <li><a class="menu-enlace icono-tareas" th:aria-current="${ruta == rutaTareas and !enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}" th:text="#{menu.tareas}">Tareas</a></li>
-            <li><a class="menu-enlace icono-estadisticas" th:aria-current="${ruta == rutaEstadisticas} ? 'page'" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}" th:text="#{menu.estadisticas}">Estadísticas</a></li>
             <li><a class="menu-enlace icono-estrella" th:aria-current="${enDestacadas} ? 'page'" th:href="@{/usuarios/{id}/tareas(id=${usuario.id},destacadas=true,vista='destacadas')}" th:text="#{menu.destacadas}">Destacadas</a></li>
+            <li><a class="menu-enlace icono-estadisticas" th:aria-current="${ruta == rutaEstadisticas} ? 'page'" th:href="@{/usuarios/{id}/estadisticas(id=${usuario.id})}" th:text="#{menu.estadisticas}">Estadísticas</a></li>
             <li><a class="menu-enlace icono-calendario" th:aria-current="${ruta == rutaCalendario} ? 'page'" th:href="@{/usuarios/{id}/calendario(id=${usuario.id})}" th:text="#{menu.calendario}">Calendario</a></li>
             <li><a class="menu-enlace icono-equipos" th:aria-current="${#strings.startsWith(ruta, '/equipos')} ? 'page'" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a></li>
             <li><a class="menu-enlace icono-categorias" th:aria-current="${ruta == rutaCategorias} ? 'page'" th:href="@{/usuarios/{id}/categorias(id=${usuario.id},volver=${urlActual})}" th:text="#{menu.misCategorias}">Mis categorías</a></li>
@@ -455,6 +455,20 @@
 
 <!-- Desplegable del filtro de estado de los listados de tareas (personal y de equipo).
      Va dentro del formulario de filtros y lo envía al elegir una opción. -->
+<!-- Chip desplegable de categoría, con un punto del color de la elegida. Necesita categorias y
+     categoriaSeleccionada; al cambiarlo se envía su formulario -->
+<div th:fragment="desplegableCategoria" class="filtro-categoria">
+    <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
+          th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
+    <label class="visually-hidden" for="filtroCategoria" th:text="#{lista.categoria}">Categoría</label>
+    <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
+            th:classappend="${categoriaSeleccionada != null} ? 'activo'">
+        <option value="" th:text="#{lista.todasCategorias}">Todas las categorías</option>
+        <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
+                th:selected="${categoria.id == categoriaSeleccionada}"></option>
+    </select>
+</div>
+
 <th:block th:fragment="desplegableEstado">
     <label class="visually-hidden" for="filtroEstado" th:text="#{filtro.estado}">Estado</label>
     <select class="form-select chip-select flex-shrink-0" id="filtroEstado" name="estado" onchange="this.form.submit()"

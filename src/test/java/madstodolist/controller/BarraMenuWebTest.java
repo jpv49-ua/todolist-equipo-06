@@ -85,6 +85,20 @@ public class BarraMenuWebTest {
     }
 
     @Test
+    public void enElMenuLateralDestacadasVaDebajoDeTareasYEncimaDeEstadisticas() throws Exception {
+        // GIVEN un usuario logeado
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // WHEN entra en cualquier página
+        String html = this.mockMvc.perform(get("/about")).andReturn().getResponse().getContentAsString();
+
+        // THEN el menú lateral tiene, por este orden, Tareas, Destacadas y Estadísticas
+        String menu = html.substring(html.indexOf("class=\"menu-enlaces"));
+        assertThat(menu).containsSubsequence(">Tareas</a>", ">Destacadas</a>", ">Estadísticas</a>");
+    }
+
+    @Test
     public void barraMenuUsuarioNoLogeadoMuestraLoginYRegistro() throws Exception {
         // GIVEN
         // Ningún usuario logeado
