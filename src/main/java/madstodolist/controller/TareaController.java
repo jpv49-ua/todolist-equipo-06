@@ -194,6 +194,10 @@ public class TareaController {
         // Si hay tareas personales borradas, se pueden recuperar con Deshacer o Ctrl+Z
         model.addAttribute("hayTareasBorradas", papeleraTareas.hayPersonal(idUsuario));
         model.addAttribute("estados", EstadoTareaEnum.values());
+        // Calendario (del selector de vista) lleva los filtros que también tiene: categoría y estado
+        String filtrosCalendario = EstadosCalendario.query(idCategoria, estado);
+        model.addAttribute("urlCalendario", "/usuarios/" + idUsuario + "/calendario"
+                + (filtrosCalendario.isEmpty() ? "" : "?" + filtrosCalendario));
         // Las de sus equipos que tiene asignadas, aparte y sin los filtros del listado personal
         model.addAttribute("asignadas", tareaService.tareasDeEquipoAsignadas(idUsuario));
         return "listaTareas";
