@@ -111,4 +111,22 @@ public class CalendarioFiltrosWebTest {
         // THEN solo sale la que cumple los dos
         assertThat(html).contains("Lavar coche").doesNotContain("Llamar al fontanero").doesNotContain("Renovar DNI");
     }
+
+    @Test
+    public void elCalendarioTieneLosChipsDeCategoriaYEstadoConLosElegidos() throws Exception {
+        // GIVEN un usuario con la categoría «Casa»
+        Long usuarioId = usuarioLogeado();
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+
+        // WHEN abre el calendario de diciembre filtrado por «Casa» y «En progreso»
+        String html = html("/usuarios/" + usuarioId + "/calendario?mes=2026-12&categoria=" + casa + "&estado=IN_PROGRESS");
+
+        // THEN están los desplegables del listado, con lo elegido, en un formulario que se queda en ese mes
+        assertThat(html).containsPattern("<form class=\"chips\"[^>]*action=\"/usuarios/" + usuarioId + "/calendario\"");
+        assertThat(html).contains("<input type=\"hidden\" name=\"mes\" value=\"2026-12\"/>");
+        assertThat(html).containsPattern("<select[^>]*name=\"categoria\"");
+        assertThat(html).containsPattern("<option value=\"" + casa + "\" selected=\"selected\">Casa</option>");
+        assertThat(html).containsPattern("<select[^>]*name=\"estado\"");
+        assertThat(html).containsPattern("<option value=\"IN_PROGRESS\" selected=\"selected\">");
+    }
 }
