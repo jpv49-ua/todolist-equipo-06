@@ -3,3 +3,5 @@ target/
 *.iml
 .DS_Store
 .vscode
+# Claves locales de GitHub y Google (ver .env.local.example)
+.env.local

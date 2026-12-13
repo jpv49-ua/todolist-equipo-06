@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+
+<head th:replace="fragments :: head (titulo=#{desconectarGitHub.titulo})"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
+
+<div id="contenido" role="main" tabindex="-1" class="container-fluid mt-4">
+    <div class="row">
+        <div class="col-md-7">
+            <h2 th:text="#{desconectarGitHub.titulo}">Desconectar de GitHub</h2>
+            <p th:text="#{desconectarGitHub.texto(${equipo.nombre}, ${equipo.githubRepo})}"></p>
+            <div class="alert alert-warning">
+                <strong th:text="${numSincronizadas == 1} ? #{desconectarGitHub.borrara.una} : #{desconectarGitHub.borrara.varias(${'' + numSincronizadas})}"></strong>:
+                <th:block th:text="#{desconectarGitHub.explicacion}">las que vienen de issues o se subieron a GitHub…</th:block>
+            </div>
+            <form method="post" th:action="@{/equipos/{id}/github/desconectar(id=${equipo.id})}" class="d-flex gap-2">
+                <button class="btn btn-danger" type="submit" th:text="#{githubEquipo.desconectar}">Desconectar</button>
+                <a class="btn btn-link" th:href="@{/equipos/{id}/github(id=${equipo.id})}" th:text="#{comun.cancelar}">Cancelar</a>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

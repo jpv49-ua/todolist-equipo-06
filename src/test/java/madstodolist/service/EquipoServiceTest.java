@@ -10,6 +10,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.util.Set;
 import java.util.List;
 
 @SpringBootTest
@@ -268,5 +269,66 @@ public class EquipoServiceTest {
         assertThatThrownBy(() -> equipoService.añadirUsuarioAEquipo(equipo.getId(), 1L))
                 .isInstanceOf(EquipoServiceException.class);
     }
-}
 
+    @Autowired
+    CategoriaService categoriaService;
+
+    @Test
+    public void eliminarEquipoConCategoriasEliminaTambienSusCategorias() {
+        // GIVEN un equipo con una categoría
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1");
+        categoriaService.nuevaCategoriaEquipo(equipo.getId(), "Backend");
+
+        // WHEN se elimina el equipo
+        equipoService.eliminarEquipo(equipo.getId());
+
+        // THEN el equipo ya no existe
+        assertThat(equipoService.findAllOrdenadoPorNombre()).isEmpty();
+    }
+
+    @Autowired
+    TareaService tareaService;
+
+    @Test
+    public void eliminarEquipoConTareasEliminaTambienSusTareas() {
+        // GIVEN un equipo con dos tareas (una con categoría) y un miembro con una tarea personal
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+        EquipoData equipo = equipoService.crearEquipo("Proyecto 1");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), usuarioId);
+        Long tarea1 = tareaService.nuevaTareaEquipo(equipo.getId(), usuarioId, "Diseño").getId();
+        Long tarea2 = tareaService.nuevaTareaEquipo(equipo.getId(), null, "Pruebas").getId();
+        Long categoriaId = categoriaService.nuevaCategoriaEquipo(equipo.getId(), "Backend").getId();
+        tareaService.asignaCategorias(tarea2, Set.of(categoriaId));
+        Long personal = tareaService.nuevaTareaUsuario(usuarioId, "Renovar DNI").getId();
+
+        // WHEN se elimina el equipo
+        equipoService.eliminarEquipo(equipo.getId());
+
+        // THEN el equipo y sus tareas ya no existen, pero la tarea personal sí
+        assertThat(equipoService.findAllOrdenadoPorNombre()).isEmpty();
+        assertThat(tareaService.findById(tarea1)).isNull();
+        assertThat(tareaService.findById(tarea2)).isNull();
+        assertThat(tareaService.findById(personal)).isNotNull();
+    }
+
+    // ---------- Buscar equipos por nombre ----------
+
+    @Test
+    public void buscarEquiposPorNombreSinDistinguirMayusculasNiTildes() {
+        equipoService.crearEquipo("Proyecto Web");
+        equipoService.crearEquipo("App Móvil");
+        equipoService.crearEquipo("Marketing");
+
+        assertThat(equipoService.buscarEquipos("MOVIL")).extracting(EquipoData::getNombre).containsExactly("App Móvil");
+        assertThat(equipoService.buscarEquipos("e")).extracting(EquipoData::getNombre)
+                .containsExactly("Marketing", "Proyecto Web");
+        // Sin texto, todos, ordenados por nombre
+        assertThat(equipoService.buscarEquipos("  ")).extracting(EquipoData::getNombre)
+                .containsExactly("App Móvil", "Marketing", "Proyecto Web");
+        assertThat(equipoService.buscarEquipos(null)).hasSize(3);
+        assertThat(equipoService.buscarEquipos("diseño")).isEmpty();
+    }
+}

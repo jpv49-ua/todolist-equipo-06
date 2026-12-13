@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.EquipoService;
 import madstodolist.service.UsuarioService;
+import madstodolist.service.TareaService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -450,5 +451,60 @@ public class EquipoWebTest {
                 .andExpect(content().string(allOf(not(containsString("Editar")), not(containsString("Eliminar")))));
         this.mockMvc.perform(get("/equipos/" + equipoId))
                 .andExpect(content().string(allOf(not(containsString("Editar equipo")), not(containsString("Eliminar equipo")))));
+    }
+
+    //
+    // Aviso al eliminar un equipo que tiene tareas
+    //
+
+    @Autowired
+    private TareaService tareaService;
+
+    @Test
+    public void eliminarEquipoConTareasSinConfirmarMuestraAvisoYNoLoBorra() throws Exception {
+        // GIVEN un administrador logeado y un equipo con una tarea
+        when(managerUserSession.usuarioLogeado()).thenReturn(addAdminBD());
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        tareaService.nuevaTareaEquipo(equipoId, null, "Diseñar la base de datos");
+
+        // WHEN se pide eliminar sin confirmar, THEN se redirige al aviso y el equipo sigue
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/eliminar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "/eliminar"));
+        assertThat(equipoService.findAllOrdenadoPorNombre()).hasSize(1);
+
+        // Y la página de aviso muestra las tareas y las dos opciones
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/eliminar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("tiene 1 tarea"),
+                        containsString("Diseñar la base de datos"),
+                        containsString("Eliminar equipo y sus tareas"),
+                        containsString("Cancelar"))));
+    }
+
+    @Test
+    public void eliminarEquipoConTareasConfirmadoLoBorraConSusTareas() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(addAdminBD());
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+        Long tareaId = tareaService.nuevaTareaEquipo(equipoId, null, "Diseñar la base de datos").getId();
+
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/eliminar").param("confirmar", "true"))
+                .andExpect(redirectedUrl("/equipos"))
+                .andExpect(flash().attribute("mensaje", "Equipo eliminado correctamente"));
+
+        assertThat(equipoService.findAllOrdenadoPorNombre()).isEmpty();
+        assertThat(tareaService.findById(tareaId)).isNull();
+    }
+
+    @Test
+    public void avisoEliminarEquipoSoloParaAdministradorYEquipoExistente() throws Exception {
+        Long equipoId = equipoService.crearEquipo("Proyecto P1").getId();
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(addUsuarioBD());
+        this.mockMvc.perform(get("/equipos/" + equipoId + "/eliminar")).andExpect(status().isUnauthorized());
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(addAdminBD());
+        this.mockMvc.perform(get("/equipos/999999/eliminar")).andExpect(status().isNotFound());
     }
 }

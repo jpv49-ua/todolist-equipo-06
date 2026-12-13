@@ -13,6 +13,7 @@ public class UsuarioData {
     private Date fechaNacimiento;
     private boolean admin;
     private boolean bloqueado;
+    private String githubLogin;
 
     // Getters y setters
 
@@ -66,6 +67,36 @@ public class UsuarioData {
 
     public void setBloqueado(boolean bloqueado) {
         this.bloqueado = bloqueado;
+    }
+
+    public String getGithubLogin() {
+        return githubLogin;
+    }
+
+    public void setGithubLogin(String githubLogin) {
+        this.githubLogin = githubLogin;
+    }
+
+    // Los usuarios creados al entrar con GitHub o Google no tienen contraseña
+    // hasta que crean una desde su cuenta
+    public boolean isTienePassword() {
+        return password != null;
+    }
+
+    // Datos del avatar. Se calculan a partir del nombre, el email y el id: no se guardan en la base de datos ni se mapean desde la entidad.
+    public String getIniciales(){
+
+        return AvatarMiembro.iniciales(nombre, email);
+    }
+
+    public String getNombreCorto(){
+
+        return AvatarMiembro.nombreCorto(nombre, email);
+    }
+
+    public String getClaseColor(){
+
+        return "avatar-color-" + AvatarMiembro.color(id);
     }
 
     // Sobreescribimos equals y hashCode para que dos usuarios sean iguales

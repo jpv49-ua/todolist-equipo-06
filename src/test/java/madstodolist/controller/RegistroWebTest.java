@@ -33,19 +33,19 @@ public class RegistroWebTest {
     private ManagerUserSession managerUserSession;
 
     @Test
-    public void registroLogeaAlUsuarioYLoLlevaASusTareas() throws Exception {
+    public void registroLogeaAlUsuarioYLoLlevaAHoy() throws Exception {
         // GIVEN
         // Ningún usuario en la BD
 
         // WHEN, THEN
-        // al registrarse se redirige a la lista de tareas del nuevo usuario
+        // al registrarse se redirige a la vista Hoy del nuevo usuario
         // y queda logeado
         this.mockMvc.perform(post("/registro")
                         .param("email", "ana.garcia@gmail.com")
                         .param("password", "12345678"))
                 .andExpect(result -> {
                     Long id = usuarioService.findByEmail("ana.garcia@gmail.com").getId();
-                    assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/usuarios/" + id + "/tareas");
+                    assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/usuarios/" + id + "/hoy");
                     verify(managerUserSession).logearUsuario(id);
                 });
     }

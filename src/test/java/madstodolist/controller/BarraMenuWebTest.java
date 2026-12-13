@@ -18,10 +18,14 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -46,7 +50,7 @@ public class BarraMenuWebTest {
     Map<String, Long> addUsuarioTareaBD() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("user@ua");
-        usuario.setNombre("Usuario Ejemplo");
+        usuario.setNombre("Carlos Sánchez");
         usuario.setPassword("123");
         usuario = usuarioService.registrar(usuario);
 
@@ -70,14 +74,28 @@ public class BarraMenuWebTest {
         // y el desplegable del usuario con Cuenta y Cerrar sesión
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(allOf(
-                        containsString("class=\"navbar navbar-expand-lg"),
+                        containsString("class=\"menu-lateral"),
                         containsString("href=\"/about\">ToDoList</a>"),
                         containsString("href=\"/usuarios/" + ids.get("usuarioId") + "/tareas\">Tareas</a>"),
-                        containsString(">Usuario Ejemplo</a>"),
+                        containsString(">Carlos Sánchez</a>"),
                         containsString(">Cuenta</a>"),
-                        containsString("href=\"/logout\">Cerrar sesión Usuario Ejemplo</a>"),
+                        containsString("href=\"/logout\">Cerrar sesión Carlos Sánchez</a>"),
                         not(containsString("href=\"/login\""))
                 )));
+    }
+
+    @Test
+    public void enElMenuLateralDestacadasVaDebajoDeTareasYEncimaDeEstadisticas() throws Exception {
+        // GIVEN un usuario logeado
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // WHEN entra en cualquier página
+        String html = this.mockMvc.perform(get("/about")).andReturn().getResponse().getContentAsString();
+
+        // THEN el menú lateral tiene, por este orden, Tareas, Destacadas y Estadísticas
+        String menu = html.substring(html.indexOf("class=\"menu-enlaces"));
+        assertThat(menu).containsSubsequence(">Tareas</a>", ">Destacadas</a>", ">Estadísticas</a>");
     }
 
     @Test
@@ -129,8 +147,8 @@ public class BarraMenuWebTest {
         for (String url : urls) {
             this.mockMvc.perform(get(url))
                     .andExpect(content().string(allOf(
-                            containsString("class=\"navbar navbar-expand-lg"),
-                            containsString("href=\"/logout\">Cerrar sesión Usuario Ejemplo</a>")
+                            containsString("class=\"menu-lateral"),
+                            containsString("href=\"/logout\">Cerrar sesión Carlos Sánchez</a>")
                     )));
         }
     }
@@ -144,8 +162,177 @@ public class BarraMenuWebTest {
         // WHEN, THEN
         // las páginas de login y registro no contienen la barra de menú
         this.mockMvc.perform(get("/login"))
-                .andExpect(content().string(not(containsString("class=\"navbar"))));
+                .andExpect(content().string(not(containsString("class=\"menu-lateral"))));
         this.mockMvc.perform(get("/registro"))
-                .andExpect(content().string(not(containsString("class=\"navbar"))));
+                .andExpect(content().string(not(containsString("class=\"menu-lateral"))));
+    }
+
+    //
+    // Menú lateral (escritorio) y barra de pestañas inferior (móvil)
+    //
+
+    @Test
+    public void menuLateralTieneEnlacesADestacadasEquiposYCategorias() throws Exception {
+        // GIVEN
+        // Un usuario logeado
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el menú lateral enlaza a sus tareas, a las destacadas, a los equipos y a sus categorías
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(stringContainsInOrder(
+                        "class=\"menu-lateral",
+                        "href=\"/usuarios/" + usuarioId + "/tareas\">Tareas</a>",
+                        "href=\"/usuarios/" + usuarioId + "/tareas?destacadas=true&amp;vista=destacadas\">Destacadas</a>",
+                        "href=\"/equipos\">Equipos</a>",
+                        // «Volver» de las categorías lleva a la página en la que se pulsó (ver Volver)
+                        "href=\"/usuarios/" + usuarioId + "/categorias?volver=/about\">Mis categorías</a>")));
+    }
+
+    @Test
+    public void menuLateralMarcaLaSeccionActual() throws Exception {
+        // GIVEN
+        // Un usuario logeado
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // WHEN, THEN
+        // en la página de equipos el enlace a equipos está marcado como la página actual
+        this.mockMvc.perform(get("/equipos"))
+                .andExpect(content().string(
+                        containsString("aria-current=\"page\" href=\"/equipos\">Equipos</a>")));
+    }
+
+    @Test
+    public void barraInferiorConUsuarioLogeadoTieneLosEnlacesPrincipales() throws Exception {
+        // GIVEN
+        // Un usuario logeado
+        Map<String, Long> ids = addUsuarioTareaBD();
+        Long usuarioId = ids.get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // la barra inferior (solo en móvil) tiene hoy, tareas, nueva tarea, equipos y cuenta
+        // (categorías pasa al menú de usuario)
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(content().string(stringContainsInOrder(
+                        "class=\"barra-inferior",
+                        "href=\"/usuarios/" + usuarioId + "/hoy\"",
+                        "href=\"/usuarios/" + usuarioId + "/tareas\"",
+                        // vuelve a la página en la que se pulsó (ver Volver)
+                        "href=\"/usuarios/" + usuarioId + "/tareas/nueva?volver=/usuarios/" + usuarioId + "/tareas\"",
+                        "href=\"/equipos\"",
+                        "href=\"/cuenta\"")));
+    }
+
+    @Test
+    public void todasLasPaginasDeclaranElViewportParaMoviles() throws Exception {
+        // Sin <meta name="viewport"> el móvil dibuja la página con ~980px de ancho y la reduce,
+        // así que se ve la versión de escritorio en pequeño en vez de la versión para móvil
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        String[] urls = {"/login", "/registro", "/about", "/usuarios/" + ids.get("usuarioId") + "/tareas", "/equipos"};
+        for (String url : urls) {
+            this.mockMvc.perform(get(url))
+                    .andExpect(content().string(stringContainsInOrder(
+                            "<head>",
+                            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"",
+                            "</head>")));
+        }
+    }
+
+    @Test
+    public void barraInferiorNoApareceSinUsuarioLogeado() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(not(containsString("class=\"barra-inferior"))));
+    }
+
+    //
+    // Botón de modo claro / oscuro
+    //
+
+    @Test
+    public void barraMenuConUsuarioLogeadoTieneBotonDeTemaAntesDelDesplegableDelUsuario() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        this.mockMvc.perform(get("/usuarios/" + ids.get("usuarioId") + "/tareas"))
+                .andExpect(content().string(allOf(
+                        stringContainsInOrder("class=\"menu-lateral", "id=\"boton-tema\"", "id=\"menuUsuario\""),
+                        containsString("aria-label=\"Cambiar a modo oscuro\""))));
+    }
+
+    @Test
+    public void barraMenuSinUsuarioLogeadoTieneBotonDeTema() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        this.mockMvc.perform(get("/about"))
+                .andExpect(content().string(
+                        stringContainsInOrder("class=\"menu-lateral", "id=\"boton-tema\"", "href=\"/login\"")));
+    }
+
+    @Test
+    public void loginYRegistroTienenBotonDeTemaAunqueNoTenganBarra() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        for (String url : new String[]{"/login", "/registro"}) {
+            this.mockMvc.perform(get(url))
+                    .andExpect(content().string(containsString("id=\"boton-tema\"")));
+        }
+    }
+
+    @Test
+    public void todasLasPaginasAplicanElTemaGuardadoYCarganElScriptDelBoton() throws Exception {
+        Map<String, Long> ids = addUsuarioTareaBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(ids.get("usuarioId"));
+
+        // El tema se aplica en el <head>, antes de pintar la página, para que no parpadee
+        String[] urls = {"/login", "/registro", "/about", "/usuarios/" + ids.get("usuarioId") + "/tareas", "/equipos"};
+        for (String url : urls) {
+            this.mockMvc.perform(get(url))
+                    .andExpect(content().string(allOf(
+                            stringContainsInOrder("<head>", "data-bs-theme", "</head>"),
+                            matchesPattern("(?s).*src=\"/js/tema-[0-9a-f]{32}\\.js\".*"))));
+        }
+    }
+
+    @Test
+    public void losFicherosEstaticosLlevanUnHashDeSuContenidoEnLaUrl() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        // Si un CSS o JS cambia, cambia su URL y el navegador no puede usar una copia vieja de su caché
+        String html = this.mockMvc.perform(get("/login")).andReturn().getResponse().getContentAsString();
+        assertThat(html).containsPattern("href=\"/css/bootstrap\\.min-[0-9a-f]{32}\\.css\"");
+        assertThat(html).containsPattern("href=\"/css/app-[0-9a-f]{32}\\.css\"");
+        assertThat(html).containsPattern("src=\"/js/bootstrap\\.bundle\\.min-[0-9a-f]{32}\\.js\"");
+        assertThat(html).doesNotContain("href=\"/css/bootstrap.min.css\"");
+
+        // y la URL con hash sirve el fichero
+        String css = html.replaceAll("(?s).*href=\"(/css/bootstrap\\.min-[0-9a-f]{32}\\.css)\".*", "$1");
+        this.mockMvc.perform(get(css))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Bootstrap  v5.3")));
+    }
+
+    @Test
+    public void lasFuentesSeSirvenDesdeLaAplicacionConHash() throws Exception {
+        when(managerUserSession.usuarioLogeado()).thenReturn(null);
+
+        // El CSS propio enlaza las fuentes Inter y Space Grotesk servidas por la aplicación (sin Google Fonts),
+        // también con hash en la URL
+        String html = this.mockMvc.perform(get("/login")).andReturn().getResponse().getContentAsString();
+        String urlCss = html.replaceAll("(?s).*href=\"(/css/app-[0-9a-f]{32}\\.css)\".*", "$1");
+        String css = this.mockMvc.perform(get(urlCss)).andReturn().getResponse().getContentAsString();
+        assertThat(css).containsPattern("inter-[0-9a-f]{32}\\.woff2");
+        assertThat(css).containsPattern("space-grotesk-[0-9a-f]{32}\\.woff2");
+        assertThat(html).doesNotContain("fonts.googleapis.com");
+
+        this.mockMvc.perform(get("/fonts/inter.woff2")).andExpect(status().isOk());
+        this.mockMvc.perform(get("/fonts/space-grotesk.woff2")).andExpect(status().isOk());
     }
 }

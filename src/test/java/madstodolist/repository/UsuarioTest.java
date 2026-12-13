@@ -135,7 +135,7 @@ public class UsuarioTest {
         // GIVEN
         // Un usuario en la BD
         Usuario usuario = new Usuario("user@ua");
-        usuario.setNombre("Usuario Ejemplo");
+        usuario.setNombre("Carlos Sánchez");
         usuarioRepository.save(usuario);
         Long usuarioId = usuario.getId();
 
@@ -149,7 +149,7 @@ public class UsuarioTest {
 
         assertThat(usuarioBD).isNotNull();
         assertThat(usuarioBD.getId()).isEqualTo(usuarioId);
-        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Carlos Sánchez");
     }
 
     @Test
@@ -158,7 +158,7 @@ public class UsuarioTest {
         // GIVEN
         // Un usuario en la BD
         Usuario usuario = new Usuario("user@ua");
-        usuario.setNombre("Usuario Ejemplo");
+        usuario.setNombre("Carlos Sánchez");
         usuarioRepository.save(usuario);
 
         // WHEN
@@ -169,6 +169,6 @@ public class UsuarioTest {
         // THEN
         // se obtiene el usuario correcto.
 
-        assertThat(usuarioBD.getNombre()).isEqualTo("Usuario Ejemplo");
+        assertThat(usuarioBD.getNombre()).isEqualTo("Carlos Sánchez");
     }
 }

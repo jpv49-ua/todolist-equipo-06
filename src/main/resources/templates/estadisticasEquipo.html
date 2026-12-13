@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+
+<head th:replace="fragments :: head (titulo=#{estadisticas.titulo})"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
+
+<div class="container-fluid">
+
+    <div class="cabecera-pagina">
+        <div>
+            <a class="enlace-volver" th:href="@{/equipos}" th:text="'← ' + #{menu.equipos}">&larr; Equipos</a>
+            <h1 th:text="#{equipo.encabezado(${equipo.nombre})}"></h1>
+            <p th:text="#{estadisticas.equipo.subtitulo}"></p>
+        </div>
+    </div>
+
+    <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='estadisticas')"></nav>
+    <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
+
+    <div class="row">
+        <div class="col-lg-8 col-xl-6">
+            <ul th:replace="fragments :: leyendaEstadisticas"></ul>
+
+            <!--/* Todo el equipo: cada tarea cuenta una vez */-->
+            <section class="fila-estadisticas" aria-labelledby="estadisticas-equipo">
+                <h2 id="estadisticas-equipo" class="h5 mb-2" th:text="#{estadisticas.equipo.todo}">Todo el equipo</h2>
+                <div th:replace="fragments :: barraEstadisticas (estadisticas=${estadisticas.global})"></div>
+            </section>
+
+            <h2 class="h5 mt-4 mb-3" th:text="#{estadisticas.equipo.porMiembro}">Por miembro</h2>
+
+            <!--/* Una fila por miembro: primero el usuario logeado y después por nombre */-->
+            <section class="fila-estadisticas" th:each="fila : ${estadisticas.miembros}"
+                     th:with="persona=${fila.usuario},
+                              nombre=${persona.nombre != null and !#strings.isEmpty(persona.nombre)} ? ${persona.nombre} : ${persona.email}"
+                     th:attr="aria-labelledby=${'estadisticas-miembro-' + persona.id}">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span th:replace="fragments :: avatarUsuario (persona=${persona}, clases='avatar-pequeno')"></span>
+                    <h3 th:id="${'estadisticas-miembro-' + persona.id}" class="h6 mb-0"
+                        th:text="${fila.tu} ? #{columna.tu(${nombre})} : ${nombre}"></h3>
+                </div>
+                <div th:replace="fragments :: barraEstadisticas (estadisticas=${fila.estadisticas})"></div>
+            </section>
+
+            <!--/* Sin asignar: las tareas sin responsables, ni en el equipo ni en GitHub (como en Reparto) */-->
+            <section class="fila-estadisticas" aria-labelledby="estadisticas-sin-asignar">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <span th:replace="fragments :: avatarSinAsignar (clases='avatar-pequeno')"></span>
+                    <h3 id="estadisticas-sin-asignar" class="h6 mb-0" th:text="#{responsables.sinAsignar}">Sin asignar</h3>
+                </div>
+                <div th:replace="fragments :: barraEstadisticas (estadisticas=${estadisticas.sinAsignar})"></div>
+            </section>
+
+            <p class="small text-body-secondary mt-4" th:text="#{estadisticas.equipo.nota}"></p>
+
+            <!--/* Más gráficas: carga por miembro y prioridad, vencimientos, categorías, antigüedad y evolución */-->
+            <section th:replace="graficasEstadisticas :: graficaCarga (graficas=${graficas})"></section>
+            <section th:replace="graficasEstadisticas :: graficaVencimientos (vencimientos=${graficas.vencimientos})"></section>
+            <section th:replace="graficasEstadisticas :: graficaCategorias (categorias=${graficas.categorias})"></section>
+            <section th:replace="graficasEstadisticas :: graficaAntiguedad (antiguedad=${graficas.antiguedad})"></section>
+            <section th:replace="graficasEstadisticas :: graficaEvolucion (evolucion=${graficas.evolucion})"></section>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+<th:block th:replace="graficasEstadisticas :: scriptsGraficas"></th:block>
+
+</body>
+</html>

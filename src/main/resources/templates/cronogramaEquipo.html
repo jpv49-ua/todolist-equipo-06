@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+
+<head th:replace="fragments :: head (titulo=#{cronograma.tituloPestana(${equipo.nombre})})"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=${logeado})"></nav>
+
+<div id="contenido" role="main" tabindex="-1" class="container-fluid">
+
+    <div class="cabecera-pagina">
+        <div>
+            <a class="enlace-volver" th:href="@{/equipos}" th:text="'← ' + #{menu.equipos}">&larr; Equipos</a>
+            <h1 th:text="#{equipo.encabezado(${equipo.nombre})}"></h1>
+            <p th:text="${numTareas == 1} ? #{contador.tareas.una} : #{contador.tareas.varias(${'' + numTareas})}"></p>
+        </div>
+        <a data-atajo="nueva" class="btn btn-primary d-none d-lg-inline-block" th:href="@{/equipos/{id}/tareas/nueva(id=${equipo.id},volver=${urlActual})}" th:text="#{lista.nuevaTarea}">+ Nueva tarea</a>
+    </div>
+
+    <nav th:replace="fragments :: pestanasEquipo (equipo=${equipo}, activa='cronograma')"></nav>
+    <div th:replace="fragments :: avisosGitHub (equipo=${equipo})"></div>
+
+    <!-- Filtros (los mismos que la vista de estados) y cómo se agrupan las tareas -->
+    <form class="chips" method="get" th:aria-label="#{cronograma.filtrar}" th:action="@{/equipos/{id}/cronograma(id=${equipo.id})}">
+        <input type="hidden" name="desde" th:value="${cronograma.desde}"/>
+        <label class="visually-hidden" for="agrupar" th:text="#{cronograma.agrupar}">Agrupar</label>
+        <select class="form-select chip-select" id="agrupar" name="agrupar" onchange="this.form.submit()"
+                th:classappend="${agrupar != null} ? 'activo'">
+            <option value="" th:text="#{cronograma.sinAgrupar}">Sin agrupar</option>
+            <option value="responsable" th:selected="${agrupar == 'responsable'}" th:text="#{cronograma.porResponsable}">Por responsable</option>
+            <option value="hito" th:selected="${agrupar == 'hito'}" th:text="#{cronograma.porHito}">Por hito</option>
+        </select>
+        <label class="visually-hidden" for="filtroResponsable" th:text="#{filtro.responsable}">Responsable</label>
+        <select class="form-select chip-select" id="filtroResponsable" name="responsable" onchange="this.form.submit()"
+                th:classappend="${filtros.responsable != null} ? 'activo'">
+            <option value="" th:text="#{filtro.todosResponsables}">Todos los responsables</option>
+            <option th:each="m : ${miembros}" th:value="${m.id}" th:text="${m.nombre} ?: ${m.email}"
+                    th:selected="${m.id == filtros.responsable}"></option>
+        </select>
+        <div class="filtro-categoria">
+            <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
+                  th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
+            <label class="visually-hidden" for="filtroCategoria" th:text="#{lista.categoria}">Categoría</label>
+            <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
+                    th:classappend="${categoriaSeleccionada != null} ? 'activo'">
+                <option value="" th:text="#{lista.todasCategorias}">Todas las categorías</option>
+                <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
+                        th:selected="${categoria.id == categoriaSeleccionada}"></option>
+            </select>
+        </div>
+        <th:block th:replace="fragments :: desplegableHito"></th:block>
+        <input class="btn-check" type="checkbox" id="filtroDestacadas" name="destacadas" value="true"
+               onchange="this.form.submit()" th:checked="${filtros.destacadas}"/>
+        <label class="chip icono-estrella" for="filtroDestacadas" th:text="#{lista.soloDestacadas}">Solo destacadas</label>
+        <noscript><button class="btn btn-sm btn-outline-primary" type="submit" th:text="#{lista.botonFiltrar}">Filtrar</button></noscript>
+    </form>
+
+    <!-- Semanas que se ven -->
+    <nav class="navegacion-cronograma" th:aria-label="#{cronograma.semanas}">
+        <a class="btn btn-sm btn-outline-secondary" th:href="${urlAnterior}" th:text="'‹ ' + #{cronograma.anterior}">&lsaquo; Anterior</a>
+        <a class="btn btn-sm btn-outline-secondary" th:href="${urlHoy}" th:text="#{calendario.hoy}">Hoy</a>
+        <a class="btn btn-sm btn-outline-secondary" th:href="${urlSiguiente}" th:text="#{cronograma.siguiente} + ' ›'">Siguiente &rsaquo;</a>
+        <span class="text-body-secondary small" th:text="${cronograma.rango}"></span>
+    </nav>
+
+    <div class="cronograma" th:style="'--dias-cronograma: ' + ${cronograma.dias}">
+        <div class="cronograma-cabecera">
+            <div class="cronograma-columna-titulo" th:text="#{lista.col.tarea}">Tarea</div>
+            <div class="pista-cronograma">
+                <span class="semana-cronograma" th:each="semana, it : ${cronograma.semanas}"
+                      th:style="'grid-column: ' + ${it.index * 7 + 1} + ' / span 7'" th:text="${semana}"></span>
+            </div>
+        </div>
+
+        <div class="cronograma-cuerpo">
+            <!-- Hoy y las fechas límite de los hitos, encima de las filas -->
+            <div class="capa-cronograma">
+                <div class="linea-hoy" th:if="${cronograma.columnaHoy != null}"
+                     th:style="'grid-column: ' + ${cronograma.columnaHoy} + ' / span 1'" th:title="#{calendario.hoy}"></div>
+                <div class="marca-hito" th:each="h : ${cronograma.hitos}" th:style="${h.gridColumn}"
+                     th:title="#{cronograma.fechaLimiteHito(${h.nombre}, ${#temporals.format(h.fecha, 'dd/MM/yyyy')})}"><span
+                        th:text="${h.nombre}"></span></div>
+            </div>
+
+            <section th:each="g : ${cronograma.grupos}">
+                <h2 class="grupo-cronograma" th:if="${g.nombre != null}" th:text="${g.nombre}"></h2>
+                <ul class="filas-cronograma">
+                    <li class="fila-cronograma" th:each="f : ${g.filas}">
+                        <a class="titulo-cronograma" th:text="${f.tarea.titulo}"
+                           th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${f.tarea.id},volver=${urlActual})}"></a>
+                        <div class="pista-cronograma">
+                            <div class="barra-cronograma" th:if="${f.visible}" th:style="${f.gridColumn}"
+                                 th:classappend="${(f.retrasada ? 'barra-retrasada ' : '')
+                                                 + (f.tarea.estado.cerrada ? 'barra-cerrada ' : '')
+                                                 + (f.cortaAntes ? 'corta-antes ' : '')
+                                                 + (f.cortaDespues ? 'corta-despues' : '')}"
+                                 role="img"
+                                 th:with="nombreEstado=#{${'enum.EstadoTareaEnum.' + f.tarea.estado.name()}}"
+                                 th:aria-label="${f.retrasada} ? #{cronograma.barraConRetraso(${f.tarea.titulo}, ${nombreEstado})}
+                                                : #{cronograma.barra(${f.tarea.titulo}, ${nombreEstado})}"
+                                 th:title="${f.retrasada} ? #{cronograma.conRetraso(${nombreEstado})} : ${nombreEstado}">
+                                <span class="tarjeta-reparto-responsables" th:unless="${#lists.isEmpty(f.tarea.responsables)}">
+                                    <span class="avatar avatar-pequeno" th:each="r : ${f.tarea.responsables}"
+                                          th:classappend="${r.claseColor}" th:text="${r.iniciales}" th:title="${r.nombre}"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+            <p class="text-body-secondary small m-2"
+               th:if="${#lists.size(cronograma.grupos) == 1 and #lists.isEmpty(cronograma.grupos[0].filas)}"
+               th:text="#{cronograma.sinTareas}">
+                No hay tareas con fechas.
+            </p>
+        </div>
+    </div>
+
+    <section class="sin-fechas-cronograma" th:unless="${#lists.isEmpty(cronograma.sinFechas)}">
+        <h2 class="h6" th:text="#{cronograma.sinFechas}">Sin fechas</h2>
+        <ul>
+            <li th:each="t : ${cronograma.sinFechas}"><a th:text="${t.titulo}"
+                    th:href="@{/equipos/{id}/tareas/{idTarea}(id=${equipo.id},idTarea=${t.id},volver=${urlActual})}"></a></li>
+        </ul>
+    </section>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

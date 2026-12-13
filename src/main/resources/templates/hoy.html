@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+
+<!-- Hoy: las tareas pendientes, personales y de equipo asignadas al usuario, que vencieron o vencen
+     hoy, mañana o en los próximos 7 días (AgendaDias). Desde cada fila se marca como hecha o se
+     destaca y se vuelve aquí (volver). Las de equipo llevan el nombre del equipo, que lleva a su Estados. -->
+<head th:replace="fragments :: head (titulo=#{hoy.titulo})"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
+
+<div id="contenido" role="main" tabindex="-1" class="container-fluid"
+     th:with="volver=@{/usuarios/{id}/hoy(id=${usuario.id})}">
+
+    <div class="cabecera-pagina">
+        <div>
+            <h1 th:text="#{hoy.titulo}">Hoy</h1>
+            <p th:text="${agenda.fechaHoy}">Sábado, 12 de diciembre</p>
+        </div>
+    </div>
+
+    <th:block th:if="${agenda.vacia}"><div th:replace="fragments :: estadoVacio (icono='tareas', titulo=#{hoy.vacio.titulo},
+         texto=#{hoy.vacio.texto},
+         enlace=@{/usuarios/{id}/tareas(id=${usuario.id})}, textoEnlace=#{hoy.vacio.enlace}, claseBoton='btn-outline-secondary')"></div></th:block>
+
+    <section class="grupo-hoy" th:each="grupo : ${agenda.grupos}" th:id="'grupo-' + ${grupo.id}"
+             th:aria-labelledby="'titulo-' + ${grupo.id}">
+        <h2 class="grupo-hoy-titulo" th:id="'titulo-' + ${grupo.id}"
+            th:classappend="${grupo.id == 'vencidas'} ? 'text-danger'"><span th:text="${grupo.titulo}">Hoy</span>
+            <span class="contador-pestana" th:text="${#lists.size(grupo.tareas)}">2</span></h2>
+        <ul class="list-unstyled mb-0">
+            <li class="fila-hoy" th:each="tarea : ${grupo.tareas}"
+                th:with="deEquipo=${tarea.equipoId != null},
+                         urlTarea=${deEquipo} ? @{/equipos/{id}/tareas/{idTarea}(id=${tarea.equipoId},idTarea=${tarea.id})} : @{/tareas/{id}(id=${tarea.id})}">
+                <!-- Marcar como hecha: el mismo cambio de estado que en Mis tareas o en el equipo -->
+                <form method="post" class="d-inline" th:action="${urlTarea} + '/estado'">
+                    <input type="hidden" name="estado" value="DONE"/>
+                    <input type="hidden" name="volver" th:value="${volver}"/>
+                    <button type="submit" class="boton-hecha" th:title="#{hoy.marcarHecha}"
+                            th:aria-label="#{hoy.marcarHechaTarea(${tarea.titulo})}"></button>
+                </form>
+                <form th:replace="fragments :: botonDestacadaEquipo (tarea=${tarea}, url=${urlTarea} + '/destacada', volver=${volver})"></form>
+                <span class="fila-hoy-texto">
+                    <a class="fila-hoy-titulo" th:href="@{${urlTarea}(volver=${volver})}" th:text="${tarea.titulo}">Pagar el alquiler</a>
+                    <a th:if="${deEquipo}" class="badge rounded-pill text-bg-light border text-decoration-none"
+                       th:href="@{/equipos/{id}/estados(id=${tarea.equipoId})}" th:text="${tarea.equipoNombre}">Proyecto Web</a>
+                    <span class="fila-hoy-detalles">
+                        <span th:replace="fragments :: insigniaPrioridad (prioridad=${tarea.prioridad})"></span>
+                        <th:block th:replace="fragments :: contadorSubtareas (tarea=${tarea})"></th:block>
+                        <span th:replace="fragments :: fechasTarea (tarea=${tarea})"></span>
+                        <span class="d-inline-flex flex-wrap column-gap-2"><th:block
+                                th:replace="fragments :: etiquetasCategorias (tarea=${tarea})"></th:block></span>
+                    </span>
+                </span>
+            </li>
+        </ul>
+    </section>
+</div>
+
+<div th:replace="fragments::javascript"/>
+
+</body>
+</html>

@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -39,7 +40,7 @@ public class ListadoUsuariosWebTest {
     Long addUsuariosBD() {
         UsuarioData usuario1 = new UsuarioData();
         usuario1.setEmail("user@ua");
-        usuario1.setNombre("Usuario Ejemplo");
+        usuario1.setNombre("Carlos Sánchez");
         usuario1.setPassword("123");
         usuario1.setAdmin(true);
         usuario1 = usuarioService.registrar(usuario1);
@@ -68,6 +69,25 @@ public class ListadoUsuariosWebTest {
                         containsString("Listado de usuarios registrados"),
                         containsString("user@ua"),
                         containsString("ana.garcia@gmail.com")
+                )));
+    }
+
+    @Test
+    public void listadoUsuariosMuestraRolYEstado() throws Exception {
+        // GIVEN
+        // Un administrador y un usuario normal, con el administrador logeado
+        Long usuarioId = addUsuariosBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el listado contiene la columna de rol con el rol de cada usuario,
+        // y el estado de ambos es habilitado
+        this.mockMvc.perform(get("/registrados"))
+                .andExpect(content().string(allOf(
+                        containsString("<th>Rol</th>"),
+                        containsString("<span class=\"badge text-bg-info\">Administrador</span>"),
+                        containsString("<span class=\"badge text-bg-secondary\">Usuario</span>"),
+                        stringContainsInOrder("text-bg-success\">Habilitado", "text-bg-success\">Habilitado")
                 )));
     }
 
@@ -124,5 +144,26 @@ public class ListadoUsuariosWebTest {
         // la barra de menú no contiene el enlace al listado de usuarios
         this.mockMvc.perform(get("/about"))
                 .andExpect(content().string(not(containsString("href=\"/registrados\""))));
+    }
+
+    // El administrador busca usuarios por nombre o email, sin distinguir mayúsculas ni tildes
+    @Test
+    public void elListadoDeUsuariosTieneBuscador() throws Exception {
+        Long adminId = addUsuariosBD();
+        when(managerUserSession.usuarioLogeado()).thenReturn(adminId);
+
+        String html = this.mockMvc.perform(get("/registrados"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html).contains("name=\"buscar\"")
+                .contains("ana.garcia@gmail.com").contains("user@ua").doesNotContain("Quitar filtros");
+
+        html = this.mockMvc.perform(get("/registrados?buscar=garcia"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html).contains("ana.garcia@gmail.com").doesNotContain("user@ua")
+                .contains("value=\"garcia\"").contains("Quitar filtros");
+
+        html = this.mockMvc.perform(get("/registrados?buscar=zzz"))
+                .andReturn().getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+        org.assertj.core.api.Assertions.assertThat(html).contains("Ningún usuario coincide con la búsqueda");
     }
 }

@@ -1,9 +1,12 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
+import madstodolist.config.Mensajes;
 import madstodolist.dto.LoginData;
 import madstodolist.dto.RegistroData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.oauth.ProveedorOAuth;
+import madstodolist.oauth.ProveedoresOAuth;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -15,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 
 import javax.servlet.http.HttpSession;
 import javax.validation.Valid;
+import java.util.List;
 
 @Controller
 public class LoginController {
@@ -25,9 +29,25 @@ public class LoginController {
     @Autowired
     ManagerUserSession managerUserSession;
 
+    @Autowired
+    Mensajes mensajes;
+
+    @Autowired
+    ProveedoresOAuth proveedoresOAuth;
+
+    // Botones «Entrar con GitHub / Google» del login y del registro.
+    // Solo salen los proveedores configurados (ver OAuthController)
+    @ModelAttribute("proveedoresOAuth")
+    public List<ProveedorOAuth> proveedoresOAuth() {
+        return proveedoresOAuth.configurados();
+    }
+
+    // La raíz: con sesión, a la página de inicio del usuario (Hoy); sin sesión, al login
     @GetMapping("/")
     public String home(Model model) {
-        return "redirect:/login";
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        UsuarioData usuario = idUsuario == null ? null : usuarioService.findById(idUsuario);
+        return usuario == null ? "redirect:/login" : paginaInicial(usuario);
     }
 
     @GetMapping("/login")
@@ -48,13 +68,16 @@ public class LoginController {
             managerUserSession.logearUsuario(usuario.getId());
             return paginaInicial(usuario);
         } else if (loginStatus == UsuarioService.LoginStatus.USER_NOT_FOUND) {
-            model.addAttribute("error", "No existe usuario");
+            model.addAttribute("error", mensajes.texto("login.error.noExiste"));
             return "formLogin";
         } else if (loginStatus == UsuarioService.LoginStatus.ERROR_PASSWORD) {
-            model.addAttribute("error", "Contraseña incorrecta");
+            model.addAttribute("error", mensajes.texto("login.error.password"));
+            return "formLogin";
+        } else if (loginStatus == UsuarioService.LoginStatus.SIN_PASSWORD) {
+            model.addAttribute("error", mensajes.texto("login.error.sinPassword"));
             return "formLogin";
         } else if (loginStatus == UsuarioService.LoginStatus.USER_BLOCKED) {
-            model.addAttribute("error", "El usuario está bloqueado, contacta con el administrador");
+            model.addAttribute("error", mensajes.texto("login.error.bloqueado"));
             return "formLogin";
         }
         return "formLogin";
@@ -79,13 +102,13 @@ public class LoginController {
 
         if (usuarioService.findByEmail(registroData.getEmail()) != null) {
             model.addAttribute("registroData", registroData);
-            model.addAttribute("error", "El usuario " + registroData.getEmail() + " ya existe");
+            model.addAttribute("error", mensajes.texto("registro.error.existe", registroData.getEmail()));
             return "formRegistro";
         }
 
         if (registroData.isAdmin() && existeAdmin) {
             model.addAttribute("registroData", registroData);
-            model.addAttribute("error", "Ya existe un usuario administrador");
+            model.addAttribute("error", mensajes.texto("registro.error.admin"));
             return "formRegistro";
         }
 
@@ -103,11 +126,11 @@ public class LoginController {
    }
 
    // El administrador entra directamente al listado de usuarios
-   // y el resto de usuarios a su lista de tareas
-   private String paginaInicial(UsuarioData usuario) {
+   // y el resto de usuarios a su vista Hoy (lo que vence hoy y esta semana)
+   static String paginaInicial(UsuarioData usuario) {
         if (usuario.isAdmin())
             return "redirect:/registrados";
-        return "redirect:/usuarios/" + usuario.getId() + "/tareas";
+        return "redirect:/usuarios/" + usuario.getId() + "/hoy";
    }
 
    @GetMapping("/logout")

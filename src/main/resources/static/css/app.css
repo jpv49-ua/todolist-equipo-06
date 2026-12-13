@@ -1,0 +1,3293 @@
+/* Ajustes propios sobre Bootstrap 5.3: diseño «barra lateral»
+   (menú lateral en escritorio, barra de pestañas abajo en móvil, acento verde azulado). */
+
+/* ---------- Fuentes (servidas por la aplicación, licencia SIL OFL) ---------- */
+
+@font-face {
+    font-family: "Inter";
+    src: url("../fonts/inter.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Space Grotesk";
+    src: url("../fonts/space-grotesk.woff2") format("woff2");
+    font-weight: 300 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* ---------- Colores y variables de Bootstrap ---------- */
+
+:root,
+[data-bs-theme="light"] {
+    --acento: #0f766e;
+    --acento-rgb: 15, 118, 110;
+    --acento-hover: #115e59;
+    --acento-contraste: #ffffff;
+    --acento-suave: #f0fdfa;
+    --menu-fondo: #f5f5f4;
+    --menu-texto: #44403c;
+    --menu-activo-fondo: #ffffff;
+    --estrella: #d97706;
+
+    --bs-body-font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --bs-body-color: #1c1917;
+    --bs-body-color-rgb: 28, 25, 23;
+    --bs-body-bg: #ffffff;
+    --bs-secondary-color: #57534e;
+    --bs-border-color: #e7e5e4;
+    --bs-primary: var(--acento);
+    --bs-primary-rgb: var(--acento-rgb);
+    --bs-link-color: var(--acento);
+    --bs-link-color-rgb: var(--acento-rgb);
+    --bs-link-hover-color: var(--acento-hover);
+    --bs-link-hover-color-rgb: 17, 94, 89;
+    --bs-border-radius: .625rem;
+    --bs-border-radius-sm: .5rem;
+    --bs-border-radius-lg: .875rem;
+}
+
+[data-bs-theme="dark"] {
+    --acento: #2dd4bf;
+    --acento-rgb: 45, 212, 191;
+    --acento-hover: #5eead4;
+    --acento-contraste: #042f2e;
+    --acento-suave: #0f2a27;
+    --menu-fondo: #1c1917;
+    --menu-texto: #d6d3d1;
+    --menu-activo-fondo: #292524;
+    --estrella: #fbbf24;
+
+    --bs-body-color: #e7e5e4;
+    --bs-body-color-rgb: 231, 229, 228;
+    --bs-body-bg: #0c0a09;
+    --bs-secondary-color: #a8a29e;
+    --bs-border-color: #292524;
+    --bs-link-hover-color-rgb: 94, 234, 212;
+}
+
+h1, h2, h3, h4, h5, .h1, .h2, .h3, .h4, .h5 {
+    font-family: "Space Grotesk", var(--bs-body-font-family);
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+/* ---------- Botones, formularios y tablas ---------- */
+
+.btn {
+    --bs-btn-border-radius: 999px;
+    --bs-btn-font-weight: 500;
+}
+
+.btn-primary {
+    --bs-btn-color: var(--acento-contraste);
+    --bs-btn-bg: var(--acento);
+    --bs-btn-border-color: var(--acento);
+    --bs-btn-hover-color: var(--acento-contraste);
+    --bs-btn-hover-bg: var(--acento-hover);
+    --bs-btn-hover-border-color: var(--acento-hover);
+    --bs-btn-active-color: var(--acento-contraste);
+    --bs-btn-active-bg: var(--acento-hover);
+    --bs-btn-active-border-color: var(--acento-hover);
+    --bs-btn-disabled-bg: var(--acento);
+    --bs-btn-disabled-border-color: var(--acento);
+    --bs-btn-focus-shadow-rgb: var(--acento-rgb);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--acento);
+    --bs-btn-border-color: var(--acento);
+    --bs-btn-hover-color: var(--acento-contraste);
+    --bs-btn-hover-bg: var(--acento);
+    --bs-btn-hover-border-color: var(--acento);
+    --bs-btn-active-color: var(--acento-contraste);
+    --bs-btn-active-bg: var(--acento);
+    --bs-btn-active-border-color: var(--acento);
+    --bs-btn-disabled-color: var(--acento);
+    --bs-btn-disabled-border-color: var(--acento);
+    --bs-btn-focus-shadow-rgb: var(--acento-rgb);
+}
+
+/* Los botones con aspecto de enlace no van subrayados (como en Bootstrap 4) */
+.btn-link {
+    text-decoration: none;
+}
+
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+    border-color: var(--acento);
+    box-shadow: 0 0 0 .25rem rgba(var(--acento-rgb), .2);
+}
+
+.form-check-input:checked {
+    background-color: var(--acento);
+    border-color: var(--acento);
+}
+
+.table {
+    --bs-table-striped-bg: rgba(var(--bs-body-color-rgb), .025);
+}
+
+.table > thead th {
+    font-size: .75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--bs-secondary-color);
+}
+
+.table > :not(caption) > * > * {
+    padding: .75rem;
+}
+
+.badge {
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.alert-success {
+    --bs-alert-bg: var(--acento-suave);
+    --bs-alert-color: var(--acento-hover);
+    --bs-alert-border-color: transparent;
+}
+
+/* ---------- Menú: barra superior en móvil ---------- */
+
+.menu-lateral {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-height: 60px;
+    padding: .5rem .75rem;
+    background-color: var(--menu-fondo);
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.menu-logo {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    font-family: "Space Grotesk", var(--bs-body-font-family);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.menu-logo:hover {
+    color: var(--bs-body-color);
+}
+
+/* Círculo con una marca de verificación delante del nombre de la aplicación */
+.menu-logo::before {
+    content: "";
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center / 16px no-repeat;
+}
+
+[data-bs-theme="dark"] .menu-logo::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23042f2e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E");
+}
+
+.menu-enlaces {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.menu-enlace {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 40px;
+    padding: 0 .625rem;
+    border-radius: .5rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--menu-texto);
+    text-decoration: none;
+}
+
+.menu-enlace:hover {
+    color: var(--bs-body-color);
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+}
+
+.menu-enlace[aria-current="page"] {
+    color: var(--bs-body-color);
+    background-color: var(--menu-activo-fondo);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+
+.menu-enlace[aria-current="page"]::before {
+    background-color: var(--acento);
+}
+
+.menu-pie {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    /* Puede encogerse (el nombre del usuario se corta) para que la barra del móvil quepa con la lupa */
+    min-width: 0;
+}
+
+.menu-boton-tema {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .625rem;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 .625rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--menu-texto);
+}
+
+.menu-boton-tema:hover {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+}
+
+.menu-usuario {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+}
+
+/*
+.menu-avatar {
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--acento-suave);
+    color: var(--acento-hover);
+    font-size: .8125rem;
+    font-weight: 600;
+}
+*/
+
+.menu-usuario-nombre {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    min-width: 0;
+    max-width: 9rem;
+    min-height: 44px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.menu-usuario-nombre:hover {
+    color: var(--bs-body-color);
+}
+
+/* En el móvil la barra de arriba solo deja ver unas letras del nombre: se queda el avatar y el enlace
+   del nombre (que abre el menú) lo cubre sin verse, con el nombre para el lector de pantalla y una
+   zona de 44 px para el dedo */
+@media (max-width: 575.98px) {
+    .menu-usuario {
+        position: relative;
+    }
+
+    .menu-usuario-nombre {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 44px;
+        min-height: 44px;
+        max-width: none;
+        transform: translate(-50%, -50%);
+        font-size: 0;
+        color: transparent;
+    }
+
+    .menu-usuario-nombre::after {
+        display: none;
+    }
+}
+
+/* ---------- Menú: columna fija a la izquierda en escritorio ---------- */
+
+@media (min-width: 992px) {
+    .menu-lateral {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 256px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 1.5rem;
+        padding: 1.25rem .875rem;
+        overflow-y: auto;
+        border-bottom: 0;
+        border-right: 1px solid var(--bs-border-color);
+    }
+
+    .menu-logo {
+        padding: 0 .5rem;
+    }
+
+    .menu-enlaces {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .menu-pie {
+        margin-top: auto;
+        margin-left: 0;
+        flex-direction: column;
+        align-items: stretch;
+        gap: .5rem;
+    }
+
+    .menu-boton-tema {
+        justify-content: flex-start;
+    }
+
+    .menu-usuario {
+        padding: .625rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: .625rem;
+        background-color: var(--menu-activo-fondo);
+    }
+
+    .menu-usuario-nombre {
+        flex: 1;
+        max-width: none;
+        min-height: 0;
+    }
+
+    /* El contenido de cada página va a la derecha de la columna */
+    .menu-lateral ~ .container-fluid {
+        margin-left: 256px;
+        width: auto;
+        padding: 2rem 3rem;
+    }
+}
+
+/* ---------- Barra de pestañas inferior (móvil) ---------- */
+
+.barra-inferior {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1030;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    padding: .375rem .5rem calc(.5rem + env(safe-area-inset-bottom));
+    background-color: var(--bs-body-bg);
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.barra-inferior a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-height: 48px;
+    justify-content: center;
+    font-size: .6875rem;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+.barra-inferior a[aria-current="page"] {
+    color: var(--acento);
+}
+
+.barra-inferior a[aria-current="page"]::before {
+    background-color: var(--acento);
+}
+
+.barra-inferior .barra-inferior-nueva {
+    justify-self: center;
+    width: 52px;
+    height: 52px;
+    min-height: 0;
+    border-radius: 50%;
+    background-color: var(--acento);
+    color: var(--acento-contraste);
+}
+
+.barra-inferior .barra-inferior-nueva::before {
+    content: "";
+    width: 24px;
+    height: 24px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* En móvil el contenido deja sitio a la barra de abajo */
+@media (max-width: 991.98px) {
+    .menu-lateral ~ .container-fluid {
+        padding-top: 1rem;
+        padding-bottom: 6rem;
+    }
+}
+
+/* ---------- Iconos de los enlaces del menú (máscaras SVG coloreadas con currentColor) ---------- */
+
+.icono-hoy::before,
+.icono-tareas::before,
+.icono-estadisticas::before,
+.icono-estrella::before,
+.icono-calendario::before,
+.icono-equipos::before,
+.icono-categorias::before,
+.icono-usuarios::before,
+.icono-cuenta::before {
+    content: "";
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    background-color: currentColor;
+    -webkit-mask: var(--icono) center / contain no-repeat;
+    mask: var(--icono) center / contain no-repeat;
+}
+
+.icono-tareas {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'/%3E%3C/svg%3E");
+}
+
+.icono-estadisticas {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h16M7 16v-5M12 16V6M17 16v-8'/%3E%3C/svg%3E");
+}
+
+.icono-estrella {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E");
+}
+
+.icono-hoy {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/%3E%3C/svg%3E");
+}
+
+.icono-calendario {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M3 10h18M8 3v4M16 3v4'/%3E%3C/svg%3E");
+}
+
+.icono-equipos {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='8' r='3.5'/%3E%3Cpath d='M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.5 3.6 5.2'/%3E%3C/svg%3E");
+}
+
+.icono-categorias {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12V4h8l10 10-8 8z'/%3E%3Ccircle cx='7.5' cy='8.5' r='1.5'/%3E%3C/svg%3E");
+}
+
+.icono-usuarios,
+.icono-cuenta {
+    --icono: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21c1-4 4-6 8-6s7 2 8 6'/%3E%3C/svg%3E");
+}
+
+/* ---------- Botón de modo claro/oscuro: luna en modo claro, sol en modo oscuro ---------- */
+
+.boton-tema {
+    line-height: 1;
+}
+
+/* El texto «Cambiar tema» solo se ve en la columna del menú de escritorio */
+.boton-tema .texto-tema {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .menu-lateral .boton-tema .texto-tema {
+        display: inline;
+    }
+}
+
+html[data-bs-theme="dark"] .boton-tema .icono-luna,
+html:not([data-bs-theme="dark"]) .boton-tema .icono-sol {
+    display: none;
+}
+
+/* ---------- Selector de idioma ES · EN (fragmento selectorIdioma) ---------- */
+
+.selector-idioma {
+    display: flex;
+    align-items: center;
+    gap: .125rem;
+    font-size: .8125rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.selector-idioma a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+    border-radius: .375rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.selector-idioma a:hover {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+}
+
+.selector-idioma a[aria-current="true"] {
+    color: var(--bs-body-color);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+@media (min-width: 992px) {
+    .menu-lateral .menu-selector-idioma {
+        padding: 0 .375rem;
+    }
+}
+
+/* ---------- Estrella de las tareas destacadas ---------- */
+
+.boton-destacada {
+    line-height: 1;
+    vertical-align: baseline;
+    text-decoration: none;
+}
+
+.boton-destacada.text-warning {
+    color: var(--estrella) !important;
+}
+
+/* ---------- Cabecera de página y chips de filtro ---------- */
+
+.cabecera-pagina {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.cabecera-pagina h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+.cabecera-pagina p {
+    margin: .25rem 0 0;
+    color: var(--bs-secondary-color);
+}
+
+/* Botones de la derecha de la cabecera: selector de vista y botón principal */
+.cabecera-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem;
+}
+
+/* Selector de vista Lista | Calendario: dos botones unidos, el activo relleno */
+.selector-vista {
+    display: inline-flex;
+    padding: .1875rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 999px;
+}
+
+.selector-vista-opcion {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .3125rem .875rem;
+    border-radius: 999px;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+.selector-vista-opcion::before {
+    width: 16px;
+    height: 16px;
+}
+
+.selector-vista-opcion:hover {
+    color: var(--bs-body-color);
+}
+
+.selector-vista-opcion[aria-current="page"] {
+    background-color: var(--acento-suave);
+    color: var(--acento);
+}
+
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1.25rem;
+}
+
+/* En móvil los chips van en una fila que se desplaza en horizontal */
+@media (max-width: 767.98px) {
+    .chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        /* Llega hasta los bordes de la pantalla: el relleno de .container-fluid es la mitad de --bs-gutter-x */
+        margin-left: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        margin-right: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        padding: 0 calc(.5 * var(--bs-gutter-x, 1.5rem)) .25rem;
+    }
+}
+
+.chip {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: .4375rem;
+    min-height: 36px;
+    padding: 0 .875rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 999px;
+    background-color: var(--bs-body-bg);
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--menu-texto);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.chip:hover {
+    color: var(--bs-body-color);
+    border-color: var(--bs-secondary-color);
+}
+
+.chip[aria-current="true"] {
+    background-color: var(--bs-body-color);
+    border-color: var(--bs-body-color);
+    color: var(--bs-body-bg);
+}
+
+/* Desplegable de categoría con forma de chip; el punto muestra el color de la categoría elegida */
+.filtro-categoria {
+    flex-shrink: 0;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.filtro-categoria .punto-color {
+    position: absolute;
+    left: .875rem;
+    pointer-events: none;
+}
+
+.filtro-categoria .punto-color ~ .chip-select {
+    padding-left: 1.875rem;
+}
+
+.chip-select {
+    width: auto;
+    min-height: 36px;
+    padding: .25rem 2.25rem .25rem .875rem;
+    border-radius: 999px;
+    background-position: right .75rem center;
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--menu-texto);
+}
+
+.chip-select.activo {
+    border-color: var(--bs-body-color);
+    color: var(--bs-body-color);
+    font-weight: 600;
+}
+
+/* Caja de búsqueda con forma de chip, al principio de los filtros */
+.chip-buscar {
+    flex-shrink: 0;
+    width: 14rem;
+    min-height: 36px;
+    padding: .25rem .875rem;
+    border-radius: 999px;
+    font-size: .8125rem;
+    font-weight: 500;
+    color: var(--menu-texto);
+}
+
+.chip-buscar.activo {
+    border-color: var(--bs-body-color);
+    color: var(--bs-body-color);
+    font-weight: 600;
+}
+
+.chip-enlace {
+    border-color: transparent;
+    color: var(--acento);
+}
+
+.punto-color {
+    flex-shrink: 0;
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.chip.icono-estrella::before {
+    width: 15px;
+    height: 15px;
+    background-color: var(--estrella);
+}
+
+/* ---------- Tabla de tareas con filas limpias ---------- */
+
+.tabla-tareas {
+    --bs-table-bg: transparent;
+    margin-bottom: 1.5rem;
+}
+
+.tabla-tareas > tbody > tr > td {
+    vertical-align: middle;
+}
+
+.tarea-titulo {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+/* El nombre es un enlace al detalle: se subraya al pasar el ratón o con el foco */
+a.tarea-titulo:hover,
+a.tarea-titulo:focus-visible {
+    color: var(--acento);
+    text-decoration: underline;
+}
+
+.tarea-hecha .tarea-titulo,
+.tarea-descartada .tarea-titulo {
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
+}
+
+/* Una categoría de una tarea en los listados: punto de color y nombre */
+.etiqueta-categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    white-space: nowrap;
+}
+
+.tarea-acciones,
+.celda-prioridad,
+.celda-fechas {
+    white-space: nowrap;
+}
+
+.boton-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: var(--bs-secondary-color);
+}
+
+.boton-icono:hover {
+    background-color: rgba(var(--bs-body-color-rgb), .06);
+    color: var(--bs-body-color);
+}
+
+.boton-icono.peligro {
+    color: #b91c1c;
+}
+
+[data-bs-theme="dark"] .boton-icono.peligro {
+    color: #f87171;
+}
+
+/* Selector de estado en forma de píldora, con un círculo que indica el estado */
+.estado-tarea {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.estado-tarea::before {
+    content: "";
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid var(--bs-secondary-color);
+}
+
+.estado-tarea.estado-IN_PROGRESS::before {
+    border-color: #2563eb;
+    background: linear-gradient(90deg, transparent 50%, #2563eb 50%);
+    background-clip: content-box;
+    padding: 2px;
+}
+
+.estado-tarea.estado-DONE::before {
+    border-color: var(--acento);
+    background: var(--acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center / 12px no-repeat;
+}
+
+/* Descartada: círculo gris con un aspa */
+.estado-tarea.estado-DESCARTADA::before {
+    border-color: var(--bs-secondary-color);
+    background: var(--bs-secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7L7 17'/%3E%3C/svg%3E") center / 10px no-repeat;
+}
+
+[data-bs-theme="dark"] .estado-tarea.estado-IN_PROGRESS::before {
+    border-color: #60a5fa;
+    background-image: linear-gradient(90deg, transparent 50%, #60a5fa 50%);
+}
+
+.estado-tarea .form-select {
+    width: auto;
+    border-radius: 999px;
+    font-weight: 500;
+}
+
+/* En móvil y en pantallas medianas (tabletas, portátiles pequeños) cada fila de la tabla se
+   muestra como una tarjeta: por debajo de 1200 px las siete columnas no caben sin desbordar la página */
+@media (max-width: 1199.98px) {
+    .tabla-tareas > thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .tabla-tareas,
+    .tabla-tareas > tbody {
+        display: block;
+        width: 100%;
+    }
+
+    /* Título y descripción ocupan una línea cada uno; debajo, categoría, estado y acciones */
+    .tabla-tareas > tbody > tr {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: .25rem .75rem;
+        padding: .75rem 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .tabla-tareas > :not(caption) > * > * {
+        display: block;
+        padding: 0;
+        border-bottom: 0;
+    }
+
+    .tabla-tareas .celda-titulo { order: 0; flex-basis: 100%; }
+    /* Alineadas bajo el título, que va detrás de la casilla de selección y la estrella */
+    .tabla-tareas .celda-descripcion { order: 1; flex-basis: 100%; padding-left: 3.4rem; }
+    .tabla-tareas .celda-categoria { order: 2; padding-left: 3.4rem; }
+    .tabla-tareas .celda-prioridad { order: 2; }
+    .tabla-tareas .celda-fechas { order: 2; }
+    .tabla-tareas .celda-estado { order: 3; }
+    .tabla-tareas .tarea-acciones { order: 4; margin-left: auto; }
+}
+
+/* ---------- Calendario mensual de tareas (personal y de equipo) ---------- */
+
+.calendario-navegacion {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+.calendario-navegacion .boton-icono {
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--bs-body-color);
+    text-decoration: none;
+}
+
+.calendario-titulo {
+    margin: 0 0 0 .5rem;
+    font-size: 1.375rem;
+}
+
+.calendario-contenedor {
+    overflow-x: auto;
+}
+
+.calendario {
+    width: 100%;
+    min-width: 42rem;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.calendario th {
+    padding: .375rem;
+    font-size: .75rem;
+    font-weight: 600;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--bs-secondary-color);
+}
+
+.calendario abbr {
+    text-decoration: none;
+    cursor: default;
+}
+
+/* Cada semana ocupa una fila de la tabla con una rejilla de 7 columnas: los días van debajo,
+   ocupando todas las filas de la rejilla, y las barras de las tareas encima, cada una en su carril */
+.calendario td.calendario-semana-celda {
+    padding: 0;
+    border: 0;
+}
+
+.calendario-semana {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    min-height: 7rem;
+    padding-bottom: .25rem;
+}
+
+.calendario-dia {
+    grid-row: 1 / -1;
+    padding: .25rem;
+    border: 1px solid var(--bs-border-color);
+    border-top-width: 0;
+    border-left-width: 0;
+}
+
+.calendario-dia:first-child {
+    border-left-width: 1px;
+}
+
+.calendario tbody tr:first-child .calendario-dia {
+    border-top-width: 1px;
+}
+
+.calendario-dia.fuera-del-mes {
+    background-color: rgba(var(--bs-body-color-rgb), .03);
+}
+
+.calendario-dia.fuera-del-mes .calendario-numero {
+    color: var(--bs-secondary-color);
+}
+
+/* La barra de una tarea: de su primer día al último de la semana, encima de los días */
+.calendario-barra {
+    position: relative;
+    min-width: 0;
+    padding: 0 .25rem .125rem;
+}
+
+.calendario-barra .calendario-tarea {
+    margin-bottom: 0;
+}
+
+/* Si la tarea viene de la semana anterior o sigue en la siguiente, la barra llega hasta el borde
+   y ese lado queda recto, como en Google Calendar */
+.calendario-barra.continua-antes {
+    padding-left: 0;
+}
+
+.calendario-barra.continua-antes .calendario-tarea {
+    border-left-width: 0;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.calendario-barra.continua-despues {
+    padding-right: 0;
+}
+
+.calendario-barra.continua-despues .calendario-tarea {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.calendario-numero {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-bottom: .125rem;
+    border-radius: 50%;
+    font-size: .8125rem;
+    font-weight: 500;
+}
+
+.calendario-dia.hoy .calendario-numero {
+    background-color: var(--acento);
+    color: var(--acento-contraste);
+}
+
+/* Cada tarea es una etiqueta de una línea con el color de su categoría (la primera, si tiene
+   varias; gris si no tiene) y un circulito con su estado, como las tareas de Google Calendar.
+   El título completo sale al pasar el ratón. */
+.calendario-tarea {
+    --color-tarea: var(--color-categoria, #5a6268);
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    margin-bottom: .125rem;
+    padding: .0625rem .375rem;
+    border-left: 3px solid var(--color-tarea);
+    border-radius: .375rem;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: .75rem;
+    text-decoration: none;
+    background-color: color-mix(in srgb, var(--color-tarea) 20%, transparent);
+    color: var(--bs-body-color);
+}
+
+.calendario-tarea:hover {
+    background-color: color-mix(in srgb, var(--color-tarea) 35%, transparent);
+    color: var(--bs-body-color);
+}
+
+/* Estado: vacío por hacer, mitad en progreso, relleno y tachado hecha */
+.calendario-tarea::before {
+    content: "";
+    flex-shrink: 0;
+    width: .625rem;
+    height: .625rem;
+    border-radius: 50%;
+    border: 1.5px solid var(--color-tarea);
+}
+
+.calendario-tarea.estado-IN_PROGRESS::before {
+    background: linear-gradient(90deg, transparent 50%, var(--color-tarea) 50%);
+}
+
+.calendario-tarea.estado-DONE::before {
+    background: var(--color-tarea);
+}
+
+.calendario-tarea.estado-DONE {
+    opacity: .6;
+}
+
+.calendario-tarea.estado-DONE .calendario-tarea-titulo {
+    text-decoration: line-through;
+}
+
+.calendario-tarea-titulo {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* En el calendario del equipo, los responsables van al final de la tarea, más pequeños */
+.calendario-tarea .avatares-responsables {
+    flex-shrink: 0;
+}
+
+.calendario-tarea .avatar {
+    width: 1.1rem;
+    height: 1.1rem;
+    font-size: .5rem;
+}
+
+/* Arrastrar una tarea a otro día (calendario.js) */
+.calendario-tarea[draggable] {
+    cursor: grab;
+}
+
+.calendario-tarea.arrastrando {
+    opacity: .5;
+}
+
+/* Mientras se arrastra, el ratón pasa a través de las barras hasta los días que hay debajo */
+.calendario.arrastrando-tarea .calendario-barra {
+    pointer-events: none;
+}
+
+/* Cada día es un botón que abre la ventanita de nueva tarea; arrastrando se eligen varios */
+.calendario-dia[role="button"] {
+    cursor: pointer;
+    user-select: none;
+}
+
+.calendario-dia[role="button"]:focus-visible {
+    outline: 2px solid var(--acento);
+    outline-offset: -2px;
+}
+
+.calendario-dia.seleccionado {
+    background-color: rgba(var(--acento-rgb), .14);
+}
+
+/* La ventanita de nueva tarea, junto al día pulsado (calendario.js la coloca) */
+.nueva-tarea-calendario {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    width: min(20rem, calc(100vw - 1rem));
+    color: var(--bs-body-color);
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: .75rem;
+    box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .25);
+}
+
+.nueva-tarea-calendario::backdrop {
+    background: transparent;
+}
+
+.nueva-tarea-calendario form {
+    display: grid;
+    gap: .75rem;
+    padding: 1rem;
+}
+
+.nueva-tarea-fechas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .5rem;
+}
+
+.nueva-tarea-fechas label {
+    display: grid;
+    gap: .25rem;
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+
+.nueva-tarea-botones {
+    display: flex;
+    justify-content: flex-end;
+    gap: .5rem;
+}
+
+.calendario-dia.sobre {
+    background-color: rgba(var(--acento-rgb), .08);
+    outline: 2px dashed var(--acento);
+    outline-offset: -2px;
+}
+
+/* Agenda: en el móvil sustituye a la cuadrícula, que no cabe */
+.agenda,
+.agenda-vacia {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .calendario-contenedor,
+    .ayuda-arrastrar {
+        display: none;
+    }
+
+    .agenda {
+        display: flex;
+        flex-direction: column;
+        gap: .75rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    .agenda-vacia {
+        display: block;
+    }
+
+    .agenda-dia {
+        padding: .625rem .75rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: .5rem;
+    }
+
+    /* Al situarse en hoy, que no quede debajo de la barra superior */
+    .agenda-dia {
+        scroll-margin-top: 5rem;
+    }
+
+    .agenda-dia.hoy {
+        border-color: var(--acento);
+    }
+
+    .agenda-fecha {
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        margin-bottom: .375rem;
+        font-size: .9375rem;
+        font-weight: 600;
+    }
+
+    .agenda-hoy {
+        padding: 0 .5rem;
+        border-radius: 1rem;
+        font-size: .75rem;
+        background-color: var(--acento);
+        color: var(--acento-contraste);
+    }
+
+    /* En la agenda caben los títulos enteros y se pulsan mejor con el dedo */
+    .agenda .calendario-tarea {
+        margin-bottom: .25rem;
+        padding: .375rem .625rem;
+        white-space: normal;
+        font-size: .875rem;
+    }
+}
+
+/* ---------- Login y registro (sin menú): formulario centrado en una tarjeta ---------- */
+
+.pagina-acceso {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 1rem;
+    background-color: var(--menu-fondo);
+}
+
+.tarjeta-acceso {
+    width: 100%;
+    max-width: 420px;
+    padding: 2rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius-lg);
+    background-color: var(--bs-body-bg);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+}
+
+/* ---------- Pestañas del equipo (Miembros | Reparto) ---------- */
+
+.pestanas {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1.25rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    /* Si no caben (en el móvil), se desplazan dentro de su franja en lugar de ensanchar la página.
+       position: relative para que los textos ocultos de los contadores (visually-hidden, absolutos)
+       también queden dentro y no ensanchen la página */
+    position: relative;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.pestanas::-webkit-scrollbar {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .pestanas {
+        gap: 1rem;
+    }
+}
+
+.pestana {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: .625rem 0;
+    font-size: .875rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+}
+
+.pestana:hover {
+    color: var(--bs-body-color);
+}
+
+.pestana[aria-selected="true"] {
+    color: var(--bs-body-color);
+    box-shadow: inset 0 -2px 0 var(--acento);
+}
+
+/* Número de una pestaña del equipo (miembros, tareas pendientes, hitos abiertos), como en GitHub */
+.contador-pestana {
+    display: inline-block;
+    min-width: 1.25rem;
+    margin-left: .375rem;
+    padding: 0 .375rem;
+    border-radius: 2rem;
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    text-align: center;
+    color: var(--bs-body-color);
+    background-color: var(--bs-secondary-bg);
+}
+
+/* Punto de aviso en Miembros: hay solicitudes para entrar que el líder tiene que decidir */
+.aviso-pestana {
+    display: inline-block;
+    width: .5rem;
+    height: .5rem;
+    margin-left: .25rem;
+    vertical-align: super;
+    border-radius: 50%;
+    background-color: var(--bs-warning);
+}
+
+.enlace-volver {
+    font-size: .8125rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+/* Casilla con forma de chip (filtro de solo destacadas del reparto) */
+.btn-check:checked + .chip {
+    background-color: var(--bs-body-color);
+    border-color: var(--bs-body-color);
+    color: var(--bs-body-bg);
+}
+
+.btn-check:focus-visible + .chip {
+    outline: 2px solid var(--acento);
+    outline-offset: 2px;
+}
+
+.pista-reparto {
+    margin-left: auto;
+    font-size: .8125rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- Avatares de los miembros: dos iniciales y un color fijo por persona ---------- */
+
+.avatar {
+    --av-fondo: #ccfbf1;
+    --av-texto: #115e59;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background-color: var(--av-fondo);
+    color: var(--av-texto);
+    font-size: .6875rem;
+    font-weight: 700;
+    letter-spacing: .02em;
+    line-height: 1;
+}
+
+.avatar-pequeno {
+    width: 24px;
+    height: 24px;
+    font-size: .5625rem;
+}
+
+.avatar-menu {
+    width: 34px;
+    height: 34px;
+    font-size: .8125rem;
+}
+
+.avatar-color-0 { --av-fondo: #ccfbf1; --av-texto: #115e59; }
+.avatar-color-1 { --av-fondo: #dbeafe; --av-texto: #1e40af; }
+.avatar-color-2 { --av-fondo: #ede9fe; --av-texto: #5b21b6; }
+.avatar-color-3 { --av-fondo: #fef3c7; --av-texto: #92400e; }
+.avatar-color-4 { --av-fondo: #ffe4e6; --av-texto: #9f1239; }
+.avatar-color-5 { --av-fondo: #dcfce7; --av-texto: #166534; }
+.avatar-color-6 { --av-fondo: #e0f2fe; --av-texto: #075985; }
+.avatar-color-7 { --av-fondo: #ffedd5; --av-texto: #9a3412; }
+.avatar-color-8 { --av-fondo: #fae8ff; --av-texto: #86198f; }
+.avatar-color-9 { --av-fondo: #e2e8f0; --av-texto: #334155; }
+/* Assignee de GitHub que no es del equipo: gris y con borde discontinuo */
+.avatar-github { --av-fondo: #f5f5f4; --av-texto: #44403c; border: 1px dashed currentColor; }
+.columna-ajena .columna-reparto-cabecera { flex-wrap: wrap; }
+.nota-ajeno { font-size: .75rem; font-weight: 400; color: var(--bs-secondary-color); }
+
+[data-bs-theme="dark"] .avatar-color-0 { --av-fondo: #134e4a; --av-texto: #99f6e4; }
+[data-bs-theme="dark"] .avatar-color-1 { --av-fondo: #1e3a8a; --av-texto: #bfdbfe; }
+[data-bs-theme="dark"] .avatar-color-2 { --av-fondo: #4c1d95; --av-texto: #ddd6fe; }
+[data-bs-theme="dark"] .avatar-color-3 { --av-fondo: #78350f; --av-texto: #fde68a; }
+[data-bs-theme="dark"] .avatar-color-4 { --av-fondo: #881337; --av-texto: #fecdd3; }
+[data-bs-theme="dark"] .avatar-color-5 { --av-fondo: #14532d; --av-texto: #bbf7d0; }
+[data-bs-theme="dark"] .avatar-color-6 { --av-fondo: #0c4a6e; --av-texto: #bae6fd; }
+[data-bs-theme="dark"] .avatar-color-7 { --av-fondo: #7c2d12; --av-texto: #fed7aa; }
+[data-bs-theme="dark"] .avatar-color-8 { --av-fondo: #701a75; --av-texto: #f5d0fe; }
+[data-bs-theme="dark"] .avatar-color-9 { --av-fondo: #334155; --av-texto: #e2e8f0; }
+[data-bs-theme="dark"] .avatar-github { --av-fondo: #1c1917; --av-texto: #d6d3d1; }
+
+/* ---------- Tira de avatares del reparto: ir a la columna de alguien o soltarle una tarea ---------- */
+
+.tira-avatares {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin-bottom: 1rem;
+    padding: .5rem .625rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 14px;
+}
+
+.tira-avatares-titulo {
+    margin-right: .125rem;
+    font-size: .75rem;
+    font-weight: 600;
+    color: var(--bs-secondary-color);
+}
+
+.avatar-destino {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--bs-body-color);
+}
+
+.avatar-destino .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: .75rem;
+    transition: transform .12s, box-shadow .12s;
+}
+
+.avatar-contador {
+    position: absolute;
+    top: 26px;
+    right: -4px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background-color: var(--bs-body-color);
+    color: var(--bs-body-bg);
+    font-size: .625rem;
+    font-weight: 600;
+    line-height: 18px;
+    text-align: center;
+}
+
+/* En escritorio el nombre sale en una etiqueta al pasar el ratón o al arrastrar encima */
+.avatar-nombre {
+    display: none;
+}
+
+.avatar-destino:hover .avatar,
+.avatar-destino:focus-visible .avatar,
+.avatar-destino.sobre .avatar {
+    box-shadow: 0 0 0 2px var(--bs-body-bg), 0 0 0 4px var(--acento);
+}
+
+.avatar-destino.sobre .avatar {
+    transform: scale(1.15);
+}
+
+@media (min-width: 992px) {
+    .avatar-destino:hover::after,
+    .avatar-destino:focus-visible::after,
+    .avatar-destino.sobre::after {
+        content: attr(aria-label);
+        position: absolute;
+        top: 50px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: .375rem .625rem;
+        border-radius: 8px;
+        background-color: var(--bs-body-color);
+        color: var(--bs-body-bg);
+        font-size: .75rem;
+        font-weight: 500;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+    }
+
+    .avatar-destino.sobre::after {
+        content: "Soltar en " attr(data-nombre);
+    }
+}
+
+/* En móvil no hay ratón: el nombre de pila va debajo y la tira se desliza en horizontal */
+@media (max-width: 991.98px) {
+    .tira-avatares {
+        overflow-x: auto;
+        gap: .625rem;
+        border: 0;
+        border-radius: 0;
+        margin-left: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        margin-right: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        padding: .25rem calc(.5 * var(--bs-gutter-x, 1.5rem));
+    }
+
+    .tira-avatares-titulo {
+        display: none;
+    }
+
+    .avatar-destino {
+        width: 54px;
+        gap: .25rem;
+    }
+
+    .avatar-nombre {
+        display: block;
+        max-width: 54px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: .6875rem;
+        font-weight: 500;
+    }
+}
+
+/* ---------- Tablero de reparto: una columna por miembro que nunca se estrecha ---------- */
+
+.tablero-contenedor {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+
+.tablero-reparto {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    overflow-x: auto;
+    padding-bottom: .75rem;
+}
+
+.columna-reparto {
+    flex: 0 0 240px;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    min-height: 400px;
+    padding: .625rem;
+    border-radius: 14px;
+    background-color: var(--menu-fondo);
+    transition: background-color .12s;
+}
+
+/* «Sin asignar» se queda fija a la izquierda para poder soltar ahí aunque se haya desplazado */
+.columna-sin-asignar {
+    outline: 1.5px dashed var(--bs-border-color);
+    outline-offset: -1.5px;
+}
+
+@media (min-width: 992px) {
+    .columna-sin-asignar {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background-color: var(--bs-body-bg);
+        box-shadow: 6px 0 12px -6px rgba(0, 0, 0, .18);
+    }
+    /* Al ser sticky, sus menús quedarían por debajo de la tira de avatares (z-index 5):
+       mientras tiene uno abierto, la columna pasa por encima */
+    .columna-sin-asignar:has(.dropdown-menu.show) {
+        z-index: 6;
+    }
+}
+
+.columna-reparto.sobre,
+.columna-reparto.resaltada {
+    background-color: var(--acento-suave);
+    outline: 2px solid var(--acento);
+    outline-offset: -2px;
+}
+
+.columna-reparto-cabecera {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    margin: 0;
+    padding: .25rem .25rem .375rem;
+    font-family: inherit;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.columna-reparto-nombre {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.columna-reparto-contador {
+    margin-left: auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background-color: var(--bs-body-bg);
+    font-size: .75rem;
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+}
+
+.columna-reparto-vacia {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 80px;
+    margin: 0;
+    padding: .5rem;
+    border: 1.5px dashed var(--bs-border-color);
+    border-radius: 10px;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.tarjeta-reparto {
+    padding: .625rem .375rem .375rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 10px;
+    background-color: var(--bs-body-bg);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+    cursor: grab;
+}
+
+.tarjeta-reparto.arrastrando {
+    opacity: .4;
+}
+
+.tarjeta-reparto-cabecera {
+    display: flex;
+    gap: .375rem;
+    padding-right: .25rem;
+}
+
+.tarjeta-reparto-titulo {
+    flex: 1;
+    font-size: .8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.estrella-destacada {
+    flex-shrink: 0;
+    width: 15px;
+    height: 15px;
+    background-color: var(--estrella);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.tarjeta-reparto-pie {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+    margin-top: .25rem;
+    min-height: 32px;
+}
+
+.tarjeta-reparto-categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    min-width: 0;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+.tarjeta-reparto .boton-icono {
+    width: 32px;
+    height: 32px;
+}
+
+/* Menú «Mover a…»: con muchos miembros se desplaza en vez de salirse de la pantalla */
+.menu-mover {
+    min-width: 240px;
+    max-height: min(420px, 70vh);
+    overflow-y: auto;
+}
+
+.menu-mover .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 40px;
+    font-size: .8125rem;
+}
+
+.menu-mover-nombre {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.menu-mover-contador {
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+/* Bordes del tablero: difuminado si hay más columnas y flechas mientras se arrastra */
+.tablero-borde {
+    position: absolute;
+    top: 0;
+    bottom: .75rem;
+    display: none;
+    align-items: center;
+    pointer-events: none;
+    color: var(--acento);
+}
+
+.tablero-borde-derecho {
+    right: 0;
+    width: 56px;
+    justify-content: flex-end;
+    padding-right: .5rem;
+    background: linear-gradient(to left, var(--bs-body-bg), transparent);
+}
+
+.tablero-borde-izquierdo {
+    left: 252px;
+    width: 60px;
+    padding-left: .25rem;
+    background: linear-gradient(to right, rgba(var(--acento-rgb), .14), rgba(var(--acento-rgb), 0));
+}
+
+.tablero-contenedor.puede-derecha .tablero-borde-derecho {
+    display: flex;
+}
+
+.tablero-contenedor.arrastrando.puede-derecha .tablero-borde-derecho {
+    width: 80px;
+    border-radius: 0 14px 14px 0;
+    background: linear-gradient(to left, rgba(var(--acento-rgb), .2), rgba(var(--acento-rgb), 0));
+}
+
+@media (min-width: 992px) {
+    .tablero-contenedor.arrastrando.puede-izquierda .tablero-borde-izquierdo {
+        display: flex;
+    }
+}
+
+/* En móvil el tablero llega al borde de la pantalla y encaja columna a columna: sin difuminado */
+@media (max-width: 991.98px) {
+    .tablero-contenedor.puede-derecha .tablero-borde-derecho {
+        display: none;
+    }
+}
+
+.tablero-contenedor.arrastrando .tablero-borde::before {
+    content: "";
+    width: 22px;
+    height: 22px;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.tablero-contenedor.arrastrando .tablero-borde-izquierdo::before {
+    transform: scaleX(-1);
+}
+
+/* En móvil las columnas son un poco más anchas y llegan hasta los bordes de la pantalla */
+@media (max-width: 991.98px) {
+    .tablero-reparto {
+        margin-left: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        margin-right: calc(-.5 * var(--bs-gutter-x, 1.5rem));
+        padding-left: calc(.5 * var(--bs-gutter-x, 1.5rem));
+        padding-right: calc(.5 * var(--bs-gutter-x, 1.5rem));
+        scroll-snap-type: x mandatory;
+        scroll-padding-left: calc(.5 * var(--bs-gutter-x, 1.5rem));
+    }
+
+    .columna-reparto {
+        flex-basis: 280px;
+        min-height: 240px;
+        scroll-snap-align: start;
+    }
+}
+
+/* ---------- Aviso tras reasignar, con Deshacer ---------- */
+
+.aviso-reparto {
+    position: fixed;
+    left: 50%;
+    bottom: 1.75rem;
+    z-index: 1080;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: calc(100vw - 1.5rem);
+    padding: .75rem .75rem .75rem 1rem;
+    border-radius: 12px;
+    background-color: #1c1917;
+    color: #ffffff;
+    font-size: .875rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+    transition: opacity .3s;
+}
+
+[data-bs-theme="dark"] .aviso-reparto {
+    background-color: #f5f5f4;
+    color: #1c1917;
+}
+
+/* El aviso flotante lleva alert-dismissible (para el data-bs-dismiss) pero su X va en la fila, junto
+   al texto, no en la esquina tapándolo */
+.aviso-reparto.alert-dismissible .btn-close {
+    position: static;
+    flex-shrink: 0;
+    padding: .5rem;
+}
+
+.aviso-reparto form {
+    margin: 0;
+}
+
+.aviso-reparto-deshacer {
+    min-height: 36px;
+    padding: 0 .25rem;
+    border: 0;
+    background: none;
+    color: #5eead4;
+    font-weight: 600;
+}
+
+[data-bs-theme="dark"] .aviso-reparto-deshacer {
+    color: #0f766e;
+}
+
+[data-bs-theme="dark"] .aviso-reparto .btn-close-white {
+    filter: none;
+}
+
+/* Tecla del atajo para deshacer el borrado de una tarea, dentro del botón Deshacer */
+.atajo-deshacer {
+    margin-left: .375rem;
+    padding: .0625rem .375rem;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    font-size: .75rem;
+    font-weight: 500;
+    opacity: .8;
+}
+
+.aviso-reparto.oculto {
+    opacity: 0;
+    pointer-events: none;
+}
+
+@media (min-width: 992px) {
+    .aviso-reparto {
+        left: calc(50% + 128px);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .aviso-reparto {
+        bottom: 6rem;
+    }
+}
+
+/* ---------- Etiqueta con el perfil y la base de datos (fuera de producción) ---------- */
+
+.etiqueta-entorno {
+    align-self: center;
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--bs-warning-text-emphasis);
+    background-color: var(--bs-warning-bg-subtle);
+    border: 1px solid var(--bs-warning-border-subtle);
+    cursor: help;
+}
+
+/* En escritorio, bajo el logo de la columna del menú */
+@media (min-width: 992px) {
+    .menu-lateral .etiqueta-entorno {
+        align-self: flex-start;
+        max-width: 100%;
+        margin: -1rem 0 0 calc(.5rem + 30px + .625rem);
+    }
+}
+
+/* En los móviles más estrechos la barra de arriba (logo, lupa, tema, ES · EN y avatar) no deja
+   sitio para la etiqueta: se oculta para que no se salga el avatar */
+@media (max-width: 419.98px) {
+    .menu-lateral .etiqueta-entorno {
+        display: none;
+    }
+}
+
+/* En el login y el registro, bajo el logo de la tarjeta */
+.tarjeta-acceso .etiqueta-entorno {
+    display: inline-block;
+    max-width: 100%;
+    margin: -1rem 0 1.5rem;
+}
+
+/* Versión de la aplicación, abajo a la derecha de la tarjeta del login */
+.version-app {
+    font-size: .7rem;
+}
+
+/* Botones «Entrar con GitHub / Google» del login y del registro */
+.botones-oauth {
+    display: grid;
+    gap: .5rem;
+}
+
+.boton-oauth {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+}
+
+/* Línea con texto en medio entre los botones de GitHub / Google y el formulario */
+.separador-acceso {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin: 1.25rem 0;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+}
+
+.separador-acceso::before,
+.separador-acceso::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+/* Responsables de una tarea compartida: avatares solapados, como en el tablero de GitHub */
+.tarjeta-reparto-responsables,
+.avatares-responsables {
+    display: inline-flex;
+    align-items: center;
+}
+
+.tarjeta-reparto-responsables .avatar + .avatar,
+.avatares-responsables .avatar + .avatar {
+    margin-left: -0.4rem;
+    box-shadow: 0 0 0 2px var(--bs-body-bg);
+}
+
+/* Hito de una tarea en los listados del equipo: una banderita con su nombre */
+.etiqueta-hito {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    margin-left: 0.25rem;
+    padding: 0 0.4rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 1rem;
+    font-size: 0.8em;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+/* Pestaña «Hitos»: una tarjeta por hito con su barra de progreso */
+.hito-tarjeta.hito-cerrado { opacity: 0.75; }
+.hito-tarjeta .progress { height: 0.5rem; }
+
+/* Vista de estados del equipo (kanban por estado): las columnas se reparten el ancho, como en GitHub Projects */
+.tablero-estados .columna-estado {
+    flex: 1 1 260px;
+    min-width: 240px;
+}
+
+/* Título que enlaza a la edición de la tarea (Estados y Reparto) */
+a.tarjeta-reparto-titulo {
+    color: inherit;
+    text-decoration: none;
+}
+
+a.tarjeta-reparto-titulo:hover {
+    text-decoration: underline;
+}
+
+.tarjeta-estado-detalles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem;
+}
+
+.tarjeta-estado-detalles:empty {
+    display: none;
+}
+
+/* Dónde caerá la tarjeta que se arrastra en el tablero */
+.marca-soltar {
+    height: 3px;
+    margin: -1px 0;
+    border-radius: 2px;
+    background-color: var(--acento);
+}
+
+/* Cronograma del equipo: una columna con los títulos y una rejilla con un día por columna */
+.cronograma {
+    --ancho-titulo-cronograma: 14rem;
+    margin-bottom: 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 12px;
+}
+
+.cronograma-cabecera,
+.fila-cronograma {
+    display: grid;
+    grid-template-columns: var(--ancho-titulo-cronograma) minmax(36rem, 1fr);
+    align-items: center;
+}
+
+.cronograma-cabecera {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    border-bottom: 1px solid var(--bs-border-color);
+    background-color: var(--menu-fondo);
+    font-size: .8rem;
+    font-weight: 600;
+}
+
+.cronograma-columna-titulo,
+.titulo-cronograma {
+    padding: .35rem .6rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.titulo-cronograma {
+    color: inherit;
+    text-decoration: none;
+}
+
+.titulo-cronograma:hover {
+    text-decoration: underline;
+}
+
+.pista-cronograma {
+    display: grid;
+    grid-template-columns: repeat(var(--dias-cronograma), minmax(0, 1fr));
+    align-items: center;
+    height: 100%;
+    min-height: 2.25rem;
+    /* Una línea al principio de cada semana */
+    background-image: linear-gradient(to right, var(--bs-border-color) 1px, transparent 1px);
+    background-size: calc(100% / var(--dias-cronograma) * 7) 100%;
+}
+
+.semana-cronograma {
+    padding: .35rem .4rem;
+}
+
+.cronograma-cuerpo {
+    position: relative;
+    min-width: calc(var(--ancho-titulo-cronograma) + 36rem);
+}
+
+.capa-cronograma {
+    position: absolute;
+    inset: 0 0 0 var(--ancho-titulo-cronograma);
+    display: grid;
+    grid-template-columns: repeat(var(--dias-cronograma), minmax(0, 1fr));
+    pointer-events: none;
+    z-index: 2;
+}
+
+.linea-hoy {
+    grid-row: 1;
+    justify-self: center;
+    width: 2px;
+    background-color: #dc2626;
+}
+
+.marca-hito {
+    grid-row: 1;
+    justify-self: end;
+    width: 0;
+    border-right: 2px dashed var(--acento);
+}
+
+.marca-hito span {
+    position: absolute;
+    top: 0;
+    transform: translateX(-100%);
+    padding: 0 .3rem;
+    border-radius: 4px;
+    background-color: var(--acento);
+    color: #fff;
+    font-size: .7rem;
+    white-space: nowrap;
+}
+
+.grupo-cronograma {
+    margin: 0;
+    padding: .4rem .6rem;
+    border-top: 1px solid var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+.filas-cronograma {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.fila-cronograma + .fila-cronograma {
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.barra-cronograma {
+    display: flex;
+    align-items: center;
+    height: 1.5rem;
+    margin: 0 1px;
+    padding: 0 .25rem;
+    border-radius: 6px;
+    background-color: #3b82f6;
+    overflow: hidden;
+}
+
+.barra-cronograma.barra-cerrada {
+    background-color: var(--bs-secondary-color);
+    opacity: .6;
+}
+
+.barra-cronograma.barra-retrasada {
+    background-color: #dc2626;
+}
+
+/* Sigue antes o después de lo que se ve */
+.barra-cronograma.corta-antes {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.barra-cronograma.corta-despues {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.navegacion-cronograma {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .4rem;
+    margin-bottom: .75rem;
+}
+
+/* Columna «En progreso» con más tareas que el límite del equipo */
+.columna-estado.columna-sobre-limite {
+    outline: 2px solid #f59e0b;
+    outline-offset: -2px;
+}
+
+.columna-sobre-limite .columna-reparto-contador {
+    background-color: #f59e0b;
+    color: #000;
+}
+
+/* Número de la issue de GitHub de una tarea sincronizada */
+.enlace-issue {
+    font-size: .8rem;
+    color: var(--bs-secondary-color);
+    text-decoration: none;
+    white-space: nowrap;
+    margin-left: .25rem;
+}
+.enlace-issue:hover {
+    text-decoration: underline;
+}
+
+/* Pestaña GitHub: al volver a la sección del tablero (#tablero) tras guardar, que su título no quede
+   debajo de la barra superior del móvil */
+#tablero {
+    scroll-margin-top: 5rem;
+}
+
+/* «Saltar al contenido»: con el foco, sale arriba a la izquierda, encima del menú */
+.saltar-contenido:focus {
+    position: fixed;
+    top: .5rem;
+    left: .5rem;
+    z-index: 2000;
+    padding: .5rem 1rem;
+    background: var(--bs-body-bg);
+    color: var(--bs-link-color);
+    border: 2px solid var(--bs-primary);
+    border-radius: .375rem;
+}
+
+/* La zona principal recibe el foco al saltar a ella: sin el contorno del foco */
+#contenido:focus {
+    outline: none;
+}
+
+/* «Asignadas a mí en equipos» en Mis tareas: una fila por tarea que, en pantallas estrechas,
+   pasa los detalles (prioridad, estado, fechas) a la línea de abajo en lugar de desbordar */
+.asignadas-equipos {
+    margin-bottom: 1.25rem;
+    padding: .75rem 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+}
+
+.asignadas-equipos summary {
+    font-weight: 600;
+    cursor: pointer;
+    padding: .25rem 0;
+}
+
+.asignada-equipo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    padding: .5rem 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.asignada-titulo {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.asignada-detalles {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+}
+
+@media (max-width: 767.98px) {
+    .asignada-detalles {
+        flex-basis: 100%;
+    }
+}
+
+/* Contador de caracteres de las descripciones (interfaz.js), alineado a la derecha bajo el campo */
+.contador-caracteres {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.contador-caracteres.casi-lleno {
+    color: var(--bs-warning-text-emphasis);
+    font-weight: 600;
+}
+
+/* Migas de pan de los formularios y de la página de una tarea (breadcrumb de Bootstrap). En el móvil
+   las migas pasan a otra línea si no caben, y un título largo se parte en lugar de desbordar */
+.migas .breadcrumb {
+    margin-bottom: .5rem;
+    font-size: .875rem;
+    row-gap: .125rem;
+}
+
+.migas .breadcrumb-item {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.migas .breadcrumb-item a {
+    text-decoration: none;
+}
+
+.migas .breadcrumb-item a:hover {
+    text-decoration: underline;
+}
+
+/* Miembros del equipo en el móvil: cada fila de la tabla es una tarjeta, con el nombre, el email,
+   las tareas pendientes y las acciones del líder uno debajo de otro, sin desplazar en horizontal */
+@media (max-width: 767.98px) {
+    .tabla-miembros thead {
+        display: none;
+    }
+
+    .tabla-miembros,
+    .tabla-miembros tbody,
+    .tabla-miembros tr,
+    .tabla-miembros td {
+        display: block;
+        width: 100%;
+    }
+
+    .tabla-miembros tr {
+        padding: .5rem 0;
+        border-bottom: 1px solid var(--bs-border-color);
+    }
+
+    .tabla-miembros td {
+        border: 0;
+        padding: .125rem .5rem;
+    }
+
+    /* Las acciones del líder (text-nowrap de Bootstrap lleva !important) pasan de línea si no caben */
+    .tabla-miembros td.text-nowrap {
+        white-space: normal !important;
+    }
+}
+
+/* ---------- Acciones en lote de Mis tareas ---------- */
+
+/* Barra que aparece abajo al marcar tareas, con el mismo aspecto que los avisos con Deshacer */
+.barra-lote {
+    position: fixed;
+    left: 50%;
+    bottom: 1.75rem;
+    z-index: 1070;
+    transform: translateX(-50%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: max-content;
+    max-width: calc(100vw - 1.5rem);
+    padding: .5rem .75rem .5rem 1rem;
+    border-radius: 12px;
+    background-color: #1c1917;
+    color: #ffffff;
+    font-size: .875rem;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
+}
+
+.barra-lote[hidden] {
+    display: none;
+}
+
+.barra-lote-contador {
+    font-weight: 600;
+    margin-right: .25rem;
+}
+
+[data-bs-theme="dark"] .barra-lote {
+    background-color: #f5f5f4;
+    color: #1c1917;
+}
+
+[data-bs-theme="dark"] .barra-lote .btn-close-white {
+    filter: none;
+}
+
+.barra-lote .btn {
+    min-height: 36px;
+}
+
+.barra-lote .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+}
+
+.casilla-lote,
+.casilla-lote-todas {
+    margin: 0 .25rem 0 0;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.tabla-tareas > tbody > tr.fila-seleccionada > td {
+    background-color: var(--bs-primary-bg-subtle);
+}
+
+/* Que la barra no tape las últimas tareas */
+body.con-barra-lote #contenido {
+    padding-bottom: 7rem;
+}
+
+@media (min-width: 992px) {
+    .barra-lote {
+        left: calc(50% + 128px);
+        max-width: calc(100vw - 256px - 1.5rem);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .barra-lote {
+        bottom: 6rem;
+    }
+
+    body.con-barra-lote #contenido {
+        padding-bottom: 12rem;
+    }
+}
+
+@media (max-width: 1199.98px) {
+    /* En las tarjetas, la casilla con más área táctil */
+    .tabla-tareas .casilla-lote {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .tabla-tareas > tbody > tr.fila-seleccionada {
+        background-color: var(--bs-primary-bg-subtle);
+    }
+}
+
+/* ---------- Vista previa del Markdown (pestañas Escribir / Vista previa) ---------- */
+
+.pestanas-markdown {
+    display: flex;
+    gap: .25rem;
+    margin: .25rem 0 .375rem;
+}
+
+.pestana-markdown {
+    min-height: 36px;
+    padding: .25rem .75rem;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: none;
+    color: var(--bs-secondary-color);
+    font-size: .875rem;
+    font-weight: 500;
+}
+
+.pestana-markdown:hover {
+    color: var(--bs-body-color);
+}
+
+.pestana-markdown[aria-selected="true"] {
+    border-color: var(--bs-border-color);
+    background-color: var(--bs-tertiary-bg);
+    color: var(--bs-body-color);
+}
+
+.vista-previa-markdown {
+    padding: .5rem .75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+}
+
+.vista-previa-markdown > :last-child {
+    margin-bottom: 0;
+}
+
+/* ---------- Aviso flotante con el mensaje de éxito (fragments :: javascript) ---------- */
+
+/* Mismo aspecto y sitio que los avisos con Deshacer. Si también está el de Deshacer de un
+   borrado, este sube para no taparlo */
+body:has(.aviso-deshacer) .aviso-flotante {
+    bottom: 5.5rem;
+}
+
+@media (max-width: 991.98px) {
+    body:has(.aviso-deshacer) .aviso-flotante {
+        bottom: 9.75rem;
+    }
+}
+
+/* En la tabla (de 1200 px en adelante), la columna del título no se estrecha tanto como para
+   partir los títulos palabra a palabra, ahora que lleva también la casilla de selección; hasta
+   1400 px las fechas pasan de línea para dejarle sitio */
+@media (min-width: 1200px) {
+    .tabla-tareas > thead > tr > th:first-child,
+    .tabla-tareas .celda-titulo {
+        min-width: 9rem;
+    }
+}
+
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    .tabla-tareas .celda-fechas {
+        white-space: normal;
+        min-width: 6.5rem;
+    }
+}
+
+/* En el móvil los chips se desplazan en horizontal: «Quitar filtros» va el primero, para que se
+   vea sin desplazar que hay filtros recordados puestos (Mis tareas y Estados) */
+@media (max-width: 767.98px) {
+    .chips .chip-quitar-filtros {
+        order: -1;
+    }
+}
+
+/* ---------- Detalle de una tarea de equipo ---------- */
+
+.detalle-tarea-titulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    overflow-wrap: anywhere;
+}
+
+/* Los datos en dos columnas (nombre y valor); en el móvil, cada nombre encima de su valor */
+.datos-tarea {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: .625rem 1rem;
+    margin: 1.25rem 0 0;
+    max-width: 48rem;
+}
+
+.datos-tarea dt {
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+}
+
+.datos-tarea dd {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .75rem;
+}
+
+.estado-tarea-texto,
+.responsable-detalle {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+}
+
+@media (max-width: 575.98px) {
+    .datos-tarea {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .125rem;
+    }
+
+    .datos-tarea dd {
+        margin-bottom: .625rem;
+    }
+}
+
+/* ---------- Aviso de tareas vencidas o para hoy en «Tareas» del menú ---------- */
+
+.contador-vencidas {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 .375rem;
+    border-radius: 1rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    line-height: 1;
+    background-color: var(--bs-danger);
+    color: #fff;
+}
+
+.menu-enlace .contador-vencidas {
+    margin-left: auto;
+}
+
+/* En la barra inferior, sobre la esquina del icono */
+.barra-inferior a {
+    position: relative;
+}
+
+.barra-inferior .contador-vencidas {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 4px);
+    min-width: 1.125rem;
+    height: 1.125rem;
+    font-size: .625rem;
+    box-shadow: 0 0 0 2px var(--menu-fondo, var(--bs-body-bg));
+}
+
+/* Número de un chip de filtro («Solo vencidas 2») */
+.chip-numero {
+    display: inline-block;
+    min-width: 1.125rem;
+    margin-left: .125rem;
+    padding: 0 .3rem;
+    border-radius: 1rem;
+    font-size: .6875rem;
+    font-weight: 600;
+    text-align: center;
+    background-color: rgba(var(--bs-danger-rgb), .15);
+    color: var(--bs-danger-text-emphasis);
+}
+
+/* ---------- Estados vacíos con guía (fragments :: estadoVacio) ---------- */
+
+.estado-vacio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .75rem;
+    max-width: 30rem;
+    margin: 2rem auto;
+    padding: 2rem 1.5rem;
+    border: 1px dashed var(--bs-border-color);
+    border-radius: .75rem;
+    text-align: center;
+}
+
+.estado-vacio-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background-color: rgba(var(--acento-rgb), .12);
+    color: var(--acento);
+}
+
+.estado-vacio-icono svg {
+    width: 1.75rem;
+    height: 1.75rem;
+}
+
+.estado-vacio-titulo {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.estado-vacio-frase {
+    margin: .25rem 0 0;
+    color: var(--bs-secondary-color);
+}
+
+/* Compacto: en una línea, encima del tablero de Estados */
+.estado-vacio-compacto {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    max-width: none;
+    margin: 0 0 1rem;
+    padding: .75rem 1rem;
+    text-align: left;
+}
+
+.estado-vacio-compacto .estado-vacio-icono {
+    width: 2.25rem;
+    height: 2.25rem;
+}
+
+.estado-vacio-compacto .estado-vacio-icono svg {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+.estado-vacio-compacto .estado-vacio-texto {
+    flex: 1 1 12rem;
+}
+
+@media (max-width: 575.98px) {
+    .estado-vacio {
+        margin: 1.25rem 0;
+        padding: 1.5rem 1rem;
+    }
+}
+
+/* Primera línea de la descripción en Mis tareas: enlace al detalle de la tarea, sin pinta de enlace
+   hasta pasar el ratón */
+.enlace-descripcion {
+    text-decoration: none;
+}
+
+.enlace-descripcion:hover,
+.enlace-descripcion:focus-visible {
+    color: var(--bs-body-color) !important;
+    text-decoration: underline;
+}
+
+/* ---------- Paleta para buscar en toda la app (Ctrl/⌘+K) ---------- */
+
+/* Botón del menú: en el móvil, una lupa en la barra superior; en escritorio, un campo de búsqueda */
+.menu-buscar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0 .625rem;
+    border: 0;
+    border-radius: .5rem;
+    background: none;
+    color: var(--menu-texto);
+    font-size: .875rem;
+}
+
+.menu-buscar:hover {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+}
+
+/* En el móvil, la lupa empuja a la derecha el tema y el usuario */
+.menu-buscar ~ .menu-pie {
+    margin-left: 0;
+}
+
+.menu-buscar-texto,
+.menu-buscar-atajo {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .menu-buscar {
+        justify-content: flex-start;
+        min-height: 38px;
+        margin: -.75rem 0 0;
+        border: 1px solid var(--bs-border-color);
+        background-color: var(--bs-body-bg);
+    }
+
+    .menu-buscar:hover {
+        background-color: var(--bs-body-bg);
+        border-color: var(--bs-secondary-color);
+    }
+
+    .menu-buscar-texto {
+        display: inline;
+        flex: 1;
+        text-align: left;
+    }
+
+    .menu-buscar-atajo {
+        display: inline;
+        padding: .125rem .375rem;
+        font-size: .6875rem;
+        color: var(--bs-secondary-color);
+        background-color: var(--bs-tertiary-bg);
+        border: 1px solid var(--bs-border-color);
+    }
+
+    .menu-buscar ~ .menu-pie {
+        margin-top: auto;
+    }
+}
+
+.paleta-dialogo {
+    max-width: 36rem;
+    margin-top: 12vh;
+}
+
+@media (max-width: 575.98px) {
+    .paleta-dialogo {
+        margin-top: 0;
+    }
+}
+
+.paleta-cabecera {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    padding: .5rem .75rem .5rem 1rem;
+    border-bottom: 1px solid var(--bs-border-color);
+    color: var(--bs-secondary-color);
+}
+
+.paleta-campo {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--bs-body-color);
+    font-size: 1rem;
+}
+
+.paleta-campo::-webkit-search-cancel-button {
+    display: none;
+}
+
+.paleta-resultados {
+    list-style: none;
+    margin: 0;
+    padding: .375rem;
+}
+
+.paleta-opcion {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: .375rem .625rem;
+    border-radius: .5rem;
+    cursor: pointer;
+}
+
+.paleta-opcion[aria-selected="true"] {
+    background-color: var(--acento-suave);
+}
+
+.paleta-icono {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    color: var(--bs-secondary-color);
+}
+
+.paleta-titulo {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.paleta-detalle {
+    margin-left: auto;
+    padding-left: .5rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
+.paleta-vacio {
+    margin: 0;
+    padding: 1.25rem 1rem;
+    color: var(--bs-secondary-color);
+    text-align: center;
+}
+
+.paleta-pie {
+    gap: 1rem;
+    margin: 0;
+    padding: .5rem 1rem;
+    border-top: 1px solid var(--bs-border-color);
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+}
+
+/* ---------- Vista Hoy ---------- */
+
+.grupo-hoy + .grupo-hoy {
+    margin-top: 1.75rem;
+}
+
+.grupo-hoy-titulo {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: .25rem;
+}
+
+.fila-hoy {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    padding: .625rem 0;
+    border-top: 1px solid var(--bs-border-color-translucent);
+}
+
+.fila-hoy .boton-destacada {
+    margin-top: .125rem;
+}
+
+.fila-hoy-texto {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.fila-hoy-titulo {
+    font-weight: 500;
+    color: var(--bs-body-color);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.fila-hoy-titulo:hover,
+.fila-hoy-titulo:focus-visible {
+    text-decoration: underline;
+}
+
+.fila-hoy-detalles {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem .5rem;
+}
+
+/* Círculo para marcar como hecha, como en las apps de tareas: al pasar el ratón sale el visto */
+.boton-hecha {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: .125rem;
+    padding: 0;
+    border: 2px solid var(--bs-secondary-color);
+    border-radius: 50%;
+    background: transparent center / 70% no-repeat;
+    cursor: pointer;
+}
+
+.boton-hecha:hover,
+.boton-hecha:focus-visible {
+    border-color: var(--bs-success);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23198754'%3E%3Cpath d='M13.485 3.929a1 1 0 0 1 .086 1.412l-6 7a1 1 0 0 1-1.46.054l-3-3a1 1 0 1 1 1.414-1.414l2.243 2.242 5.305-6.208a1 1 0 0 1 1.412-.086z'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 575.98px) {
+    .fila-hoy-detalles {
+        flex-basis: 100%;
+    }
+}
+
+/* En pantallas táctiles, el círculo un poco más grande para acertar con el dedo */
+@media (pointer: coarse) {
+    .boton-hecha {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+}
+
+/* ---------- Subtareas (casillas «- [ ]» de la descripción) ---------- */
+
+/* Contador «2/5» en las filas y las tarjetas; verde con todas hechas */
+.contador-subtareas {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-right: .375rem;
+    font-size: .75rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.contador-subtareas.completo {
+    color: var(--bs-success-text-emphasis);
+}
+
+/* Barra de progreso del detalle */
+.progreso-subtareas {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    max-width: 28rem;
+    margin-bottom: .75rem;
+}
+
+.progreso-subtareas .progress {
+    flex: 1;
+    height: .375rem;
+}
+
+.progreso-subtareas .progress-bar {
+    transition: width .2s ease;
+}
+
+.progreso-subtareas.completo .progress-bar {
+    background-color: var(--bs-success);
+}
+
+.progreso-subtareas small {
+    white-space: nowrap;
+}
+
+/* Casillas de la descripción: sin viñeta, alineadas con el texto y con área táctil suficiente */
+.descripcion-tarea li.subtarea {
+    list-style: none;
+    margin-left: -1.25rem;
+}
+
+.descripcion-tarea .casilla-subtarea {
+    /* Borde con contraste suficiente (el de Bootstrap apenas se ve sin marcar) */
+    border-color: var(--bs-secondary-color);
+    margin: 0 .5rem 0 0;
+    vertical-align: -.15em;
+    cursor: pointer;
+}
+
+.descripcion-tarea .casilla-subtarea:disabled {
+    cursor: default;
+    opacity: 1;
+}
+
+.descripcion-tarea li.subtarea > p {
+    display: inline;
+}
+
+@media (pointer: coarse) {
+    .descripcion-tarea .casilla-subtarea {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .descripcion-tarea li.subtarea {
+        padding: .25rem 0;
+    }
+}
+
+/* ---------- Cuenta conectada con GitHub (pie del panel izquierdo y menú de usuario en el móvil) ---------- */
+
+.menu-github {
+    align-items: center;
+    gap: .625rem;
+    min-height: 44px;
+    padding: .375rem .625rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: .5rem;
+    font-size: .8125rem;
+    line-height: 1.2;
+    color: var(--menu-texto);
+    text-decoration: none;
+}
+
+.menu-github:hover,
+.menu-github:focus-visible {
+    background-color: rgba(var(--bs-body-color-rgb), .05);
+    color: var(--menu-texto);
+}
+
+.menu-github .icono-github {
+    flex-shrink: 0;
+}
+
+.menu-github-texto {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-weight: 500;
+}
+
+.menu-github-texto small {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-weight: 400;
+    color: var(--bs-secondary-color);
+}
+
+/* Punto verde de «conectado» */
+.punto-conectado {
+    flex-shrink: 0;
+    width: .5rem;
+    height: .5rem;
+    margin-left: auto;
+    border-radius: 50%;
+    background-color: var(--bs-success);
+    box-shadow: 0 0 0 3px rgba(var(--bs-success-rgb), .2);
+}
+
+.menu-github-movil {
+    display: flex;
+    align-items: center;
+    gap: .625rem;
+    line-height: 1.25;
+}
+
+/* ---------- Tarjetas de los equipos: lo mismo que cada fila de Mis tareas ---------- */
+
+/* Primera línea de la descripción en las tarjetas de Estados, en dos líneas como mucho */
+.tarjeta-descripcion {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    margin: .125rem 0 .25rem;
+    font-size: .75rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+/* Reparto: las tareas hechas, tachadas como en la lista */
+.tarjeta-hecha .tarjeta-reparto-titulo {
+    color: var(--bs-secondary-color);
+    text-decoration: line-through;
+}
+
+/* La estrella pulsable en la cabecera de la tarjeta (el título ocupa el resto de la fila) */
+.tarjeta-reparto-cabecera .boton-destacada {
+    line-height: 1;
+}
+
+/* ---------- Cambiar el título en la lista (tituloEnLinea.js) ---------- */
+
+/* Lápiz junto al título de Mis tareas: aparece al pasar el ratón o con el foco en la fila; en
+   pantallas táctiles, donde no hay ratón encima, se ve siempre */
+.boton-cambiar-titulo.boton-icono {
+    opacity: 0;
+    vertical-align: middle;
+}
+
+tr:hover .boton-cambiar-titulo.boton-icono,
+tr:focus-within .boton-cambiar-titulo.boton-icono {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .boton-cambiar-titulo.boton-icono {
+        opacity: .7;
+    }
+}
+
+/* El campo ocupa el sitio del título; en la tarjeta, la cabecera deja bajar el error a otra línea */
+.campo-titulo {
+    display: inline-block;
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    font-weight: 500;
+}
+
+/* En la fila va detrás de la casilla de selección y la estrella (unos 3.5rem), sin pasar de línea */
+.celda-titulo .campo-titulo {
+    width: min(22rem, calc(100% - 3.5rem));
+}
+
+/* Mientras se escribe, el lápiz sobra */
+.celda-titulo:has(.campo-titulo) .boton-cambiar-titulo {
+    display: none;
+}
+
+.tarjeta-reparto-cabecera:has(.campo-titulo) {
+    flex-wrap: wrap;
+}
+
+.tarjeta-reparto-cabecera .campo-titulo {
+    font-size: .8125rem;
+}
+
+.error-titulo {
+    flex-basis: 100%;
+    color: var(--bs-form-invalid-color);
+    font-size: .75rem;
+}
+
+.error-titulo:empty {
+    display: none;
+}
+
+
+/* ---------- Estadísticas de tareas (fragmentos barraEstadisticas y leyendaEstadisticas) ---------- */
+
+/* Barra algo más alta que la de Bootstrap para que quepa el número de cada parte */
+.barra-estadisticas .progress-stacked {
+    --bs-progress-height: 1.5rem;
+    --bs-progress-font-size: .8125rem;
+    margin-bottom: .375rem;
+}
+
+/* Cuadrado de color de la leyenda: el color lo pone text-bg-success / text-bg-warning */
+.muestra-leyenda {
+    display: inline-block;
+    width: .875rem;
+    height: .875rem;
+    margin-right: .25rem;
+    vertical-align: -.125rem;
+    border-radius: var(--bs-border-radius-sm);
+}
+
+.fila-estadisticas + .fila-estadisticas {
+    margin-top: 1.25rem;
+}
+
+/* Gráficas de las estadísticas (graficasEstadisticas.html): una sección con h2 por gráfica */
+.grafica-estadisticas {
+    margin-top: 2rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+/* Una barra: etiqueta, barra y número */
+.fila-grafica {
+    display: grid;
+    grid-template-columns: minmax(7rem, 11rem) 1fr 2.5rem;
+    gap: .5rem;
+    align-items: center;
+    margin-bottom: .375rem;
+    font-size: .875rem;
+}
+
+.fila-grafica .progress {
+    height: 1rem;
+}
+
+.fila-grafica-valor {
+    font-weight: 600;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Carga por miembro: una barra apilada por fila */
+.fila-carga + .fila-carga {
+    margin-top: .875rem;
+}
+
+.barra-carga {
+    --bs-progress-height: 1rem;
+    margin-bottom: .25rem;
+}
+
+/* Número de tareas vencidas */
+.numero-destacado {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Evolución semanal: Chart.js necesita un contenedor con alto fijo y position: relative
+   para ajustar el canvas. Empieza oculto (hidden) y lo muestra estadisticas.js */
+.lienzo-evolucion {
+    position: relative;
+    height: 16rem;
+    margin-bottom: 0.75rem;
+}
+
+.datos-evolucion summary {
+    cursor: pointer;
+    color: var(--bs-link-color);
+}
+
+.datos-evolucion table {
+    margin-top: 0.5rem;
+    font-variant-numeric: tabular-nums;
+}

@@ -9,8 +9,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -51,13 +54,13 @@ public class UsuarioWebTest {
         // WHEN, THEN
         // Realizamos una petición POST al login pasando los datos
         // esperados en el mock, la petición devolverá una redirección a la
-        // URL con las tareas del usuario
+        // vista Hoy del usuario, la página de inicio de la app
 
         this.mockMvc.perform(post("/login")
                         .param("eMail", "ana.garcia@gmail.com")
                         .param("password", "12345678"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/usuarios/1/tareas"));
+                .andExpect(redirectedUrl("/usuarios/1/hoy"));
     }
 
     @Test
@@ -109,5 +112,18 @@ public class UsuarioWebTest {
                         .param("eMail","ana.garcia@gmail.com")
                         .param("password","12345678"))
                 .andExpect(content().string(containsString("El usuario está bloqueado")));
+    }
+
+    @Test
+    public void elLoginEnlazaACrearCuentaYElRegistroAlLogin() throws Exception {
+        this.mockMvc.perform(get("/login"))
+                .andExpect(content().string(allOf(
+                        containsString("<a href=\"/registro\">Crear cuenta</a>"),
+                        not(containsString("Ir a registro")))));
+
+        this.mockMvc.perform(get("/registro"))
+                .andExpect(content().string(allOf(
+                        containsString("<a href=\"/login\">Ya tengo cuenta</a>"),
+                        not(containsString("Ir a login")))));
     }
 }

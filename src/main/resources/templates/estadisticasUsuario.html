@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+
+<head th:replace="fragments :: head (titulo=#{estadisticas.titulo})"></head>
+
+<body>
+
+<nav th:replace="fragments :: menu (usuario=${usuario}, logeado=true)"></nav>
+
+<div class="container-fluid">
+
+    <div class="cabecera-pagina">
+        <div>
+            <h1 th:text="#{estadisticas.titulo}">Estadísticas</h1>
+            <p th:text="#{estadisticas.soloPersonales}"></p>
+        </div>
+        <nav th:replace="fragments :: selectorVista (urlLista=${'/usuarios/' + usuario.id + '/tareas'},
+             urlCalendario=${'/usuarios/' + usuario.id + '/calendario'}, activa='estadisticas',
+             urlEstadisticas=${'/usuarios/' + usuario.id + '/estadisticas'})"></nav>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 col-xl-6">
+            <ul th:replace="fragments :: leyendaEstadisticas"></ul>
+
+            <section class="fila-estadisticas" aria-labelledby="titulo-mis-tareas">
+                <h2 id="titulo-mis-tareas" class="h6 mb-2" th:text="#{estadisticas.misTareas}">Mis tareas</h2>
+                <div th:replace="fragments :: barraEstadisticas (estadisticas=${estadisticas})"></div>
+            </section>
+
+            <!--/* Gráficas personales: sin carga por miembro, que solo tiene sentido en un equipo */-->
+            <section th:replace="graficasEstadisticas :: graficaVencimientos (vencimientos=${graficas.vencimientos})"></section>
+            <section th:replace="graficasEstadisticas :: graficaCategorias (categorias=${graficas.categorias})"></section>
+            <section th:replace="graficasEstadisticas :: graficaAntiguedad (antiguedad=${graficas.antiguedad})"></section>
+            <section th:replace="graficasEstadisticas :: graficaEvolucion (evolucion=${graficas.evolucion})"></section>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+<th:block th:replace="graficasEstadisticas :: scriptsGraficas"></th:block>
+
+</body>
+</html>
