@@ -221,6 +221,22 @@ public class CalendarioFiltrosWebTest {
                 + "\"[^>]*>Lista<");
     }
 
+    @Test
+    public void enElEquipoElSelectorCalendarioLlevaLaCategoriaDeEstadosAlCalendario() throws Exception {
+        // GIVEN un equipo con la categoría «Backend»
+        Long usuarioId = usuarioLogeado();
+        EquipoData equipo = equipoService.crearEquipo("Proyecto Web");
+        equipoService.añadirUsuarioAEquipo(equipo.getId(), usuarioId);
+        Long backend = categoriaService.nuevaCategoriaEquipo(equipo.getId(), "Backend").getId();
+
+        // WHEN abre Estados filtrado por «Backend»
+        String html = html("/equipos/" + equipo.getId() + "/estados?categoria=" + backend);
+
+        // THEN «Calendario» lleva al calendario del equipo con esa categoría
+        assertThat(html).containsPattern("href=\"/equipos/" + equipo.getId() + "/calendario\\?categoria=" + backend
+                + "\"[^>]*>Calendario<");
+    }
+
     // Una tarea del equipo, sin asignar, el día dado de diciembre de 2026, en ese estado
     private Long tareaEquipoEnDiciembre(Long equipoId, String titulo, int dia, EstadoTareaEnum estado) {
         TareaData tarea = tareaService.nuevaTareaEquipo(equipoId, List.of(), titulo, null);
