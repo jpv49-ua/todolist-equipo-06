@@ -1,0 +1,79 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.model.EstadoTareaEnum;
+import madstodolist.service.CategoriaService;
+import madstodolist.service.TareaService;
+import madstodolist.service.UsuarioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.LocalDate;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+
+// Filtros por estado y por categoría en el calendario, como en el listado de tareas
+@SpringBootTest
+@AutoConfigureMockMvc
+@Sql(scripts = "/clean-db.sql")
+public class CalendarioFiltrosWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private TareaService tareaService;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @Autowired
+    private CategoriaService categoriaService;
+
+    @MockBean
+    private ManagerUserSession managerUserSession;
+
+    private Long usuarioLogeado() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("user@ua");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuario.getId());
+        return usuario.getId();
+    }
+
+    // Una tarea personal el día dado de diciembre de 2026, en ese estado
+    private Long tareaEnDiciembre(Long usuarioId, String titulo, int dia, EstadoTareaEnum estado) {
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, titulo);
+        tareaService.asignaFechas(tarea.getId(), LocalDate.of(2026, 12, dia), null);
+        tareaService.cambiaEstadoTarea(tarea.getId(), estado);
+        return tarea.getId();
+    }
+
+    private String html(String url) throws Exception {
+        return this.mockMvc.perform(get(url)).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    public void alFiltrarPorUnEstadoSoloSalenLasTareasEnEseEstado() throws Exception {
+        // GIVEN una tarea por hacer y otra en progreso en diciembre
+        Long usuarioId = usuarioLogeado();
+        tareaEnDiciembre(usuarioId, "Lavar coche", 3, EstadoTareaEnum.TODO);
+        tareaEnDiciembre(usuarioId, "Renovar DNI", 4, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN filtra el calendario por «En progreso»
+        String html = html("/usuarios/" + usuarioId + "/calendario?mes=2026-12&estado=IN_PROGRESS");
+
+        // THEN solo sale la que está en progreso
+        assertThat(html).contains("Renovar DNI").doesNotContain("Lavar coche");
+    }
+}
