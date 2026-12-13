@@ -16,6 +16,7 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -75,5 +76,21 @@ public class CalendarioFiltrosWebTest {
 
         // THEN solo sale la que está en progreso
         assertThat(html).contains("Renovar DNI").doesNotContain("Lavar coche");
+    }
+
+    @Test
+    public void alFiltrarPorUnaCategoriaSoloSalenLasTareasConEsaCategoria() throws Exception {
+        // GIVEN una tarea con la categoría «Casa» y otra sin ella en diciembre
+        Long usuarioId = usuarioLogeado();
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        Long lavar = tareaEnDiciembre(usuarioId, "Lavar coche", 3, EstadoTareaEnum.TODO);
+        tareaService.asignaCategorias(lavar, Set.of(casa));
+        tareaEnDiciembre(usuarioId, "Renovar DNI", 4, EstadoTareaEnum.TODO);
+
+        // WHEN filtra el calendario por «Casa»
+        String html = html("/usuarios/" + usuarioId + "/calendario?mes=2026-12&categoria=" + casa);
+
+        // THEN solo sale la que tiene esa categoría
+        assertThat(html).contains("Lavar coche").doesNotContain("Renovar DNI");
     }
 }
