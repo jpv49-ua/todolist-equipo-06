@@ -38,6 +38,14 @@
         <h2 class="calendario-titulo" th:text="${calendario.titulo}">Mes</h2>
     </div>
 
+    <!-- Filtros por categoría y por estado, los mismos chips que en el listado: se combinan entre sí
+         y se quedan en el mes que se está viendo -->
+    <form class="chips" method="get" th:aria-label="#{lista.filtrar}" th:action="@{${urlCalendario}}">
+        <input type="hidden" name="mes" th:value="${mes}"/>
+        <div th:replace="fragments :: desplegableCategoria"></div>
+        <th:block th:replace="fragments :: desplegableEstado"></th:block>
+    </form>
+
     <div class="alert alert-danger" role="alert" th:if="${!#strings.isEmpty(error)}" th:text="${error}"></div>
 
     <!-- Al soltar una tarea en otro día, calendario.js lo envía a su URL con los días que se mueve -->

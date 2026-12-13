@@ -246,6 +246,12 @@ public class TareaController {
         model.addAttribute("urlTareas", "/tareas/");
         // Al pulsar un día se crea una tarea con ese día de inicio
         model.addAttribute("urlNuevaTarea", "/usuarios/" + idUsuario + "/tareas/nueva");
+        // Los chips de filtros: sus categorías y los estados que salen en el calendario (sin descartadas)
+        model.addAttribute("mes", mesMostrado.toString());
+        model.addAttribute("categorias", categoriaService.allCategoriasUsuario(idUsuario));
+        model.addAttribute("categoriaSeleccionada", idCategoria);
+        model.addAttribute("estados", EstadosCalendario.VISIBLES);
+        model.addAttribute("estadoSeleccionado", estado);
         return "calendario";
     }
 
