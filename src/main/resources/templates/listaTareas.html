@@ -30,17 +30,7 @@
          al cambiar cualquiera se envía el formulario con los tres. -->
     <form class="chips" method="get" th:aria-label="#{lista.filtrar}" th:action="@{/usuarios/{id}/tareas(id=${usuario.id})}">
         <th:block th:replace="fragments :: cajaBuscar"></th:block>
-        <div class="filtro-categoria">
-            <span class="punto-color" th:each="categoria : ${categorias}" th:if="${categoria.id == categoriaSeleccionada}"
-                  th:style="'background-color: ' + ${categoria.color.hex}" aria-hidden="true"></span>
-            <label class="visually-hidden" for="filtroCategoria" th:text="#{lista.categoria}">Categoría</label>
-            <select class="form-select chip-select" id="filtroCategoria" name="categoria" onchange="this.form.submit()"
-                    th:classappend="${categoriaSeleccionada != null} ? 'activo'">
-                <option value="" th:text="#{lista.todasCategorias}">Todas las categorías</option>
-                <option th:each="categoria : ${categorias}" th:value="${categoria.id}" th:text="${categoria.nombre}"
-                        th:selected="${categoria.id == categoriaSeleccionada}"></option>
-            </select>
-        </div>
+        <div th:replace="fragments :: desplegableCategoria"></div>
         <th:block th:replace="fragments :: desplegableEstado"></th:block>
         <th:block th:replace="fragments :: desplegableOrden"></th:block>
         <!-- Casillas con forma de chip: al marcarlas o desmarcarlas se envía el formulario -->
