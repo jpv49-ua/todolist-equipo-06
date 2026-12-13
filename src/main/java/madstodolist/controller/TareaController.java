@@ -240,7 +240,9 @@ public class TareaController {
         model.addAttribute("subtitulo", mensajes.texto("calendario.tareasDe",
                 usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail()));
         model.addAttribute("urlCalendario", "/usuarios/" + idUsuario + "/calendario");
-        model.addAttribute("urlLista", "/usuarios/" + idUsuario + "/tareas");
+        // Lista lleva al listado con los mismos filtros (usa los mismos nombres: categoria y estado)
+        String filtros = EstadosCalendario.query(idCategoria, estado);
+        model.addAttribute("urlLista", "/usuarios/" + idUsuario + "/tareas" + (filtros.isEmpty() ? "" : "?" + filtros));
         model.addAttribute("urlEstadisticas", "/usuarios/" + idUsuario + "/estadisticas");
         // Al pulsar una tarea se abre su detalle: /tareas/{id}
         model.addAttribute("urlTareas", "/tareas/");
@@ -253,7 +255,7 @@ public class TareaController {
         model.addAttribute("estados", EstadosCalendario.VISIBLES);
         model.addAttribute("estadoSeleccionado", estado);
         // Para que Hoy y las flechas de mes conserven los filtros
-        model.addAttribute("filtrosCalendario", EstadosCalendario.query(idCategoria, estado));
+        model.addAttribute("filtrosCalendario", filtros);
         return "calendario";
     }
 
