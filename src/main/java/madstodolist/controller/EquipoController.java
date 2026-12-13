@@ -817,7 +817,9 @@ public class EquipoController {
         model.addAttribute("titulo", mensajes.texto("calendario.delEquipo"));
         model.addAttribute("subtitulo", mensajes.texto("calendario.tareasDelEquipo", equipo.getNombre()));
         model.addAttribute("urlCalendario", "/equipos/" + idEquipo + "/calendario");
-        model.addAttribute("urlLista", "/equipos/" + idEquipo + "/estados");
+        // Lista lleva a Estados con la categoría; el estado no, porque allí cada estado es una columna
+        model.addAttribute("urlLista", "/equipos/" + idEquipo + "/estados"
+                + (idCategoria == null ? "" : "?categoria=" + idCategoria));
         // En el calendario del equipo cada tarea lleva los avatares de sus responsables
         model.addAttribute("deEquipo", true);
         // Al pulsar una tarea se abre su detalle: /equipos/{id}/tareas/{idTarea}
