@@ -186,7 +186,14 @@ Para tener en producción los [datos de prueba](#datos-de-prueba) se usa `sql/ca
 - Si la app ya está en marcha, es mejor pararla antes y arrancarla después. Cada migración va en su propia transacción, así que mientras se cargan la app vería tablas a medio crear.
 - Las contraseñas de prueba son triviales (`admin@ua`/`admin`, `123`): no las uses en una instalación a la que pueda acceder cualquiera.
 
-El backup `sql/backup13122026.sql` es de la versión 1.4.0 y trae datos para probar todo lo que ofrece la aplicación: los datos de prueba (ver [Datos de prueba](#datos-de-prueba)) más un equipo privado, *Club de Lectura* (líder `ana@ua`, contraseña del equipo `1234`), con solicitudes de acceso pendiente (`user@ua`), rechazada y aceptada; categorías de todos los colores; hitos en todos los equipos; tareas recurrentes (diaria, semanal y mensual), una vencida y otra sin fechas; y tareas hechas repartidas en las últimas semanas, para que las estadísticas tengan historia. Sus fechas son fijas (las del 13/12/2026), así que con el tiempo las tareas pendientes irán quedando vencidas; para fechas relativas al día de hoy, cargad los datos de prueba con `sql/cargar-bd.sh --datos`. Los backups anteriores (`backup11112026.sql`, de la 1.2.0, y `backup03122026.sql`, de la 1.3.0) necesitan después las migraciones.
+El backup `sql/backup13122026.sql` es de la versión 1.4.0 y trae datos para probar todo lo que ofrece la aplicación: los datos de prueba (ver [Datos de prueba](#datos-de-prueba)) más un equipo privado, *Club de Lectura* (líder `ana@ua`, contraseña del equipo `1234`), con solicitudes de acceso pendiente (`user@ua`), rechazada y aceptada; categorías de todos los colores; hitos en todos los equipos; tareas recurrentes (diaria, semanal y mensual), una vencida y otra sin fechas; y tareas hechas repartidas en las últimas semanas, para que las estadísticas tengan historia. Sus fechas son fijas y están pensadas para verse el **16/12/2026**: ese día hay una tarea vencida, una para hoy, dos para mañana, el hito *Beta* con retraso, etc. Para enseñarlo otro día, después de cargarlo hay que mover sus fechas con `sql/mover-fechas.sql`, indicando los días que hay entre el 16/12/2026 y ese día (conviene hacerlo el mismo día en que se vaya a enseñar):
+
+```
+$ dias=$(( ($(date -d today +%s) - $(date -d 2026-12-16 +%s)) / 86400 ))
+$ docker exec -i postgres-prod psql -U mads mads -1 -v ON_ERROR_STOP=1 -v dias=$dias -f - < sql/mover-fechas.sql
+```
+
+El script solo se lanza una vez por carga del backup: si se lanza dos veces, mueve las fechas el doble. Para datos con fechas relativas al día en que se cargan, sin este paso, están los datos de prueba (`sql/cargar-bd.sh --datos`), aunque tienen menos variedad. Los backups anteriores (`backup11112026.sql`, de la 1.2.0, y `backup03122026.sql`, de la 1.3.0) necesitan después las migraciones.
 
 El backup es un volcado hecho con `--clean`, así que sus primeras órdenes son `DROP`. En una base de datos vacía esas órdenes dan error, pero `psql` sigue con el resto y el volcado se carga bien.
 

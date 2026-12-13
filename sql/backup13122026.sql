@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict K807fAftKytaQtEpTsXSJhDmiViTKgke2afdjg7mon3L38jJZur4VyiXRwEDf1a
+\restrict VwUIRXfL7VJ8kIRiznGLlO3eiEwGK9uMAyylVyPAVV6Au0RXm3qC6HTaXdpjDWU
 
 -- Dumped from database version 13.23 (Debian 13.23-1.pgdg13+1)
 -- Dumped by pg_dump version 13.23 (Debian 13.23-1.pgdg13+1)
@@ -537,11 +537,11 @@ COPY public.equipos (id, nombre, administrador_id, password, limite_en_progreso,
 --
 
 COPY public.hitos (id, nombre, descripcion, fecha_limite, cerrado, equipo_id, github_milestone, github_actualizado_en, github_huella, github_pendiente, actualizado_en) FROM stdin;
-1	Prototipo	Modelo de datos y primeras pantallas	2026-11-29	t	1	\N	\N	\N	f	2026-12-13 19:20:20.614031
-2	Primera versión	Lo mínimo para publicar la web	2026-12-27	f	1	\N	\N	\N	f	2026-12-13 19:20:20.614031
-3	Beta	\N	2026-12-12	f	2	\N	\N	\N	f	2026-12-13 19:20:20.614031
-4	Lanzamiento	Campaña completa lista para el día del lanzamiento	2026-12-27	f	3	\N	\N	\N	f	2026-12-13 19:20:20.802866
-5	Lecturas de enero	\N	2027-01-02	f	4	\N	\N	\N	f	2026-12-13 19:20:20.802866
+1	Prototipo	Modelo de datos y primeras pantallas	2026-12-02	t	1	\N	\N	\N	f	2026-12-16 08:00:00
+2	Primera versión	Lo mínimo para publicar la web	2026-12-30	f	1	\N	\N	\N	f	2026-12-16 08:00:00
+3	Beta	\N	2026-12-15	f	2	\N	\N	\N	f	2026-12-16 08:00:00
+4	Lanzamiento	Campaña completa lista para el día del lanzamiento	2026-12-30	f	3	\N	\N	\N	f	2026-12-16 08:00:00
+5	Lecturas de enero	\N	2027-01-05	f	4	\N	\N	\N	f	2026-12-16 08:00:00
 \.
 
 
@@ -686,76 +686,76 @@ COPY public.tarea_responsable (fk_tarea, fk_usuario) FROM stdin;
 --
 
 COPY public.tareas (id, titulo, usuario_id, descripcion, equipo_id, estado, destacada, prioridad, fecha_inicio, fecha_fin, creada_por_id, github_autor, creada_en, actualizada_en, hito_id, posicion, github_issue, github_actualizada_en, github_huella, github_pendiente, github_pendiente_usuario_id, github_item_id, github_tablero_actualizada_en, github_cerrada_por_pr, github_ajenos, recurrencia, completada_en) FROM stdin;
-36	Organizar la cena del equipo	5	\N	\N	TODO	t	\N	2026-12-23	2026-12-31	5	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-40	Recuperar la contraseña	6	\N	\N	TODO	f	\N	2026-12-14	2026-12-16	6	\N	2026-12-11 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-2	Renovar DNI	1	Pedir cita previa en la web de la policía	\N	TODO	t	ALTA	2026-12-18	2027-01-02	1	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-3	Pedir cita con el dentista	1	\N	\N	IN_PROGRESS	f	ALTA	2026-12-10	2026-12-17	1	\N	2026-12-07 10:00:00	2026-12-10 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-7	Preparar el examen de MADS	3	\N	\N	IN_PROGRESS	t	ALTA	2026-12-03	2026-12-19	3	\N	2026-11-30 10:00:00	2026-12-03 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-23	Revisar los usuarios bloqueados	2	\N	\N	TODO	t	ALTA	2026-12-14	2026-12-15	2	\N	2026-12-11 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-27	Hacer la declaración de la renta	1	Plazo hasta el 30 de junio\n\n- [x] Descargar el borrador\n- [ ] Revisar las deducciones\n- [ ] Presentarla	\N	IN_PROGRESS	t	ALTA	2026-11-28	2027-01-12	1	\N	2026-11-25 10:00:00	2026-11-28 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-55	Leer un libro	1	\N	\N	TODO	f	\N	\N	\N	1	\N	2026-12-10 10:00:00	2026-12-13 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-4	Pagar la matrícula	1	\N	\N	DONE	f	\N	2026-11-23	2026-11-28	1	\N	2026-11-20 10:00:00	2026-11-28 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-28 18:00:00
-25	Actualizar la página Acerca de	2	\N	\N	DONE	f	\N	2026-12-07	2026-12-09	2	\N	2026-12-04 10:00:00	2026-12-09 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-09 18:00:00
-29	Eliminar los equipos sin miembros	2	\N	\N	DONE	f	\N	2026-12-04	2026-12-04	2	\N	2026-12-01 10:00:00	2026-12-04 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-04 18:00:00
-32	Renovar el carné de la biblioteca	3	\N	\N	DONE	f	\N	2026-12-09	2026-12-10	3	\N	2026-12-06 10:00:00	2026-12-10 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-10 18:00:00
-35	Pagar el alquiler	4	\N	\N	DONE	f	\N	2026-12-07	2026-12-07	4	\N	2026-12-04 10:00:00	2026-12-07 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-07 18:00:00
-39	Enviar el currículum	5	\N	\N	DONE	f	\N	2026-12-10	2026-12-11	5	\N	2026-12-07 10:00:00	2026-12-11 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-11 18:00:00
-46	Hacer la compra de la semana	1	- [x] Fruta\n- [x] Leche\n- [x] Pan\n- [x] Detergente	\N	DONE	f	\N	2026-12-10	2026-12-11	1	\N	2026-12-07 10:00:00	2026-12-11 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-11 18:00:00
-6	Ir al gimnasio	1	\N	\N	DONE	f	BAJA	2026-12-06	2026-12-12	1	\N	2026-12-03 10:00:00	2026-12-12 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-12 18:00:00
-56	Renovar el seguro del coche	1	\N	\N	DONE	f	ALTA	2026-10-29	2026-11-03	1	\N	2026-10-26 10:00:00	2026-11-03 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-03 18:00:00
-57	Cambiar el aceite del coche	1	\N	\N	DONE	f	MEDIA	2026-11-07	2026-11-10	1	\N	2026-11-04 10:00:00	2026-11-10 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-10 18:00:00
-58	Contestar los correos pendientes	1	\N	\N	DONE	f	BAJA	2026-11-16	2026-11-17	1	\N	2026-11-13 10:00:00	2026-11-17 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-17 18:00:00
-59	Ordenar el armario	1	\N	\N	DONE	f	\N	2026-11-22	2026-11-24	1	\N	2026-11-19 10:00:00	2026-11-24 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-24 18:00:00
-60	Hacer copia de las fotos	1	\N	\N	DONE	f	MEDIA	2026-11-29	2026-12-01	1	\N	2026-11-26 10:00:00	2026-12-01 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-01 18:00:00
-30	Entregar la práctica de MADS	3	Falta la memoria	\N	IN_PROGRESS	f	ALTA	2026-12-01	2026-12-17	3	\N	2026-11-28 10:00:00	2026-12-01 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-33	Preparar la presentación del TFG	4	\N	\N	IN_PROGRESS	t	ALTA	2026-11-23	2027-01-07	4	\N	2026-11-20 10:00:00	2026-11-23 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-44	Preparar la mudanza	1	Al piso nuevo a final de mes\n\n- [x] Pedir presupuesto a dos empresas\n- [x] Comprar cajas\n- [ ] Dar de baja la luz y el agua\n- [ ] Empaquetar la cocina\n- [ ] Cambiar la dirección en el banco	\N	IN_PROGRESS	f	ALTA	2026-12-07	2026-12-22	1	\N	2026-12-04 10:00:00	2026-12-07 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-5	Comprar regalo de cumpleaños	1	Para el sábado	\N	TODO	t	MEDIA	2026-12-14	2026-12-18	1	\N	2026-12-11 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-8	Devolver libros a la biblioteca	3	\N	\N	TODO	f	MEDIA	2026-12-14	2026-12-20	3	\N	2026-12-11 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-24	Preparar la copia de seguridad	2	Antes del viernes	\N	IN_PROGRESS	f	MEDIA	2026-12-12	2026-12-16	2	\N	2026-12-09 10:00:00	2026-12-12 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-26	Llamar al fontanero	1	\N	\N	TODO	f	MEDIA	2026-12-14	2026-12-14	1	\N	2026-12-11 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-31	Comprar los billetes de tren	3	\N	\N	TODO	t	MEDIA	2026-12-16	2026-12-19	3	\N	2026-12-13 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-37	Pedir las vacaciones	5	Del 1 al 15 de agosto	\N	IN_PROGRESS	f	MEDIA	2026-12-11	2026-12-18	5	\N	2026-12-08 10:00:00	2026-12-11 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-45	Organizar el viaje a Lisboa	1	- [ ] Reservar el vuelo\n- [ ] Buscar alojamiento\n- [ ] Mirar qué visitar	\N	TODO	t	MEDIA	2026-12-21	2026-12-25	1	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-47	Estudiar para el examen de inglés	3	Examen oral y escrito\n\n- [x] Repasar el vocabulario\n- [ ] Hacer dos exámenes de práctica\n- [ ] Preparar la presentación oral	\N	IN_PROGRESS	f	MEDIA	2026-12-09	2026-12-19	3	\N	2026-12-06 10:00:00	2026-12-09 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-1	Lavar coche	1	\N	\N	TODO	f	BAJA	2026-12-15	2026-12-16	1	\N	2026-12-12 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-9	Arreglar la bicicleta	4	\N	\N	TODO	f	BAJA	2026-12-16	2026-12-23	4	\N	2026-12-13 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-28	Revisar el registro de nuevos usuarios	2	\N	\N	TODO	f	BAJA	2026-12-15	2026-12-17	2	\N	2026-12-12 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-34	Apuntarse a pádel	4	\N	\N	TODO	f	BAJA	2026-12-20	2026-12-27	4	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-38	Revisar el contrato de la luz	5	\N	\N	TODO	f	BAJA	2026-12-17	2026-12-24	5	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-51	Sacar la basura	1	\N	\N	TODO	f	BAJA	2026-12-14	2026-12-14	1	\N	2026-12-11 10:00:00	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	SEMANAL	\N
-52	Regar las plantas	1	\N	\N	TODO	f	\N	2026-12-13	2026-12-13	1	\N	2026-12-10 10:00:00	2026-12-13 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	DIARIA	\N
-53	Pagar la cuota del gimnasio	1	\N	\N	TODO	f	MEDIA	2026-12-30	2026-12-30	1	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	MENSUAL	\N
-54	Devolver el paquete	1	Se pasó el plazo de devolución	\N	TODO	f	ALTA	2026-12-07	2026-12-11	1	\N	2026-12-04 10:00:00	2026-12-07 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-10	Diseñar el modelo de datos	\N	\N	1	DONE	f	\N	2026-11-22	2026-11-29	1	\N	2026-11-19 10:00:00	2026-11-29 18:00:00	1	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-29 18:00:00
-18	Publicar la beta en la tienda	\N	\N	2	DONE	f	\N	2026-12-01	2026-12-05	1	\N	2026-11-28 10:00:00	2026-12-05 18:00:00	3	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-05 18:00:00
-43	Publicar el anuncio en redes sociales	\N	\N	3	DONE	f	\N	2026-12-03	2026-12-06	4	\N	2026-11-30 10:00:00	2026-12-06 18:00:00	4	4	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-06 18:00:00
-62	Elegir el framework	\N	\N	1	DONE	f	ALTA	2026-10-24	2026-10-29	1	\N	2026-10-21 10:00:00	2026-10-29 18:00:00	1	10	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-10-29 18:00:00
-63	Montar el repositorio	\N	\N	1	DONE	f	MEDIA	2026-10-30	2026-11-05	1	\N	2026-10-27 10:00:00	2026-11-05 18:00:00	1	11	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-05 18:00:00
-64	Diseñar el logotipo	\N	\N	1	DONE	f	BAJA	2026-11-08	2026-11-13	1	\N	2026-11-05 10:00:00	2026-11-13 18:00:00	1	12	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-13 18:00:00
-65	Escribir el README	\N	\N	1	DONE	f	\N	2026-11-15	2026-11-19	1	\N	2026-11-12 10:00:00	2026-11-19 18:00:00	2	13	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-19 18:00:00
-66	Configurar el proyecto de Android	\N	\N	2	DONE	f	MEDIA	2026-11-03	2026-11-08	5	\N	2026-10-31 10:00:00	2026-11-08 18:00:00	\N	7	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-08 18:00:00
-67	Pantalla de inicio de sesión	\N	\N	2	DONE	f	ALTA	2026-11-18	2026-11-22	5	\N	2026-11-15 10:00:00	2026-11-22 18:00:00	3	8	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-22 18:00:00
-69	Reservar la sala de la biblioteca	\N	\N	4	DONE	f	\N	2026-12-05	2026-12-08	3	\N	2026-12-02 10:00:00	2026-12-08 18:00:00	5	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-08 18:00:00
-19	El botón de volver no responde	\N	\N	2	TODO	f	\N	2026-12-17	2026-12-20	\N	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	4	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-42	Añadir el modo oscuro	\N	\N	2	IN_PROGRESS	f	\N	2026-12-09	2026-12-23	5	\N	2026-12-06 10:00:00	2026-12-09 12:00:00	\N	5	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-14	Configurar la integración continua	\N	\N	1	TODO	f	MEDIA	2026-12-16	2026-12-21	\N	\N	2026-12-13 10:00:00	2026-12-13 18:20:20.802866	\N	5	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-48	Preparar la versión 1.1	\N	- [ ] Actualizar las dependencias\n- [ ] Probar en Android\n- [ ] Probar en iOS\n- [ ] Escribir las notas de la versión	2	TODO	f	ALTA	2026-12-15	2026-12-22	5	\N	2026-12-12 10:00:00	2026-12-13 18:20:20.802866	\N	6	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-12	Crear la API de usuarios	\N	\N	1	IN_PROGRESS	f	ALTA	2026-12-08	2026-12-22	4	\N	2026-12-05 10:00:00	2026-12-08 12:00:00	2	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-16	Corregir el cierre al girar la pantalla	\N	\N	2	IN_PROGRESS	t	ALTA	2026-12-11	2026-12-16	5	\N	2026-12-08 10:00:00	2026-12-11 12:00:00	3	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-11	Maquetar la página de inicio	\N	Seguir el prototipo de Figma\n\n- [x] Cabecera\n- [ ] Portada\n- [ ] Pie	1	IN_PROGRESS	t	MEDIA	2026-12-06	2026-12-18	3	\N	2026-12-03 10:00:00	2026-12-06 12:00:00	2	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-13	Añadir validación a los formularios	\N	\N	1	TODO	f	MEDIA	2026-12-19	2026-12-26	1	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	2	4	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-41	Escribir los tests de la API	\N	\N	1	TODO	f	MEDIA	2026-12-22	2026-12-29	4	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	2	7	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-49	Preparar la demo para el cliente	\N	Reunión con el cliente al acabar la primera versión\n\n- [ ] Preparar los datos de ejemplo\n- [ ] Ensayar la demo\n- [ ] Grabar un vídeo por si falla la conexión	1	TODO	f	MEDIA	2026-12-24	2026-12-26	4	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	2	8	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-17	Las notificaciones llegan duplicadas	\N	\N	2	TODO	f	MEDIA	2026-12-15	2026-12-19	3	\N	2026-12-12 10:00:00	2026-12-13 18:20:20.802866	3	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-15	Revisar la accesibilidad	\N	\N	1	TODO	f	BAJA	2026-12-23	2027-01-02	\N	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	\N	6	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-50	Planificar las publicaciones de diciembre	\N	- [x] Calendario de publicaciones\n- [x] Textos de la primera semana\n- [ ] Imágenes\n- [ ] Programar en las redes	3	IN_PROGRESS	f	BAJA	2026-12-10	2026-12-19	4	\N	2026-12-07 10:00:00	2026-12-10 12:00:00	\N	5	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-20	Preparar la campaña de lanzamiento	\N	\N	3	IN_PROGRESS	f	ALTA	2026-11-29	2026-12-27	4	\N	2026-11-26 10:00:00	2026-11-29 12:00:00	4	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-21	Escribir la nota de prensa	\N	\N	3	TODO	f	MEDIA	2026-12-20	2026-12-23	5	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	4	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-22	Diseñar los carteles	\N	\N	3	TODO	f	BAJA	2026-12-18	2026-12-25	\N	\N	2026-12-13 18:20:20.802866	2026-12-13 18:20:20.802866	4	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-61	Reunión semanal del equipo	\N	Revisar el tablero y repartir las tareas de la semana	1	TODO	f	MEDIA	2026-12-16	2026-12-16	1	\N	2026-12-13 10:00:00	2026-12-13 18:20:20.802866	\N	9	\N	\N	\N	f	\N	\N	\N	\N	\N	SEMANAL	\N
-68	Elegir el libro de enero	\N	Propuestas:\n\n- [ ] Una novela\n- [ ] Un ensayo	4	TODO	t	MEDIA	2026-12-15	2026-12-22	3	\N	2026-12-12 10:00:00	2026-12-13 18:20:20.802866	5	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
-70	Resumir el libro de diciembre	\N	\N	4	IN_PROGRESS	f	BAJA	2026-12-09	2026-12-17	3	\N	2026-12-06 10:00:00	2026-12-09 12:00:00	\N	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	\N
+55	Leer un libro	1	\N	\N	TODO	f	\N	\N	\N	1	\N	2026-12-13 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+36	Organizar la cena del equipo	5	\N	\N	TODO	t	\N	2026-12-26	2027-01-03	5	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+40	Recuperar la contraseña	6	\N	\N	TODO	f	\N	2026-12-17	2026-12-19	6	\N	2026-12-14 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+2	Renovar DNI	1	Pedir cita previa en la web de la policía	\N	TODO	t	ALTA	2026-12-21	2027-01-05	1	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+3	Pedir cita con el dentista	1	\N	\N	IN_PROGRESS	f	ALTA	2026-12-13	2026-12-20	1	\N	2026-12-10 10:00:00	2026-12-13 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+7	Preparar el examen de MADS	3	\N	\N	IN_PROGRESS	t	ALTA	2026-12-06	2026-12-22	3	\N	2026-12-03 10:00:00	2026-12-06 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+23	Revisar los usuarios bloqueados	2	\N	\N	TODO	t	ALTA	2026-12-17	2026-12-18	2	\N	2026-12-14 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+27	Hacer la declaración de la renta	1	Plazo hasta el 30 de junio\n\n- [x] Descargar el borrador\n- [ ] Revisar las deducciones\n- [ ] Presentarla	\N	IN_PROGRESS	t	ALTA	2026-12-01	2027-01-15	1	\N	2026-11-28 10:00:00	2026-12-01 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+4	Pagar la matrícula	1	\N	\N	DONE	f	\N	2026-11-26	2026-12-01	1	\N	2026-11-23 10:00:00	2026-12-01 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-01 18:00:00
+25	Actualizar la página Acerca de	2	\N	\N	DONE	f	\N	2026-12-10	2026-12-12	2	\N	2026-12-07 10:00:00	2026-12-12 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-12 18:00:00
+29	Eliminar los equipos sin miembros	2	\N	\N	DONE	f	\N	2026-12-07	2026-12-07	2	\N	2026-12-04 10:00:00	2026-12-07 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-07 18:00:00
+32	Renovar el carné de la biblioteca	3	\N	\N	DONE	f	\N	2026-12-12	2026-12-13	3	\N	2026-12-09 10:00:00	2026-12-13 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-13 18:00:00
+35	Pagar el alquiler	4	\N	\N	DONE	f	\N	2026-12-10	2026-12-10	4	\N	2026-12-07 10:00:00	2026-12-10 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-10 18:00:00
+39	Enviar el currículum	5	\N	\N	DONE	f	\N	2026-12-13	2026-12-14	5	\N	2026-12-10 10:00:00	2026-12-14 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-14 18:00:00
+46	Hacer la compra de la semana	1	- [x] Fruta\n- [x] Leche\n- [x] Pan\n- [x] Detergente	\N	DONE	f	\N	2026-12-13	2026-12-14	1	\N	2026-12-10 10:00:00	2026-12-14 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-14 18:00:00
+6	Ir al gimnasio	1	\N	\N	DONE	f	BAJA	2026-12-09	2026-12-15	1	\N	2026-12-06 10:00:00	2026-12-15 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-15 18:00:00
+56	Renovar el seguro del coche	1	\N	\N	DONE	f	ALTA	2026-11-01	2026-11-06	1	\N	2026-10-29 10:00:00	2026-11-06 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-06 18:00:00
+57	Cambiar el aceite del coche	1	\N	\N	DONE	f	MEDIA	2026-11-10	2026-11-13	1	\N	2026-11-07 10:00:00	2026-11-13 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-13 18:00:00
+58	Contestar los correos pendientes	1	\N	\N	DONE	f	BAJA	2026-11-19	2026-11-20	1	\N	2026-11-16 10:00:00	2026-11-20 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-20 18:00:00
+59	Ordenar el armario	1	\N	\N	DONE	f	\N	2026-11-25	2026-11-27	1	\N	2026-11-22 10:00:00	2026-11-27 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-27 18:00:00
+60	Hacer copia de las fotos	1	\N	\N	DONE	f	MEDIA	2026-12-02	2026-12-04	1	\N	2026-11-29 10:00:00	2026-12-04 18:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-04 18:00:00
+30	Entregar la práctica de MADS	3	Falta la memoria	\N	IN_PROGRESS	f	ALTA	2026-12-04	2026-12-20	3	\N	2026-12-01 10:00:00	2026-12-04 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+33	Preparar la presentación del TFG	4	\N	\N	IN_PROGRESS	t	ALTA	2026-11-26	2027-01-10	4	\N	2026-11-23 10:00:00	2026-11-26 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+44	Preparar la mudanza	1	Al piso nuevo a final de mes\n\n- [x] Pedir presupuesto a dos empresas\n- [x] Comprar cajas\n- [ ] Dar de baja la luz y el agua\n- [ ] Empaquetar la cocina\n- [ ] Cambiar la dirección en el banco	\N	IN_PROGRESS	f	ALTA	2026-12-10	2026-12-25	1	\N	2026-12-07 10:00:00	2026-12-10 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+5	Comprar regalo de cumpleaños	1	Para el sábado	\N	TODO	t	MEDIA	2026-12-17	2026-12-21	1	\N	2026-12-14 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+8	Devolver libros a la biblioteca	3	\N	\N	TODO	f	MEDIA	2026-12-17	2026-12-23	3	\N	2026-12-14 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+24	Preparar la copia de seguridad	2	Antes del viernes	\N	IN_PROGRESS	f	MEDIA	2026-12-15	2026-12-19	2	\N	2026-12-12 10:00:00	2026-12-15 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+26	Llamar al fontanero	1	\N	\N	TODO	f	MEDIA	2026-12-17	2026-12-17	1	\N	2026-12-14 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+31	Comprar los billetes de tren	3	\N	\N	TODO	t	MEDIA	2026-12-19	2026-12-22	3	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+37	Pedir las vacaciones	5	Del 1 al 15 de agosto	\N	IN_PROGRESS	f	MEDIA	2026-12-14	2026-12-21	5	\N	2026-12-11 10:00:00	2026-12-14 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+45	Organizar el viaje a Lisboa	1	- [ ] Reservar el vuelo\n- [ ] Buscar alojamiento\n- [ ] Mirar qué visitar	\N	TODO	t	MEDIA	2026-12-24	2026-12-28	1	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+47	Estudiar para el examen de inglés	3	Examen oral y escrito\n\n- [x] Repasar el vocabulario\n- [ ] Hacer dos exámenes de práctica\n- [ ] Preparar la presentación oral	\N	IN_PROGRESS	f	MEDIA	2026-12-12	2026-12-22	3	\N	2026-12-09 10:00:00	2026-12-12 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+1	Lavar coche	1	\N	\N	TODO	f	BAJA	2026-12-18	2026-12-19	1	\N	2026-12-15 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+9	Arreglar la bicicleta	4	\N	\N	TODO	f	BAJA	2026-12-19	2026-12-26	4	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+28	Revisar el registro de nuevos usuarios	2	\N	\N	TODO	f	BAJA	2026-12-18	2026-12-20	2	\N	2026-12-15 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+34	Apuntarse a pádel	4	\N	\N	TODO	f	BAJA	2026-12-23	2026-12-30	4	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+38	Revisar el contrato de la luz	5	\N	\N	TODO	f	BAJA	2026-12-20	2026-12-27	5	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+51	Sacar la basura	1	\N	\N	TODO	f	BAJA	2026-12-17	2026-12-17	1	\N	2026-12-14 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	SEMANAL	2026-12-16 08:00:00
+52	Regar las plantas	1	\N	\N	TODO	f	\N	2026-12-16	2026-12-16	1	\N	2026-12-13 10:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	DIARIA	2026-12-16 08:00:00
+53	Pagar la cuota del gimnasio	1	\N	\N	TODO	f	MEDIA	2027-01-02	2027-01-02	1	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	MENSUAL	2026-12-16 08:00:00
+54	Devolver el paquete	1	Se pasó el plazo de devolución	\N	TODO	f	ALTA	2026-12-10	2026-12-14	1	\N	2026-12-07 10:00:00	2026-12-10 12:00:00	\N	\N	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+10	Diseñar el modelo de datos	\N	\N	1	DONE	f	\N	2026-11-25	2026-12-02	1	\N	2026-11-22 10:00:00	2026-12-02 18:00:00	1	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-02 18:00:00
+18	Publicar la beta en la tienda	\N	\N	2	DONE	f	\N	2026-12-04	2026-12-08	1	\N	2026-12-01 10:00:00	2026-12-08 18:00:00	3	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-08 18:00:00
+43	Publicar el anuncio en redes sociales	\N	\N	3	DONE	f	\N	2026-12-06	2026-12-09	4	\N	2026-12-03 10:00:00	2026-12-09 18:00:00	4	4	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-09 18:00:00
+62	Elegir el framework	\N	\N	1	DONE	f	ALTA	2026-10-27	2026-11-01	1	\N	2026-10-24 10:00:00	2026-11-01 18:00:00	1	10	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-01 18:00:00
+63	Montar el repositorio	\N	\N	1	DONE	f	MEDIA	2026-11-02	2026-11-08	1	\N	2026-10-30 10:00:00	2026-11-08 18:00:00	1	11	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-08 18:00:00
+64	Diseñar el logotipo	\N	\N	1	DONE	f	BAJA	2026-11-11	2026-11-16	1	\N	2026-11-08 10:00:00	2026-11-16 18:00:00	1	12	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-16 18:00:00
+65	Escribir el README	\N	\N	1	DONE	f	\N	2026-11-18	2026-11-22	1	\N	2026-11-15 10:00:00	2026-11-22 18:00:00	2	13	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-22 18:00:00
+66	Configurar el proyecto de Android	\N	\N	2	DONE	f	MEDIA	2026-11-06	2026-11-11	5	\N	2026-11-03 10:00:00	2026-11-11 18:00:00	\N	7	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-11 18:00:00
+67	Pantalla de inicio de sesión	\N	\N	2	DONE	f	ALTA	2026-11-21	2026-11-25	5	\N	2026-11-18 10:00:00	2026-11-25 18:00:00	3	8	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-11-25 18:00:00
+69	Reservar la sala de la biblioteca	\N	\N	4	DONE	f	\N	2026-12-08	2026-12-11	3	\N	2026-12-05 10:00:00	2026-12-11 18:00:00	5	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-11 18:00:00
+19	El botón de volver no responde	\N	\N	2	TODO	f	\N	2026-12-20	2026-12-23	\N	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	4	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+42	Añadir el modo oscuro	\N	\N	2	IN_PROGRESS	f	\N	2026-12-12	2026-12-26	5	\N	2026-12-09 10:00:00	2026-12-12 12:00:00	\N	5	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+14	Configurar la integración continua	\N	\N	1	TODO	f	MEDIA	2026-12-19	2026-12-24	\N	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	5	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+48	Preparar la versión 1.1	\N	- [ ] Actualizar las dependencias\n- [ ] Probar en Android\n- [ ] Probar en iOS\n- [ ] Escribir las notas de la versión	2	TODO	f	ALTA	2026-12-18	2026-12-25	5	\N	2026-12-15 10:00:00	2026-12-16 08:00:00	\N	6	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+12	Crear la API de usuarios	\N	\N	1	IN_PROGRESS	f	ALTA	2026-12-11	2026-12-25	4	\N	2026-12-08 10:00:00	2026-12-11 12:00:00	2	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+16	Corregir el cierre al girar la pantalla	\N	\N	2	IN_PROGRESS	t	ALTA	2026-12-14	2026-12-19	5	\N	2026-12-11 10:00:00	2026-12-14 12:00:00	3	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+11	Maquetar la página de inicio	\N	Seguir el prototipo de Figma\n\n- [x] Cabecera\n- [ ] Portada\n- [ ] Pie	1	IN_PROGRESS	t	MEDIA	2026-12-09	2026-12-21	3	\N	2026-12-06 10:00:00	2026-12-09 12:00:00	2	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+13	Añadir validación a los formularios	\N	\N	1	TODO	f	MEDIA	2026-12-22	2026-12-29	1	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	2	4	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+41	Escribir los tests de la API	\N	\N	1	TODO	f	MEDIA	2026-12-25	2027-01-01	4	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	2	7	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+49	Preparar la demo para el cliente	\N	Reunión con el cliente al acabar la primera versión\n\n- [ ] Preparar los datos de ejemplo\n- [ ] Ensayar la demo\n- [ ] Grabar un vídeo por si falla la conexión	1	TODO	f	MEDIA	2026-12-27	2026-12-29	4	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	2	8	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+17	Las notificaciones llegan duplicadas	\N	\N	2	TODO	f	MEDIA	2026-12-18	2026-12-22	3	\N	2026-12-15 10:00:00	2026-12-16 08:00:00	3	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+15	Revisar la accesibilidad	\N	\N	1	TODO	f	BAJA	2026-12-26	2027-01-05	\N	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	6	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+50	Planificar las publicaciones de diciembre	\N	- [x] Calendario de publicaciones\n- [x] Textos de la primera semana\n- [ ] Imágenes\n- [ ] Programar en las redes	3	IN_PROGRESS	f	BAJA	2026-12-13	2026-12-22	4	\N	2026-12-10 10:00:00	2026-12-13 12:00:00	\N	5	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+20	Preparar la campaña de lanzamiento	\N	\N	3	IN_PROGRESS	f	ALTA	2026-12-02	2026-12-30	4	\N	2026-11-29 10:00:00	2026-12-02 12:00:00	4	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+21	Escribir la nota de prensa	\N	\N	3	TODO	f	MEDIA	2026-12-23	2026-12-26	5	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	4	2	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+22	Diseñar los carteles	\N	\N	3	TODO	f	BAJA	2026-12-21	2026-12-28	\N	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	4	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+61	Reunión semanal del equipo	\N	Revisar el tablero y repartir las tareas de la semana	1	TODO	f	MEDIA	2026-12-19	2026-12-19	1	\N	2026-12-16 08:00:00	2026-12-16 08:00:00	\N	9	\N	\N	\N	f	\N	\N	\N	\N	\N	SEMANAL	2026-12-16 08:00:00
+68	Elegir el libro de enero	\N	Propuestas:\n\n- [ ] Una novela\n- [ ] Un ensayo	4	TODO	t	MEDIA	2026-12-18	2026-12-25	3	\N	2026-12-15 10:00:00	2026-12-16 08:00:00	5	1	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
+70	Resumir el libro de diciembre	\N	\N	4	IN_PROGRESS	f	BAJA	2026-12-12	2026-12-20	3	\N	2026-12-09 10:00:00	2026-12-12 12:00:00	\N	3	\N	\N	\N	f	\N	\N	\N	\N	\N	\N	2026-12-16 08:00:00
 \.
 
 
@@ -1114,5 +1114,5 @@ ALTER TABLE ONLY public.tareas
 -- PostgreSQL database dump complete
 --
 
-\unrestrict K807fAftKytaQtEpTsXSJhDmiViTKgke2afdjg7mon3L38jJZur4VyiXRwEDf1a
+\unrestrict VwUIRXfL7VJ8kIRiznGLlO3eiEwGK9uMAyylVyPAVV6Au0RXm3qC6HTaXdpjDWU
 
