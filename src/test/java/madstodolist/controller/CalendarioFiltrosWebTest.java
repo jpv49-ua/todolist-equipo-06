@@ -146,4 +146,18 @@ public class CalendarioFiltrosWebTest {
         assertThat(html).contains("href=\"" + calendario + "?mes=2026-11&amp;" + filtros + "\"");
         assertThat(html).contains("href=\"" + calendario + "?mes=2027-01&amp;" + filtros + "\"");
     }
+
+    @Test
+    public void elSelectorListaLlevaLosFiltrosDelCalendarioAlListado() throws Exception {
+        // GIVEN un usuario con la categoría «Casa»
+        Long usuarioId = usuarioLogeado();
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+
+        // WHEN abre el calendario filtrado por «Casa» y «En progreso»
+        String html = html("/usuarios/" + usuarioId + "/calendario?mes=2026-12&categoria=" + casa + "&estado=IN_PROGRESS");
+
+        // THEN «Lista» lleva al listado con los mismos filtros
+        assertThat(html).containsPattern("href=\"/usuarios/" + usuarioId + "/tareas\\?categoria=" + casa
+                + "&amp;estado=IN_PROGRESS\"[^>]*>Lista<");
+    }
 }
