@@ -103,18 +103,20 @@ public class TareaController {
         comprobarUsuarioLogeado(idUsuario);
 
         // Las fechas y la recurrencia se comprueban antes de crear la tarea, para no crearla a medias.
-        // Si no valen, se vuelve al formulario con el error y con lo que se había escrito.
+        // Si no valen, o el título está vacío, se vuelve al formulario con el error y con lo que se
+        // había escrito.
+        TareaData nueva;
         try {
             tareaService.compruebaTextos(tareaData.getTitulo(), tareaData.getDescripcion());
             tareaService.compruebaFechas(tareaData.getFechaInicio(), tareaData.getFechaFin());
             tareaService.compruebaRecurrencia(tareaData.getRecurrencia(),
                     tareaData.getFechaInicio(), tareaData.getFechaFin());
+            nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
         } catch (TareaServiceException e) {
             model.addAttribute("error", mensajes.error(e));
             return formNuevaTarea(idUsuario, tareaData, volver, model, session);
         }
 
-        TareaData nueva = tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
         tareaService.asignaCategorias(nueva.getId(), tareaData.getCategoriaIds());
         // Vacía (elegida «Sin prioridad») deja la tarea sin prioridad; si no se envía, se queda la de por defecto
         if (prioridadEnviada != null) {
@@ -231,6 +233,8 @@ public class TareaController {
         model.addAttribute("urlEstadisticas", "/usuarios/" + idUsuario + "/estadisticas");
         // Al pulsar una tarea se abre su detalle: /tareas/{id}
         model.addAttribute("urlTareas", "/tareas/");
+        // Al pulsar un día se crea una tarea con ese día de inicio
+        model.addAttribute("urlNuevaTarea", "/usuarios/" + idUsuario + "/tareas/nueva");
         return "calendario";
     }
 

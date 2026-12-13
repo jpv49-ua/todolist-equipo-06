@@ -77,6 +77,10 @@ public class TareaService {
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
         logger.debug("Añadiendo tarea " + tituloTarea + " al usuario " + idUsuario);
+        // Como en las de equipo: el título no puede estar vacío ni en blanco
+        if (tituloTarea == null || tituloTarea.trim().isEmpty()) {
+            throw new TareaServiceException("tarea.error.tituloVacio", args());
+        }
         compruebaLongitudTitulo(tituloTarea);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {

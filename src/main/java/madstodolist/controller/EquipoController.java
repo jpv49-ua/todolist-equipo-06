@@ -819,6 +819,8 @@ public class EquipoController {
         model.addAttribute("deEquipo", true);
         // Al pulsar una tarea se abre su detalle: /equipos/{id}/tareas/{idTarea}
         model.addAttribute("urlTareas", "/equipos/" + idEquipo + "/tareas/");
+        // Al pulsar un día se crea una tarea del equipo con ese día de inicio, sin asignar
+        model.addAttribute("urlNuevaTarea", "/equipos/" + idEquipo + "/tareas/nueva");
         return "calendario";
     }
 
