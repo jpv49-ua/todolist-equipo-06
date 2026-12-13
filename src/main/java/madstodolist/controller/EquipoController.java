@@ -801,14 +801,17 @@ public class EquipoController {
     @GetMapping("/equipos/{id}/calendario")
     public String calendarioEquipo(@PathVariable(value="id") Long idEquipo,
                                    @RequestParam(value="mes", required=false) YearMonth mes,
+                                   @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
+                                   @RequestParam(value="categoria", required=false) Long idCategoria,
                                    Model model) {
         UsuarioData usuario = comprobarUsuarioLogeado();
         EquipoData equipo = comprobarMiembroDeEquipo(idEquipo, usuario);
 
         LocalDate hoy = LocalDate.now();
         YearMonth mesMostrado = mes != null ? mes : YearMonth.from(hoy);
-        List<TareaData> tareas = tareaService.tareasEquipoEnPeriodo(idEquipo,
-                CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
+        List<TareaData> tareas = FiltrosCalendario.aplica(tareaService.tareasEquipoEnPeriodo(idEquipo,
+                CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado)),
+                idCategoria, estado);
         model.addAttribute("usuario", usuario);
         model.addAttribute("calendario", new CalendarioMes(mesMostrado, hoy, tareas, LocaleContextHolder.getLocale()));
         model.addAttribute("titulo", mensajes.texto("calendario.delEquipo"));
@@ -821,6 +824,13 @@ public class EquipoController {
         model.addAttribute("urlTareas", "/equipos/" + idEquipo + "/tareas/");
         // Al pulsar un día se crea una tarea del equipo con ese día de inicio, sin asignar
         model.addAttribute("urlNuevaTarea", "/equipos/" + idEquipo + "/tareas/nueva");
+        // Los chips de filtros, con las categorías del equipo, y los filtros para Hoy y las flechas de mes
+        model.addAttribute("mes", mesMostrado.toString());
+        model.addAttribute("categorias", categoriaService.allCategoriasEquipo(idEquipo));
+        model.addAttribute("categoriaSeleccionada", idCategoria);
+        model.addAttribute("estados", FiltrosCalendario.ESTADOS);
+        model.addAttribute("estadoSeleccionado", estado);
+        model.addAttribute("filtrosCalendario", FiltrosCalendario.query(idCategoria, estado));
         return "calendario";
     }
 
