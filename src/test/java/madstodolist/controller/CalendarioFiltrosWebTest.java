@@ -93,4 +93,22 @@ public class CalendarioFiltrosWebTest {
         // THEN solo sale la que tiene esa categoría
         assertThat(html).contains("Lavar coche").doesNotContain("Renovar DNI");
     }
+
+    @Test
+    public void losDosFiltrosFuncionanCombinados() throws Exception {
+        // GIVEN tres tareas en diciembre: de «Casa» en progreso, de «Casa» por hacer y en progreso sin categoría
+        Long usuarioId = usuarioLogeado();
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        Long lavar = tareaEnDiciembre(usuarioId, "Lavar coche", 3, EstadoTareaEnum.IN_PROGRESS);
+        Long fontanero = tareaEnDiciembre(usuarioId, "Llamar al fontanero", 5, EstadoTareaEnum.TODO);
+        tareaService.asignaCategorias(lavar, Set.of(casa));
+        tareaService.asignaCategorias(fontanero, Set.of(casa));
+        tareaEnDiciembre(usuarioId, "Renovar DNI", 4, EstadoTareaEnum.IN_PROGRESS);
+
+        // WHEN filtra por «Casa» y «En progreso» a la vez
+        String html = html("/usuarios/" + usuarioId + "/calendario?mes=2026-12&categoria=" + casa + "&estado=IN_PROGRESS");
+
+        // THEN solo sale la que cumple los dos
+        assertThat(html).contains("Lavar coche").doesNotContain("Llamar al fontanero").doesNotContain("Renovar DNI");
+    }
 }
