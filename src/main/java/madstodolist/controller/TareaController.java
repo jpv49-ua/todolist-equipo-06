@@ -216,6 +216,7 @@ public class TareaController {
     public String calendarioTareas(@PathVariable(value="id") Long idUsuario,
                                    @RequestParam(value="mes", required=false) YearMonth mes,
                                    @RequestParam(value="estado", required=false) EstadoTareaEnum estado,
+                                   @RequestParam(value="categoria", required=false) Long idCategoria,
                                    Model model) {
         comprobarUsuarioLogeado(idUsuario);
 
@@ -223,9 +224,14 @@ public class TareaController {
         YearMonth mesMostrado = mes != null ? mes : YearMonth.from(hoy);
         List<TareaData> tareas = tareaService.tareasUsuarioEnPeriodo(idUsuario,
                 CalendarioMes.primerDiaVisible(mesMostrado), CalendarioMes.ultimoDiaVisible(mesMostrado));
-        // Con estado, solo las tareas en ese estado, como en el listado
+        // Con estado, solo las tareas en ese estado, y con categoría, solo las que la tienen, como en el listado
         if (estado != null) {
             tareas = tareas.stream().filter(tarea -> tarea.getEstado() == estado).collect(Collectors.toList());
+        }
+        if (idCategoria != null) {
+            tareas = tareas.stream()
+                    .filter(tarea -> tarea.getCategorias().stream().anyMatch(c -> idCategoria.equals(c.getId())))
+                    .collect(Collectors.toList());
         }
         UsuarioData usuario = usuarioService.findById(idUsuario);
         model.addAttribute("usuario", usuario);
