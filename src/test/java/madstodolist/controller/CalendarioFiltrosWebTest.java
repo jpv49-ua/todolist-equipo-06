@@ -160,4 +160,18 @@ public class CalendarioFiltrosWebTest {
         assertThat(html).containsPattern("href=\"/usuarios/" + usuarioId + "/tareas\\?categoria=" + casa
                 + "&amp;estado=IN_PROGRESS\"[^>]*>Lista<");
     }
+
+    @Test
+    public void elSelectorCalendarioLlevaLosFiltrosDelListadoAlCalendario() throws Exception {
+        // GIVEN un usuario con la categoría «Casa»
+        Long usuarioId = usuarioLogeado();
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+
+        // WHEN abre su listado filtrado por «Casa» y «En progreso»
+        String html = html("/usuarios/" + usuarioId + "/tareas?categoria=" + casa + "&estado=IN_PROGRESS");
+
+        // THEN «Calendario» lleva al calendario con los mismos filtros
+        assertThat(html).containsPattern("href=\"/usuarios/" + usuarioId + "/calendario\\?categoria=" + casa
+                + "&amp;estado=IN_PROGRESS\"[^>]*>Calendario<");
+    }
 }
