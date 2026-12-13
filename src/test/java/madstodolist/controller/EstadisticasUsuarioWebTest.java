@@ -189,9 +189,9 @@ public class EstadisticasUsuarioWebTest {
         String html = this.mockMvc.perform(get("/about"))
                 .andReturn().getResponse().getContentAsString();
 
-        // THEN el menú lateral (escritorio) enlaza a sus estadísticas, junto a sus tareas
+        // THEN el menú lateral (escritorio) enlaza a sus estadísticas, debajo de sus tareas y de Destacadas
         assertThat(html).containsPattern("class=\"menu-enlaces[\\s\\S]*href=\"/usuarios/" + anaId
-                + "/tareas\">Tareas</a></li>\\s*<li><a [^>]*href=\"/usuarios/" + anaId
+                + "/tareas\">Tareas</a></li>\\s*<li><a [^>]*>Destacadas</a></li>\\s*<li><a [^>]*href=\"/usuarios/" + anaId
                 + "/estadisticas\">Estadísticas</a>");
         // Y la barra inferior (móvil) no: en móvil se llega con el selector de vista
         String barraInferior = html.substring(html.indexOf("class=\"barra-inferior"));
