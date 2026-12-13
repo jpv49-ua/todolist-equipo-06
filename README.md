@@ -552,7 +552,7 @@ Por defecto, los tests usan su propia base de datos H2 en memoria (`src/test/res
 
 ### Integración continua
 
-Hay dos workflows de GitHub Actions en `.github/workflows`, que se ejecutan en cada `push` con JDK 17 (Temurin). Entre los dos cubren los tres perfiles:
+Hay dos workflows de tests de GitHub Actions en `.github/workflows`, que se ejecutan en cada `push` con JDK 17 (Temurin). Entre los dos cubren los tres perfiles:
 
 | Workflow | Job | Perfil | Base de datos |
 |---|---|---|---|
@@ -563,6 +563,10 @@ Hay dos workflows de GitHub Actions en `.github/workflows`, que se ejecutan en c
 `container-job-prod` es el que comprueba que las migraciones de `sql/` generan exactamente el esquema que esperan las entidades. **Al cambiar una entidad hay que añadir su migración a `sql/` y a la lista `MIGRACIONES` de `sql/cargar-bd.sh`**. Si no, este job falla con un error de `Schema-validation`.
 
 El perfil `dev` solo se diferencia de los tests sin perfil en que `InitDbService` carga los datos de prueba al arrancar. Por eso no tiene un job propio: lo comprueba `InitDbServiceTest`, que arranca con `@ActiveProfiles("dev")` (siempre con H2) y verifica los datos cargados. Se ejecuta en todos los jobs. Si los datos de prueba dejan de ser válidos, por ejemplo por un campo obligatorio nuevo, este test falla.
+
+### Releases automáticas
+
+El workflow *Release* (`.github/workflows/release.yml`) se ejecuta en cada `push` a `main`, es decir, al hacer merge de una PR a `main`. Lee la `<version>` del `pom.xml` y crea la release de GitHub con tag `X.Y.Z`, título `ToDoList X.Y.Z` y las notas generadas por GitHub (PRs desde la release anterior). Si la versión acaba en `-SNAPSHOT`, o la release de esa versión ya existe, no hace nada. Por eso, antes de hacer el merge a `main` hay que quitar el `-SNAPSHOT` de la versión del `pom.xml`.
 
 ## Funcionamiento interno
 
