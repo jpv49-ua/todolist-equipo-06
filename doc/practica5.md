@@ -93,28 +93,28 @@ Cada captura de Trello va junto a la de GitHub del mismo momento, con las mismas
 | En prueba | In pull request |
 | Terminadas | Done |
 
-### Captura 1: [PENDIENTE: fecha]
+### Captura 1: 22/11/2026
 
 | Trello | GitHub |
 |---|---|
-| ![Trello, captura 1](img/trello-1.png) | ![GitHub, captura 1](img/github-1.png) |
+| ![Trello, captura 1](Trello/Trello1.jpeg) | ![GitHub, captura 1](GitHub%20Project/GitHub1.jpeg) |
 
-### Captura 2: [PENDIENTE: fecha]
-
-| Trello | GitHub |
-|---|---|
-| ![Trello, captura 2](img/trello-2.png) | ![GitHub, captura 2](img/github-2.png) |
-
-### Captura 3: [PENDIENTE: fecha]
+### Captura 2: 27/11/2026
 
 | Trello | GitHub |
 |---|---|
-| ![Trello, captura 3](img/trello-3.png) | ![GitHub, captura 3](img/github-3.png) |
+| ![Trello, captura 2](Trello/Trello2.jpeg) | ![GitHub, captura 2](GitHub%20Project/GitHub2.jpeg) |
 
-### Captura 4: estado final, [PENDIENTE: fecha]
+### Captura 3: 06/12/2026
+
+| Trello | GitHub |
+|---|---|
+| ![Trello, captura 3](Trello/Trello3.jpeg) | ![GitHub, captura 3](GitHub%20Project/GitHub3.jpeg) |
+
+### Captura 4: estado final, 13/12/2026
 
 Todas las historias en *Terminadas* y todos los issues en *Done*.
 
 | Trello | GitHub |
 |---|---|
-| ![Trello, captura 4](img/trello-4.png) | ![GitHub, captura 4](img/github-4.png) |
+| ![Trello, captura 4](Trello/Trello4.jpeg) | ![GitHub, captura 4](GitHub%20Project/GitHub4.jpeg) |
