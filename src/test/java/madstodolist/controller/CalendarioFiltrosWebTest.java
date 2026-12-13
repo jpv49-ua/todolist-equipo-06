@@ -129,4 +129,21 @@ public class CalendarioFiltrosWebTest {
         assertThat(html).containsPattern("<select[^>]*name=\"estado\"");
         assertThat(html).containsPattern("<option value=\"IN_PROGRESS\" selected=\"selected\">");
     }
+
+    @Test
+    public void losFiltrosSeMantienenAlIrAlMesAnteriorAlSiguienteYAHoy() throws Exception {
+        // GIVEN un usuario con la categoría «Casa»
+        Long usuarioId = usuarioLogeado();
+        Long casa = categoriaService.nuevaCategoriaUsuario(usuarioId, "Casa").getId();
+        String calendario = "/usuarios/" + usuarioId + "/calendario";
+        String filtros = "categoria=" + casa + "&amp;estado=IN_PROGRESS";
+
+        // WHEN abre el calendario de diciembre filtrado por «Casa» y «En progreso»
+        String html = html(calendario + "?mes=2026-12&categoria=" + casa + "&estado=IN_PROGRESS");
+
+        // THEN los enlaces a Hoy, al mes anterior y al siguiente llevan los dos filtros
+        assertThat(html).contains("href=\"" + calendario + "?" + filtros + "\"");
+        assertThat(html).contains("href=\"" + calendario + "?mes=2026-11&amp;" + filtros + "\"");
+        assertThat(html).contains("href=\"" + calendario + "?mes=2027-01&amp;" + filtros + "\"");
+    }
 }
