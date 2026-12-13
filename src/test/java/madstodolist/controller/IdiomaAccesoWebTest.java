@@ -103,7 +103,7 @@ public class IdiomaAccesoWebTest {
                         containsString("href=\"/login\">Log in</a>"),
                         containsString("href=\"/registro\">Sign up</a>"),
                         containsString("Developed by Nuria, Jose Antonio, Jesús, Zakaria"),
-                        containsString("Version 1.4.0-SNAPSHOT"),
+                        containsString("Version 1.4.0"),
                         containsString("Release date: "),
                         containsString("Profile: "),
                         containsString("Database: "))))
