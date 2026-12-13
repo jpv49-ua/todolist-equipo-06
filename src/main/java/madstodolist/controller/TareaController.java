@@ -252,6 +252,8 @@ public class TareaController {
         model.addAttribute("categoriaSeleccionada", idCategoria);
         model.addAttribute("estados", EstadosCalendario.VISIBLES);
         model.addAttribute("estadoSeleccionado", estado);
+        // Para que Hoy y las flechas de mes conserven los filtros
+        model.addAttribute("filtrosCalendario", EstadosCalendario.query(idCategoria, estado));
         return "calendario";
     }
 

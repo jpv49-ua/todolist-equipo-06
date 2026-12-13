@@ -30,11 +30,15 @@
 
     <!-- Navegación entre meses, como en Google Calendar: Hoy, anterior, siguiente y el mes -->
     <div class="calendario-navegacion">
-        <a class="btn btn-outline-secondary btn-sm" th:href="@{${urlCalendario}}" th:text="#{calendario.hoy}">Hoy</a>
-        <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesAnterior})}"
+        <!-- Conservan los filtros (filtrosCalendario: «categoria=3&estado=DONE», o vacío) -->
+        <th:block th:with="filtros=${#strings.isEmpty(filtrosCalendario) ? '' : '&' + filtrosCalendario}">
+        <a class="btn btn-outline-secondary btn-sm" th:text="#{calendario.hoy}"
+           th:href="@{${#strings.isEmpty(filtrosCalendario) ? urlCalendario : urlCalendario + '?' + filtrosCalendario}}">Hoy</a>
+        <a class="boton-icono" th:href="@{${urlCalendario + '?mes=' + calendario.mesAnterior + filtros}}"
            th:title="#{calendario.mesAnterior}" th:aria-label="#{calendario.mesAnterior}">&lsaquo;</a>
-        <a class="boton-icono" th:href="@{${urlCalendario}(mes=${calendario.mesSiguiente})}"
+        <a class="boton-icono" th:href="@{${urlCalendario + '?mes=' + calendario.mesSiguiente + filtros}}"
            th:title="#{calendario.mesSiguiente}" th:aria-label="#{calendario.mesSiguiente}">&rsaquo;</a>
+        </th:block>
         <h2 class="calendario-titulo" th:text="${calendario.titulo}">Mes</h2>
     </div>
 
